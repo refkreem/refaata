@@ -21,7 +21,7 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   await pg.click('#side a[data-p=projects]'); await pg.click('[data-a=projAdd]');
   await set('#p_name', 'مشروع أ'); await set('#p_months', 6); await set('#p_val', 1234567);
   ck('فواصل الآلاف تظهر أثناء الكتابة', (await ev(() => $('p_val').value)) === '1,234,567');
-  ck('التأمين التلقائي بفواصل', (await ev(() => $('p_bi').value)) === '12,345.67');
+  ck('التأمين التلقائي بفواصل', (await ev(() => $('p_bi').value)) === '18,518.51');
   await set('#p_adv', 250000);
   await save();
   ck('بدون حساب لا يُحفظ المشروع', (await ev(() => S.projects.length)) === 0);

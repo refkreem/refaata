@@ -67,12 +67,12 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   console.log('التأمين التلقائي');
   await pg.click('#side a[data-p=projects]'); await pg.click('[data-a=projAdd]');
   await set('#p_name', 'مشروع ب'); await set('#p_months', 3); await set('#p_val', 2000000); await pg.waitForTimeout(80);
-  ck('التأمين الابتدائي 1% والنهائي 5% تلقائيًا', (await ev(() => $('p_bi').value)) === '20,000' && (await ev(() => $('p_bf').value)) === '100,000');
+  ck('التأمين الابتدائي 1.5% والنهائي 5% تلقائيًا', (await ev(() => $('p_bi').value)) === '30,000' && (await ev(() => $('p_bf').value)) === '100,000');
   await set('#p_bf', 80000); await set('#p_val', 3000000); await pg.waitForTimeout(80);
-  ck('التعديل اليدوي يُحفظ والآخر يتبع القيمة', (await ev(() => $('p_bf').value)) === '80,000' && (await ev(() => $('p_bi').value)) === '30,000');
+  ck('التعديل اليدوي يُحفظ والآخر يتبع القيمة', (await ev(() => $('p_bf').value)) === '80,000' && (await ev(() => $('p_bi').value)) === '45,000');
   await save();
   const pb = await ev(() => S.projects.find(x => x.name === 'مشروع ب'));
-  ck('حفظ التأمينات', pb.bond_init === 30000 && pb.bond_final === 80000, pb);
+  ck('حفظ التأمينات', pb.bond_init == null && pb.bond_final === 80000, pb);
   console.log('لصق شيت الأجور');
   await pg.click('#side a[data-p=labor]'); await pg.click('[data-a=newTx][data-p="labor|"]');
   await pg.selectOption('#t_proj', pid); await pg.click('[data-a=pasteToggle]');
