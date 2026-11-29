@@ -28,6 +28,7 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   await pg.selectOption('#f_pm', 'تحويل بنكي');
   ck('طريقة تحويل بنكي تعرض البنوك فقط', (await ev(() => [...$('f_acc').options].filter(o => o.value).map(o => o.value))).join() === bank);
   await pg.selectOption('#f_acc', bank); await set('#f_ref', 'TR-77'); await save();
+  await pg.waitForTimeout(700); await ev(() => { $('modal').classList.remove('show') }); /* نافذة استيراد المقايسة تُفتح تلقائيًا بعد مشروع جديد */
   const P = await ev(() => S.projects[0]);
   ck('قيم رقمية صحيحة', P.value === 1234567 && P.advance === 250000, P);
   const R = await ev(() => S.txs.filter(t => t.type === 'revenue'));
