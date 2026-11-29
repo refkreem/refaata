@@ -60,8 +60,8 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   ck('الحركة في فترة مقفلة مرفوضة', blocked === false);
   await ev(() => { S.cfg.closedTo = ''; });
   console.log('الواجهات');
-  for (const v of ['acct', 'reports']) { await pg.click('#side a[data-p=' + v + ']'); await pg.waitForTimeout(200); }
-  await pg.click('#side a[data-p=acct]'); await pg.waitForTimeout(200);
+  for (const v of ['acct', 'reports']) { await pg.evaluate(x => go(x), v); await pg.waitForTimeout(200); }
+  await pg.evaluate(()=>go('acct')); await pg.waitForTimeout(200);
   ck('شاشة القيود تظهر', (await ev(() => document.body.innerText.includes('كل القيود متزنة'))));
   for (const t of ['coa', 'close', 'je']) { await ev(t => ACT.acctTab(t), t); }
   for (const k of ['jr', 'led', 'tb', 'is', 'bs', 'vat', 'cfl']) { const r = await ev(k => { S.rf = { rep: k }; S.view = 'reports'; render(); return !!document.querySelector('table'); }, k); ck('تقرير ' + k + ' يُعرض', r); }

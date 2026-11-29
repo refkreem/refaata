@@ -14,11 +14,11 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   const ev = (f, a) => pg.evaluate(f, a);
   const set = (s, v) => pg.fill(s, String(v));
   const save = async () => { await pg.click('#msaveBtn'); await pg.waitForTimeout(200); };
-  await pg.click('#side a[data-p=accounts]'); await pg.click('[data-a=accAdd][data-p=cash]'); await set('#a_name', 'الخزينة'); await set('#a_open', 100); await save();
+  await pg.evaluate(()=>go('accounts')); await pg.click('[data-a=accAdd][data-p=cash]'); await set('#a_name', 'الخزينة'); await set('#a_open', 100); await save();
   await pg.click('[data-a=accAdd][data-p=bank]'); await set('#a_name', 'بنك مصر'); await set('#a_open', 0); await save();
   const cash = await ev(() => S.accounts.find(a => a.kind === 'cash').id), bank = await ev(() => S.accounts.find(a => a.kind === 'bank').id);
   console.log('الدفعة المقدمة وفواصل الآلاف');
-  await pg.click('#side a[data-p=projects]'); await pg.click('[data-a=projAdd]');
+  await pg.evaluate(()=>go('projects')); await pg.click('[data-a=projAdd]');
   await set('#p_name', 'مشروع أ'); await set('#p_months', 6); await set('#p_val', 1234567);
   ck('فواصل الآلاف تظهر أثناء الكتابة', (await ev(() => $('p_val').value)) === '1,234,567');
   ck('التأمين التلقائي بفواصل', (await ev(() => $('p_bi').value)) === '18,518.51');
@@ -41,7 +41,7 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   const R2 = await ev(() => S.txs.filter(t => t.type === 'revenue'));
   ck('التعديل يحدّث نفس الإيراد (لا تكرار)', R2.length === 1 && R2[0].amount === 300000 && R2[0].account_id === cash, R2);
   console.log('رقم الفاتورة والمتبقي للمورد');
-  await pg.click('#side a[data-p=purchases]'); await pg.click('[data-a=newTx][data-p="purchase|"]');
+  await pg.evaluate(()=>go('purchases')); await pg.click('[data-a=newTx][data-p="purchase|"]');
   await pg.waitForTimeout(100);
   await pg.selectOption('#t_proj', P.id); await set('#t_sup', 'مورد س');
   ck('أول فاتورة للمورد = 1', (await ev(() => $('t_inv').value)) === '1');
@@ -63,7 +63,7 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   const hint = await ev(() => $('itemhint').innerText);
   ck('متبقي المورد في السداد وبعده', hint.includes('10,000') && hint.includes('6,000'), hint);
   console.log('التخصص وفحص الترابط'); await ev(() => closeModal());
-  await pg.click('#side a[data-p=settings]'); await pg.click('[data-a=setSec][data-p=suppliers]');
+  await pg.evaluate(()=>go('settings')); await pg.click('[data-a=setSec][data-p=suppliers]');
   await pg.click('[data-a=supEdit][data-p="0"]'); await set('#sp_t', 'كهرباء'); await set('#sp_p', '0100'); await save();
   ck('تخصص المورد يُحفظ ويظهر', (await ev(() => S.cfg.supInfo['مورد س'].trade)) === 'كهرباء' && (await ev(() => document.querySelector('#main').innerText)).includes('كهرباء'));
   await pg.click('[data-a=setSec][data-p=workers]'); await pg.click('[data-a=wAdd]'); await set('#w_n', 'أشرف'); await set('#w_t', 'فني تكييف'); await set('#w_r', 400); await save();

@@ -2556,6 +2556,26 @@ VIEWS.drawings=function(){var P=S.projects.filter(function(p){return!p.hold});if
   body+='<div class="card sm13"><h3>القياسات المحفوظة</h3>'+tbl([{h:'الوصف'},{h:'النوع'},{h:'القيمة',n:1},{h:'البند'},{h:''}],M.map(function(x){var b=(p.boq||[]).filter(function(q){return q.id===x.boq_id})[0];return[h(x.label||'—'),{dist:'مسافة',area:'مساحة',count:'عدّ'}[x.kind],dwFmtVal(x.val,x.kind),b?h((b.code||'')+' '+b.name):'—','<button class="btn sm d" data-a="dwDelMeas" data-p="'+x.id+'">حذف</button>']}),{empty:'لا توجد قياسات'})+'</div>'}
  else body+=(S.dw.busy?'<div class="hint">'+h(S.dw.msg)+'</div>':'');
  setTimeout(function(){dwCanvasEvents();dwDraw();dwStatus()},0);return pg('المخططات والقياس','',sel+body)};
+/* ثماني شاشات رئيسية: كل شاشة تجمع الشاشات المترابطة كتبويبات (الشاشات القديمة تعمل كما هي) */
+var HUBS=[
+ {id:'h1',ic:'🏠',t:'الرئيسية',v:['home','mgr','alerts','sitemon']},
+ {id:'h2',ic:'🏗️',t:'المشاريع',v:['projects','projdata','plan','drawings','progress']},
+ {id:'h3',ic:'📍',t:'الموقع',v:['quick','dayexp','attend','sitereps']},
+ {id:'h4',ic:'🤝',t:'المقاولون والموردون',v:['conflow','subs','confile','conrec','fixpay','purchases']},
+ {id:'h5',ic:'👷',t:'العمالة والرواتب',v:['labor','wkwages','wkpay','paycenter','cashreq','mpay']},
+ {id:'h6',ic:'💸',t:'المصروفات والإيرادات',v:['expenses','revenues','custweek','custrec']},
+ {id:'h7',ic:'🏦',t:'المالية',v:['accounts','acct','costs','costctl','budget']},
+ {id:'h8',ic:'📊',t:'التقارير والإعدادات',v:['prcenter','reports','review','import','settings']}];
+var HUB_SHORT={mgr:'لوحة المدير',alerts:'التنبيهات',sitemon:'متابعة المواقع',projects:'المشاريع',projdata:'بيانات المشاريع',plan:'الجدول الزمني',drawings:'المخططات',progress:'الأعمال المنفذة',quick:'تسجيل سريع',dayexp:'مصروفات اليوم',attend:'الحضور',sitereps:'التقرير اليومي',conflow:'دورة المقاول',subs:'مقاولو الباطن',confile:'ملف المقاول',conrec:'مطابقة الشيتات',fixpay:'دفعات بلا اسم',purchases:'المشتريات',labor:'العمالة اليومية',wkwages:'أجور الأسبوع',wkpay:'الصرف الأسبوعي',paycenter:'مركز الصرف',cashreq:'المتطلبات النقدية',mpay:'مرتبات الشهر',expenses:'المصروفات',revenues:'الإيرادات',custweek:'العهدة الأسبوعية',custrec:'تسوية العهد',accounts:'الخزائن والبنوك',acct:'المحاسبة',costs:'التكاليف',costctl:'ضبط التكلفة',budget:'الميزانية',prcenter:'مركز الطباعة',reports:'التقارير',review:'المراجعة والاعتماد',import:'استيراد الكشوف',settings:'الإعدادات',home:'الصفحة الرئيسية'};
+function hubViews(h){return h.v.filter(function(id){var m=MENU.filter(function(x){return x[0]===id})[0];return m&&VIEWS[id]&&menuAllowed(m)})}
+function hubOf(view){view=VALIAS[view]||view;return HUBS.filter(function(h){return h.v.indexOf(view)>=0})[0]}
+function hubTarget(h){var L=hubViews(h);if(!L.length)return null;S.hubLast=S.hubLast||{};return L.indexOf(S.hubLast[h.id])>=0?S.hubLast[h.id]:L[0]}
+function renderNav(){var n=pendingCount();S.hubLast=S.hubLast||{};var cur=hubOf(S.view);if(cur)S.hubLast[cur.id]=S.view;
+ $('side').innerHTML=HUBS.map(function(h){var t=hubTarget(h);if(!t)return'';var bd=h.v.indexOf('review')>=0&&n?'<span class="bdg">'+n+'</span>':'';return'<a class="'+(cur&&cur.id===h.id?'on':'')+'" data-a="go" data-p="'+t+'"><span class="ic">'+h.ic+'</span>'+h.t+bd+'</a>'}).join('');
+ $('roleTag').textContent=ROLE_NAMES[S.role]||''}
+(function(){var _r=render;render=function(){_r();var h=hubOf(S.view);if(!h||!$('main'))return;var L=hubViews(h);if(L.length<2)return;
+ var st='<div class="hubtabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">'+L.map(function(id){return'<a class="btn sm'+(id===S.view?' p':'')+'" data-a="go" data-p="'+id+'" style="'+(id===S.view?'font-weight:700':'')+'">'+(HUB_SHORT[id]||id)+'</a>'}).join('')+'</div>';
+ $('main').insertAdjacentHTML('afterbegin',st)}})();
 /* ---------- events & boot ---------- */
 ACT.go=function(v){go(v)};ACT.menu=function(){$('side').classList.toggle('open')};ACT.mclose=closeModal;
 ACT.msave=async function(){if(!S.modalSave)return;var b=$('msaveBtn');b.disabled=true;try{var ok=await S.modalSave();if(ok!==false)closeModal()}catch(e){console.error(e);toast('حدث خطأ: '+e.message)}b.disabled=false};
@@ -2574,7 +2594,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>120000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261129-2151';
+var BUILD='20261129-2226';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}

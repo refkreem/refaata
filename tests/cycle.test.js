@@ -36,7 +36,7 @@ function ck(name, cond, extra) { if (cond) { passes++; console.log('  ✔', name
   ck('رصيد الخزينة 150000', await ev(() => accStats(S.accounts[0]).bal) === 150000);
 
   console.log('المشاريع');
-  await pg.click('#side a[data-p=projects]');
+  await pg.evaluate(()=>go('projects'));
   await click('[data-a=projAdd]'); await set('#p_name', 'ICU تجريبي'); await set('#p_months', 6); await set('#p_start', '2026-01-31'); await set('#p_val', 1000000); await set('#p_exp', 700000);
   ck('الاستلام الابتدائي = بدء + 6 شهور (مع ضبط آخر الشهر)', await ev(() => document.getElementById('p_init').value) === '2026-07-31');
   ck('الاستلام النهائي بعد سنة', await ev(() => document.getElementById('p_fin').value) === '2027-07-31');
@@ -51,7 +51,7 @@ function ck(name, cond, extra) { if (cond) { passes++; console.log('  ✔', name
   ck('بندان بقيمة مقايسة 300000', await ev(() => projBoqValue(S.projects[0])) === 300000);
 
   console.log('مقاولو الباطن');
-  await pg.click('#side a[data-p=subs]');
+  await pg.evaluate(()=>go('subs'));
   await click('[data-a=newTx][data-p="contractor|"]'); await set('#c_name', 'م. أحمد'); await set('#c_trade', 'تكييف'); await save();
   const cid = await ev(() => S.cfg.contractors[0].id);
   await click('[data-a=newTx][data-p="adv|contractor"]'); await pg.selectOption('#t_con', cid); await set('#t_amt', 10000); await pg.selectOption('#f_acc', cash); await save();
@@ -76,7 +76,7 @@ function ck(name, cond, extra) { if (cond) { passes++; console.log('  ✔', name
   ck('دفعة مقدمة قائمة صفر', await ev(() => contractorLedger(S.cfg.contractors[0].id).advOut) === 0);
 
   console.log('المشتريات');
-  await pg.click('#side a[data-p=purchases]'); await click('[data-a=newTx][data-p="purchase|"]');
+  await pg.evaluate(()=>go('purchases')); await click('[data-a=newTx][data-p="purchase|"]');
   await pg.selectOption('#t_proj', pid); await pg.selectOption('#t_cat', 'أخرى'); await set('#t_sup', 'هيبا');
   await set('#lines .l_item', 'فلتر HEPA H14'); await set('#lines .l_unit', 'عدد'); await set('#lines .l_qty', 4); await set('#lines .l_price', 16000);
   await pg.selectOption('#lines .l_boq', b2); await pg.waitForTimeout(100);
@@ -89,7 +89,7 @@ function ck(name, cond, extra) { if (cond) { passes++; console.log('  ✔', name
   ck('سداد المورد صفّر الرصيد', await ev(() => supplierLedger('هيبا').bal) === 0);
 
   console.log('العمالة');
-  await pg.click('#side a[data-p=labor]'); await click('[data-a=newTx][data-p="adv|worker"]'); await set('#t_party', 'محمود'); await set('#t_amt', 300); await pg.selectOption('#f_acc', cash); await save();
+  await pg.evaluate(()=>go('labor')); await click('[data-a=newTx][data-p="adv|worker"]'); await set('#t_party', 'محمود'); await set('#t_amt', 300); await pg.selectOption('#f_acc', cash); await save();
   await click('[data-a=newTx][data-p="labor|"]'); await pg.selectOption('#t_proj', pid);
   await set('#lines .w_name', 'محمود'); await set('#lines .w_rate', 400); await set('#lines .w_days', 6); await set('#lines .w_otn', 2); await set('#lines .w_shn', 1); await pg.waitForTimeout(100);
   ck('إجمالي: 2400 + 2×200 + 1×400 = 3200', await ev(() => document.getElementById('s_total').textContent) === '3,200');
@@ -101,10 +101,10 @@ function ck(name, cond, extra) { if (cond) { passes++; console.log('  ✔', name
   ck('شهري: 9000÷30×15 = 4500', await ev(() => document.getElementById('s_total').textContent) === '4,500'); await pg.selectOption('#f_acc', cash); await save();
 
   console.log('الإيرادات والمصروفات والإنجاز');
-  await pg.click('#side a[data-p=revenues]'); await click('[data-a=newTx][data-p="revenue|"]'); await pg.selectOption('#t_proj', pid); await set('#t_amt', 300000); await pg.selectOption('#f_acc', nbe); await save();
-  await pg.click('#side a[data-p=expenses]'); await click('[data-a=newExp]'); await click('[data-a=expType][data-p=expense]'); await pg.selectOption('#t_proj', pid); await pg.selectOption('#t_boq', b1); await set('#t_amt', 1500); await pg.selectOption('#f_acc', cash); await save();
+  await pg.evaluate(()=>go('revenues')); await click('[data-a=newTx][data-p="revenue|"]'); await pg.selectOption('#t_proj', pid); await set('#t_amt', 300000); await pg.selectOption('#f_acc', nbe); await save();
+  await pg.evaluate(()=>go('expenses')); await click('[data-a=newExp]'); await click('[data-a=expType][data-p=expense]'); await pg.selectOption('#t_proj', pid); await pg.selectOption('#t_boq', b1); await set('#t_amt', 1500); await pg.selectOption('#f_acc', cash); await save();
   await click('[data-a=newExp]'); await click('[data-a=expType][data-p=expense]'); await set('#t_amt', 700); await pg.selectOption('#f_acc', cash); await save();
-  await pg.click('#side a[data-p=progress]'); await click('[data-a=newTx][data-p="progress|"]'); await pg.selectOption('#t_proj', pid); await pg.selectOption('#t_boq', b1); await set('#t_qty', 100); await save();
+  await pg.evaluate(()=>go('progress')); await click('[data-a=newTx][data-p="progress|"]'); await pg.selectOption('#t_proj', pid); await pg.selectOption('#t_boq', b1); await set('#t_qty', 100); await save();
   const T = await ev(() => { const p = S.projects[0]; return { t: projTotals(p.id), it: itemUse(p.id, p.boq[0].id) }; });
   ck('تكلفة المشروع = 42000+28000+64000+3200+4500+1500 = 143200', T.t.cost === 143200, T.t);
   ck('إيراد 300000', T.t.revenue === 300000);
@@ -123,7 +123,7 @@ function ck(name, cond, extra) { if (cond) { passes++; console.log('  ✔', name
   ck('إجمالي مستخلص الأرصدة = 130100+1188000-40000', bal.reduce((a, c) => a + c, 0) === 1278100);
 
   console.log('التقارير');
-  await pg.click('#side a[data-p=reports]');
+  await pg.evaluate(()=>go('reports'));
   const cards = await ev(() => document.querySelectorAll('#main .card.clk').length);
   ck('20 تقريرًا تقريبًا', cards >= 18, cards);
   for (const k of Object.keys(await ev(() => Object.fromEntries(Object.keys(REPS).map(k => [k, 1]))))) {
@@ -134,8 +134,8 @@ function ck(name, cond, extra) { if (cond) { passes++; console.log('  ✔', name
   ck('كشف حساب المقاول يعرض رصيدًا', (await ev(() => document.querySelector('#main').textContent)).includes('22,000'));
 
   console.log('لوحة التحكم والصلاحيات والبيانات التجريبية');
-  await pg.click('#side a[data-p=dashboard]'); ck('لوحة التحكم تُعرض', (await ev(() => document.querySelector('#main').textContent)).includes('السيولة'));
-  await pg.click('#side a[data-p=settings]'); await pg.click('[data-a=setSec][data-p=data]'); 
+  await pg.evaluate(()=>go('dashboard')); ck('لوحة التحكم تُعرض', (await ev(() => document.querySelector('#main').textContent)).includes('السيولة'));
+  await pg.evaluate(()=>go('settings')); await pg.click('[data-a=setSec][data-p=data]'); 
   await pg.addScriptTag({ path: require('path').resolve(__dirname, 'demo-fixture.js') }); await ev(() => ACT.demoLoad()); await pg.waitForTimeout(800);
   ck('البيانات التجريبية حُمّلت (3 مشاريع)', await ev(() => S.projects.length) === 3);
   for (const k of Object.keys(await ev(() => Object.fromEntries(Object.keys(REPS).map(k => [k, 1]))))) { const ok = await ev(([k]) => { try { REPS[k].run({ project: 'demo_p1', party: 'demo_c1', acc: 'demo_nbe' }); REPS[k].run({}); return true } catch (e) { return e.message } }, [k]); if (ok !== true) ck('تقرير تجريبي ' + k, false, ok) }

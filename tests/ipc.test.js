@@ -15,7 +15,7 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   await ev(() => { const p = S.projects[0]; p.variations = [{ id: 'v1', date: today(), desc: 'إضافة', amount: 50000 }, { id: 'v2', date: today(), desc: 'تخفيض', amount: -20000 }]; });
   ck('قيمة العقد بعد التغيير 1,030,000', (await ev(() => pval(S.projects[0]))) === 1030000);
   console.log('مستخلص عميل');
-  await pg.click('#side a[data-p=revenues]'); await pg.click('[data-a=openForm][data-p=ipc]').catch(async () => { await ev(() => openForm('ipc')); });
+  await pg.evaluate(()=>go('revenues')); await pg.click('[data-a=openForm][data-p=ipc]').catch(async () => { await ev(() => openForm('ipc')); });
   await pg.selectOption('#t_proj', 'p1'); await set('#i_gross', 300000); await set('#i_adv', 30000); await set('#i_ret', 5); await set('#i_tax', 2); await set('#i_oth', 1000); await pg.waitForTimeout(150);
   // net = 300000-30000-15000-6000-1000 = 248000
   ck('الصافي = 248,000', (await ev(() => $('i_n').textContent)) === '248,000');
@@ -38,7 +38,7 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   ck('مورد: مبلغ في خانة >90 يوم', sup && sup[5] === 10000, sup); ck('عميل: 148,000 مستحق', cl && cl[6] === 148000, cl);
   console.log('لوحة التحكم والواجهات');
   for (const v of ['dashboard', 'revenues', 'costs', 'reports', 'projects']) { await pg.click('#side a[data-p=' + v + ']'); await pg.waitForTimeout(150); }
-  await pg.click('#side a[data-p=dashboard]'); await pg.waitForTimeout(150);
+  await pg.evaluate(()=>go('dashboard')); await pg.waitForTimeout(150);
   ck('رسوم SVG في لوحة التحكم', (await ev(() => document.querySelectorAll('#main svg, #app svg').length)) >= 2);
   await ev(() => ACT.openProj('p1')); await pg.waitForTimeout(150);
   ck('مؤشرات المستخلصات في المشروع', (await ev(() => document.body.innerText.includes('المستحق تحصيله من العميل'))));

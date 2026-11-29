@@ -1,0 +1,11 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext({viewport:{width:390,height:800}})).newPage();
+await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForFunction(()=>window.S&&S.db);
+const r=await pg.evaluate(async()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.projects=[];S.txs=[];
+ go('conflow');var side=document.querySelectorAll('#side a').length,on=document.querySelector('#side a.on').textContent,tabs=document.querySelectorAll('#main .hubtabs a').length,act=document.querySelector('#main .hubtabs a.p').textContent;
+ go('subs');var on2=document.querySelector('#side a.on').textContent;
+ S.role='supervisor';render();var sup=document.querySelectorAll('#side a').length;
+ return{side,on,tabs,act,on2,sup}});
+T('ثماني شاشات',r.side===8,r.side);T('تظهر الشاشة الأم نشطة',/المقاولون/.test(r.on)&&r.on===r.on2,[r.on,r.on2]);T('تبويبات الشاشات المترابطة',r.tabs>=5&&/دورة المقاول/.test(r.act),[r.tabs,r.act]);T('المشرف يرى أقل',r.sup<8&&r.sup>0,r.sup);
+console.log('نجح '+ok+' فشل '+bad);await b.close();process.exit(bad?1:0)})();

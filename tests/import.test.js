@@ -24,7 +24,7 @@ let f = 0, p = 0; const ck = (n, c, x) => { if (c) { p++; console.log('  ✔', n
   ck('حمدي ستاير مطابق للمقاول الموجود ورصيده صفر بعد سداد 100,000', r.hamdi === 0 || Math.abs(r.hamdi) < 1, r.hamdi);
   const again = await pg.evaluate(async () => { const before = S.txs.length; await ACT.impGo(); return S.txs.length - before; });
   ck('إعادة التحميل لا تكرر الحركات', again === 0, again);
-  await pg.click('#side a[data-p=review]'); await pg.waitForTimeout(200); ck('المراجعة تعرض ما ينقص', await pg.evaluate(() => document.body.innerText.includes('ينقص')));
+  await pg.evaluate(()=>go('review')); await pg.waitForTimeout(200); ck('المراجعة تعرض ما ينقص', await pg.evaluate(() => document.body.innerText.includes('ينقص')));
   const cs = await pg.evaluate(() => { ACT.go('costs'); return Math.abs(sum(costAtoms({}), a => a.amount) - sum(S.projects, p => projTotals(p.id).cost)) < 1 }); ck('اتساق التكاليف بعد الاستيراد', cs);
   // zip
   await pg.evaluate(() => { S.imp = null; }); await pg.click('#side a[data-p=import]'); await pg.setInputFiles('#imp_files', { name: 'a.zip', mimeType: 'application/zip', buffer: fs.readFileSync(ZIP) }); await pg.waitForFunction(() => S.imp && S.imp.files.length > 0, null, { timeout: 60000 }).catch(() => { });
