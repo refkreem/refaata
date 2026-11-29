@@ -2,8 +2,13 @@
 var NS='v4';
 var FIREBASE_CONFIG={apiKey:"AIzaSyBb80zFyo-kaykUD58wttrpCGsHDdqCTfw",authDomain:"moqawel-claude.firebaseapp.com",projectId:"moqawel-claude",storageBucket:"moqawel-claude.firebasestorage.app",messagingSenderId:"949127912931",appId:"1:949127912931:web:b80df53ddbc36549e114d6"};
 var PCATS_DEFAULT=['صحية','كهربائية','معمارية','إنذار','غازات','تكييف','أخرى'];var PCATS_OLD=['كهرباء','صحي','أعمال دهانات','أخرى'];
-function bondInit(p){return(p.bond_init!=null&&p.bond_init!=='')?num(p.bond_init):r2(num(p.value)*0.01)}
-function bondFinal(p){return(p.bond_final!=null&&p.bond_final!=='')?num(p.bond_final):r2(num(p.value)*0.05)}
+function bondInit(p){return(p.bond_init!=null&&p.bond_init!=='')?num(p.bond_init):r2(num(p.value)*0.015)}
+function bondFinal(p){return(p.bond_final!=null&&p.bond_final!=='')?num(p.bond_final):r2(pval(p)*0.05)}
+function expCost(p){if(!p)return 0;if(p.exp_manual||(p.exp_manual===undefined&&num(p.expected_cost)>0))return num(p.expected_cost);return r2(pval(p)*0.75)}
+function pjYear(p){var d=String(p.start||p.created||today()).slice(0,4);return(+d||new Date().getFullYear())%100}
+function pjCode2(y,n){return(y<10?'0':'')+y+'-'+(n<10?'00':n<100?'0':'')+n}
+function pjNextCode(y){y=y==null?new Date().getFullYear()%100:y;var m=0;S.projects.forEach(function(p){var x=String(p.code||'').match(/^(\d\d)-(\d+)$/);if(x&&+x[1]===y&&+x[2]>m)m=+x[2]});return pjCode2(y,m+1)}
+async function pjEnsureCodes(){if(!isFin())return;var L=S.projects.filter(function(p){return!p.code}).sort(function(a,b){return String(a.created||'').localeCompare(String(b.created||''))});for(var i=0;i<L.length;i++){L[i].code=pjNextCode(pjYear(L[i]));await dbSet('projects',L[i])}}
 var ECATS_DEFAULT=['تأمينات','ضرائب','إكراميات','ضيافة وبوفيه','نقل وانتقالات','وقود','تراخيص ورسوم','عمولات بنكية','سلامة مهنية','سداد ضريبة قيمة مضافة','سداد ضرائب (خصم وإضافة / أرباح)','سداد تأمينات اجتماعية','رسوم الاتحاد المصري للمقاولين','إيجارات','مرافق (كهرباء/مياه/اتصالات)','عدد وأدوات','صيانة معدات','رواتب إدارية','أخرى'];
 function defaultCfg(){return{company:{name:'',phone:'',address:''},pcats:PCATS_DEFAULT.slice(),units:['م','م2','م3','عدد','طن','كجم','متر طولي','لفة','مقطوعية','يوم'],
 ecats:ECATS_DEFAULT.slice(),
