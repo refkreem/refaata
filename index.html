@@ -2123,7 +2123,7 @@ function acAll(){var o=[];function A(sev,cat,msg,go,p){o.push({sev:sev,cat:cat,m
  var W=(typeof pcWeeks==='function'?pcWeeks():[])[0];
  if(W&&typeof crcRows==='function')crcRows(W).forEach(function(x){if((x.st==='rev'||x.st==='sheet')&&!(S.cfg.crcAck||{})[x.c.id])A(2,'المقاولون',h(x.r.cname)+' — '+h(x.r.pname)+': '+x.why,'conrec',x.c.id)});
  var np=S.txs.filter(function(t){return t.type==='payment'&&t.kind==='contractor'&&!t.party_id&&t.status!=='rejected'}).length;if(np)A(2,'المقاولون',np+' دفعة مقاول بلا اسم مقاول — حدّد المقاول','fixpay');
- if(W){pcChecks(W).forEach(function(c){if(!c.ok&&c.go!=='home'&&c.go!=='review'&&!/رصيد العهدة/.test(c.t))A(c.lvl==='w'?2:3,'الصرف الأسبوعي',c.t+(c.d?' — '+c.d:'')+' (أسبوع '+W+')',c.go)});
+ if(W&&S.txs.some(function(t){return t.imp_batch})){pcChecks(W).forEach(function(c){if(!c.ok&&c.go!=='home'&&c.go!=='review'&&!/رصيد العهدة/.test(c.t))A(c.lvl==='w'?2:3,'الصرف الأسبوعي',c.t+(c.d?' — '+c.d:'')+' (أسبوع '+W+')',c.go)});
 }
  var od=0;S.txs.forEach(function(t){if(t.type==='sub'&&t.status==='pending')od++});
  o.sort(function(a,b){return b.sev-a.sev});return o}
@@ -2556,9 +2556,72 @@ VIEWS.drawings=function(){var P=S.projects.filter(function(p){return!p.hold});if
   body+='<div class="card sm13"><h3>القياسات المحفوظة</h3>'+tbl([{h:'الوصف'},{h:'النوع'},{h:'القيمة',n:1},{h:'البند'},{h:''}],M.map(function(x){var b=(p.boq||[]).filter(function(q){return q.id===x.boq_id})[0];return[h(x.label||'—'),{dist:'مسافة',area:'مساحة',count:'عدّ'}[x.kind],dwFmtVal(x.val,x.kind),b?h((b.code||'')+' '+b.name):'—','<button class="btn sm d" data-a="dwDelMeas" data-p="'+x.id+'">حذف</button>']}),{empty:'لا توجد قياسات'})+'</div>'}
  else body+=(S.dw.busy?'<div class="hint">'+h(S.dw.msg)+'</div>':'');
  setTimeout(function(){dwCanvasEvents();dwDraw();dwStatus()},0);return pg('المخططات والقياس','',sel+body)};
+/* أولويات اليوم: توجيهات تلقائية «ركّز على كذا» تجمع الجدول والتكلفة والتحصيل والتقارير */
+function fcSched(p){var worst=null,n=0;(p.plan||[]).forEach(function(ph){var s=plStat(p,ph);if(s&&s.late>=1){n++;if(!worst||s.late>worst.late)worst={late:s.late,name:ph.name,msg:s.msg}}});return worst?{late:worst.late,name:worst.name,msg:worst.msg,n:n}:null}
+function fcDaysSince(d){if(!d)return null;return Math.round((new Date(today())-new Date(d))/864e5)}
+function fcItems(){var o=[];function A(lv,t,go,p){o.push({lv:lv,t:t,go:go||'',p:p||''})}
+ S.projects.filter(function(p){return!p.hold}).forEach(function(p){var nm=h(p.name),sc=fcSched(p);
+  if(sc)A(sc.late>=7?'b':'w','<b>'+nm+'</b>: مرحلة «'+h(sc.name)+'» '+h(sc.msg)+' — ركّز على بنودها وعجّل التنفيذ','plan');
+  var hasW=(p.boq||[]).length>0&&(p.start&&p.start<=today());
+  if(hasW){var last='';S.txs.forEach(function(t){if(t.project_id===p.id&&(t.type==='progress'||t.type==='sub')&&t.date>last&&t.status!=='rejected'&&t.status!=='cancelled')last=t.date});var d=fcDaysSince(last||p.start);if(d!=null&&d>=7)A('w','<b>'+nm+'</b>: لم يُسجَّل إنجاز منذ '+d+' يوم — سجّل الكميات المنفّذة ليظهر التقدم','progress')}
+  var rp=srAll().filter(function(r){return r.project_id===p.id}).map(function(r){return r.date||''}).sort().pop();if(hasW&&p.start&&fcDaysSince(p.start)>2){var dr=fcDaysSince(rp||p.start);if(dr>=2)A('w','<b>'+nm+'</b>: لم يصل تقرير الموقع اليومي منذ '+dr+' يوم','sitereps')}
+  (p.boq||[]).forEach(function(b){var s=itemState(p.id,b.id),v=num(b.qty)*num(b.price);if(s&&v>0&&s.u.total>v)A('b','<b>'+nm+'</b> › '+h(boqLabel(b))+': التكلفة '+fmt(s.u.total)+' تتجاوز قيمة البند '+fmt(v),'costctl')});
+  var I=projIpc(p.id);if(I.due>0.5)A('i','<b>'+nm+'</b>: مستحق تحصيله من العميل '+fmt(I.due)+' (صافي المستخلصات − المحصّل) — تابع التحويل أو سجّل الفرق','revenues');
+  if(I.tax>0.5)A('i','<b>'+nm+'</b>: ضرائب مخصومة بالمصدر '+fmt(I.tax)+' — اطلب شهادة الخصم من العميل لتخصمها من ضريبتك','revenues');
+  var T=projTotals(p.id),ev=sum(p.boq||[],function(b){var u=itemUse(p.id,b.id);return Math.min(num(b.qty),(u.progQty||u.subQty))*num(b.price)});if(ev>0)A('i','<b>'+nm+'</b>: ربح الإنجاز (قيمة المنفّذ − التكلفة) = <b>'+fmt(ev-T.cost)+'</b>','costctl')});
+ var pn=pendingCount();if(pn)A('w',pn+' حركة بانتظار الاعتماد','review');
+ var un=S.txs.filter(function(t){return t.project_id&&!t.boq_id&&t.type==='expense'&&t.status!=='rejected'&&t.status!=='cancelled'&&!isVatSettle(t)&&t.category!=='رواتب وأجور'}).length;if(un)A('i',un+' مصروف بلا بند مقايسة — اربطه ببند ليظهر في تكلفة البند','costctl');
+ var rk={b:0,w:1,i:2};o.sort(function(a,b){return rk[a.lv]-rk[b.lv]});return o}
+function fcBlock(){var L=fcItems();if(!L.length)return'<div class="hint g" style="margin-bottom:12px">✔ لا توجد أولويات عاجلة اليوم.</div>';
+ return'<div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 8px">🎯 أولويات اليوم — ركّز على:</h3>'+L.slice(0,8).map(function(x){var c={b:'🔴',w:'🟠',i:'🔵'}[x.lv];return'<div style="padding:6px 0;border-top:1px solid #0001;display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap"><span>'+c+' '+x.t+'</span>'+(x.go?'<button class="btn sm" data-a="go" data-p="'+x.go+'">افتح</button>':'')+'</div>'}).join('')+(L.length>8?'<small>+ '+(L.length-8)+' أخرى</small>':'')+'</div>'}
+(function(){var _m=mgProj;mgProj=function(p){var r=_m(p),sc=fcSched(p);r.sc=sc;if(sc&&(r.st==='g'||r.st==='w')){var was=r.st,bad=sc.late>=7;r.st=bad?'b':'w';r.msg=(was==='g'?'':r.msg+' · ')+'متأخر عن الجدول ~'+sc.late+' يوم'}return r};
+ var _v=VIEWS.mgr;VIEWS.mgr=function(){var s=_v(),i=s.indexOf('<div class="grid g4"');return i<0?fcBlock()+s:s.slice(0,i)+fcBlock()+s.slice(i)}})();
+/* ابدأ من هنا: دليل الدورة الكاملة بحالة حيّة + مشروع تجريبي قابل للحذف */
+MENU.push(['guide','🧭','ابدأ من هنا (دليل الاستخدام)','all','hide']);
+function gdDemo(){return S.projects.some(function(p){return p.demo})}
+function gdSteps(){var P=S.projects.filter(function(p){return!p.demo||true}),p0=P[0],has=function(f){return P.some(f)},T=function(t){return S.txs.some(function(x){return x.type===t&&x.status!=='rejected'&&x.status!=='cancelled'})};
+ return[
+ {t:'1) الحسابات: الخزينة والبنك',w:'من أين يخرج المال وإليه يدخل. كل مصروف وإيراد يُسجَّل على حساب فيتحدّث الرصيد تلقائيًا.',ok:S.accounts.length>0,go:'accounts',b:'فتح الحسابات'},
+ {t:'2) المشروع: القيمة والدفعة المقدمة والتأمينات',w:'اكتب القيمة والمدة والدفعة المقدمة. الكود والتكلفة المقدّرة (75%) والتأمين (1.5% و5%) تُحسب تلقائيًا. الدفعة المقدمة تُسجَّل إيرادًا.',ok:S.projects.length>0,go:'projects',b:'مشروع جديد'},
+ {t:'3) المقايسة (بنود الأعمال)',w:'ارفع Excel أو PDF أو صورة، أو الصق الجدول. كل بند له كمية وسعر؛ ومنها تُحسب التكلفة والإنجاز لكل بند.',ok:has(function(p){return(p.boq||[]).length}),go:'projects',b:'فتح المشاريع'},
+ {t:'4) الجدول الزمني',w:'قسّم المشروع لمراحل بتواريخ وربطها ببنود المقايسة. بعدها يظهر هل أنت متقدم أم متأخر وبكم يوم.',ok:has(function(p){return(p.plan||[]).length}),go:'plan',b:'الجدول الزمني'},
+ {t:'5) المقاول وبنود عمله',w:'سجّل المقاول وتخصصه، ثم بنود عمله وربطها ببنود المقايسة. تظهر تلقائيًا عند إعداد مستخلصه.',ok:(S.cfg.contractors||[]).length>0,go:'conflow',b:'دورة المقاول'},
+ {t:'6) مصروفات الموقع: شراء، عمالة، تأمينات، ضرائب، انتقالات',w:'من «تسجيل سريع» اختر النوع واكتب الأصناف والكميات. ربط المصروف ببند يضيفه لتكلفة البند.',ok:T('expense')||T('purchase')||T('labor'),go:'quick',b:'تسجيل سريع'},
+ {t:'7) مستخلص المقاول ← اعتماد ← سداد',w:'اكتب الكميات التراكمية، فيحسب النظام الحالي والسابق. يُرحَّل للاعتماد ثم يُدفع، وتظهر مدفوعات كل بند.',ok:T('sub'),go:'conflow',b:'مستخلص مقاول'},
+ {t:'8) الإنجاز اليومي',w:'سجّل الكمية المنفّذة لكل بند. منها: نسبة الإنجاز، والمقارنة بالجدول (متأخر/مبكر).',ok:T('progress'),go:'progress',b:'تسجيل إنجاز'},
+ {t:'9) مستخلص العميل والتحصيل',w:'اكتب إجمالي الأعمال وخصم الدفعة المقدمة والمحتجز والضرائب؛ يظهر الصافي المستحق. عند وصول التحويل سجّله فتظهر المقارنة بين المستحق والمحصّل فعليًا.',ok:T('ipc'),go:'revenues',b:'الإيرادات'},
+ {t:'10) المتابعة: «أولويات اليوم»',w:'لوحة المدير تجمع الجدول والتكلفة والتحصيل والتقارير في قائمة «ركّز على» مرتبة بالأهم.',ok:false,go:'mgr',b:'لوحة المدير'}]}
+VIEWS.guide=function(){var S1=gdSteps(),done=S1.filter(function(s){return s.ok}).length;
+ var demo=gdDemo()?'<div class="hint w"><b>المشروع التجريبي موجود.</b> افتح لوحة المدير والمشروع وجرّب كل شاشة. عند الانتهاء احذفه فتُمسح كل بياناته دون المساس ببياناتك. <button class="btn d sm" data-a="gdDel">🗑 حذف التجربة</button></div>':'<div class="hint"><b>جرّب قبل أن تبدأ:</b> يُنشئ النظام مشروعًا كاملًا (مستشفى — عناية مركزة) بدورة مصروفات ومستخلصات وتحصيل وجدول زمني، لتفهم الشاشات بأرقام حقيقية. يوسَم كتجربة ويُحذف بزر واحد. <button class="btn p sm" data-a="gdLoad">▶ تحميل المشروع التجريبي</button></div>';
+ return pg('ابدأ من هنا','',demo+'<div class="hint g" style="margin:10px 0">أنجزت <b>'+done+'</b> من '+S1.length+' خطوة. الحالة تتحدّث تلقائيًا من بياناتك.</div>'+S1.map(function(s){return'<div class="card" style="margin-bottom:8px;border-right:5px solid '+(s.ok?'var(--good,#1e8449)':'#bbb')+'"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>'+(s.ok?'✅ ':'⬜ ')+s.t+'</b><button class="btn sm" data-a="go" data-p="'+s.go+'">'+s.b+'</button></div><small>'+s.w+'</small></div>'}).join(''))};
+ACT.gdLoad=async function(){if(gdDemo()){toast('التجربة موجودة بالفعل');return}if(!isFin()){toast('للمدير أو المحاسب فقط');return}
+ var D=function(n){var d=new Date(today());d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)},I='demo_';
+ var cash={id:I+'cash',name:'خزينة الموقع (تجربة)',kind:'cash',opening:50000,demo:1},bank={id:I+'bank',name:'بنك (تجربة)',kind:'bank',opening:300000,demo:1};
+ var boq=[['b1','هدم وتكسير','م2',100,1000],['b2','جبس بورد أسقف وقواطيع','م2',800,750],['b3','أرضيات فينيل','م2',600,1000],['b4','ألومنيوم أبواب وشبابيك','م2',100,3000],['b5','كهرباء وإضاءة','مقطوعية',1,400000]].map(function(x){return{id:I+x[0],desc:x[1],unit:x[2],qty:x[3],price:x[4]}});
+ var p={id:I+'p1',demo:1,name:'مستشفى النور — عناية مركزة (تجربة)',client:'مستشفى النور',value:2000000,advance:200000,boq:boq,start:D(-29),months:6,created:D(-30),code:pjNextCode?pjNextCode():'',
+  plan:[{id:I+'f1',name:'هدم',start:D(-29),end:D(-15),boq:[I+'b1']},{id:I+'f2',name:'جبس بورد',start:D(-20),end:D(15),boq:[I+'b2']},{id:I+'f3',name:'أرضيات وألومنيوم',start:D(10),end:D(60),boq:[I+'b3',I+'b4']},{id:I+'f4',name:'كهرباء',start:D(-15),end:D(80),boq:[I+'b5']}]};
+ var con={id:I+'c1',name:'م. أحمد (تجربة)',trade:'جبس بورد',open:0,demo:1};
+ await dbSet('accounts',cash);await dbSet('accounts',bank);S.accounts.push(cash,bank);await dbSet('projects',p);S.projects.push(p);
+ S.cfg.contractors=(S.cfg.contractors||[]).concat([con]);if((S.cfg.suppliers||[]).indexOf('مورد جبس (تجربة)')<0)S.cfg.suppliers.push('مورد جبس (تجربة)');await saveCfg();
+ var tx=async function(o){o.demo=1;o.project_id=p.id;await saveTx(o)};
+ await tx({type:'revenue',date:D(-29),amount:200000,kind:'دفعة مقدمة',adv_of:p.id,account_id:bank.id,pay_method:'تحويل بنكي',desc:'دفعة مقدمة'});
+ await tx({type:'purchase',date:D(-12),supplier:'مورد جبس (تجربة)',invoice:'101',lines:[{item:'ألواح جبس',unit:'لوح',qty:400,price:150,boq_id:I+'b2'},{item:'هياكل معدنية',unit:'طقم',qty:100,price:400,boq_id:I+'b2'}],total:100000,paid:60000,account_id:bank.id,pay_method:'تحويل بنكي',cat:'مواد'});
+ await tx({type:'sub',cum:true,flow:1,date:D(-5),party_id:con.id,no:1,cum_value:90000,gross:90000,prior_paid:0,adv_recov:0,other_ded:0,net:90000,paid:50000,paid_set:true,pay_method:'نقدي',account_id:cash.id,cert_lines:[{d:'تركيب جبس بورد',u:'م2',q:300,p:300,c:100,b:I+'b2'}],lines:[{boq_id:I+'b2',qty:300,qty_prev:0,price:300,desc:'تركيب جبس'}]});
+ await tx({type:'labor',date:D(-3),from:D(-9),to:D(-3),boq_id:I+'b1',rows:[{name:'عامل 1',days:6,rate:400,total:2400,boq_id:I+'b1'},{name:'عامل 2',days:6,rate:350,total:2100,boq_id:I+'b1'}],total:4500,adv:0,net:4500,pay_method:'نقدي',account_id:cash.id});
+ var ex=[['تأمينات',12000,null],['ضرائب',8000,null],['نقل وانتقالات',3500,I+'b1'],['وقود',2000,null]];for(var i=0;i<ex.length;i++)await tx({type:'expense',date:D(-2),boq_id:ex[i][2],category:ex[i][0],amount:ex[i][1],desc:ex[i][0]+' (تجربة)',pay_method:'نقدي',account_id:cash.id});
+ await tx({type:'progress',date:D(-2),boq_id:I+'b1',qty:100});await tx({type:'progress',date:D(-1),boq_id:I+'b2',qty:300});await tx({type:'progress',date:D(-1),boq_id:I+'b5',qty:0.1});
+ await tx({type:'ipc',date:D(-1),no:1,gross:500000,adv_recov:50000,ret_pct:5,ret_amt:25000,tax_pct:2,tax_amt:10000,other_ded:0,net:415000});
+ await tx({type:'revenue',date:D(0),amount:410000,kind:'مستخلص جاري',account_id:bank.id,pay_method:'تحويل بنكي',ref:'TR-1',desc:'تحويل مستخلص 1'});
+ toast('✔ حُمّل المشروع التجريبي');go('mgr')};
+ACT.gdDel=async function(){if(!confirm('حذف المشروع التجريبي وكل حركاته وحساباته؟'))return;
+ var ti=S.txs.filter(function(t){return t.demo}).map(function(t){return t.id}),pi=S.projects.filter(function(p){return p.demo}).map(function(p){return p.id}),ai=S.accounts.filter(function(a){return a.demo}).map(function(a){return a.id});
+ await dbDelMany('txs',ti);for(var i=0;i<pi.length;i++)await dbDel('projects',pi[i]);for(i=0;i<ai.length;i++)await dbDel('accounts',ai[i]);
+ S.txs=S.txs.filter(function(t){return!t.demo});S.projects=S.projects.filter(function(p){return!p.demo});S.accounts=S.accounts.filter(function(a){return!a.demo});
+ S.cfg.contractors=(S.cfg.contractors||[]).filter(function(c){return!c.demo});S.cfg.suppliers=(S.cfg.suppliers||[]).filter(function(s){return!/\(تجربة\)/.test(s)});await saveCfg();toast('تم حذف التجربة');render()};
+(function(){var _h=VIEWS.home;VIEWS.home=function(){var s=_h();if(S.projects.length)return s;var b='<div class="hint g" style="margin-bottom:12px">👋 <b>أول مرة؟</b> افتح <a data-a="go" data-p="guide" style="text-decoration:underline;cursor:pointer">«ابدأ من هنا»</a> لتفهم الدورة كاملة، أو حمّل مشروعًا تجريبيًا وجرّب.</div>';var i=s.indexOf('<div class="grid');return i<0?b+s:s.slice(0,i)+b+s.slice(i)}})();
 /* ثماني شاشات رئيسية: كل شاشة تجمع الشاشات المترابطة كتبويبات (الشاشات القديمة تعمل كما هي) */
 var HUBS=[
- {id:'h1',ic:'🏠',t:'الرئيسية',v:['home','mgr','alerts','sitemon']},
+ {id:'h1',ic:'🏠',t:'الرئيسية',v:['home','guide','mgr','alerts','sitemon']},
  {id:'h2',ic:'🏗️',t:'المشاريع',v:['projects','projdata','plan','drawings','progress']},
  {id:'h3',ic:'📍',t:'الموقع',v:['quick','dayexp','attend','sitereps']},
  {id:'h4',ic:'🤝',t:'المقاولون والموردون',v:['conflow','subs','confile','conrec','fixpay','purchases']},
@@ -2566,7 +2629,7 @@ var HUBS=[
  {id:'h6',ic:'💸',t:'المصروفات والإيرادات',v:['expenses','revenues','custweek','custrec']},
  {id:'h7',ic:'🏦',t:'المالية',v:['accounts','acct','costs','costctl','budget']},
  {id:'h8',ic:'📊',t:'التقارير والإعدادات',v:['prcenter','reports','review','import','settings']}];
-var HUB_SHORT={mgr:'لوحة المدير',alerts:'التنبيهات',sitemon:'متابعة المواقع',projects:'المشاريع',projdata:'بيانات المشاريع',plan:'الجدول الزمني',drawings:'المخططات',progress:'الأعمال المنفذة',quick:'تسجيل سريع',dayexp:'مصروفات اليوم',attend:'الحضور',sitereps:'التقرير اليومي',conflow:'دورة المقاول',subs:'مقاولو الباطن',confile:'ملف المقاول',conrec:'مطابقة الشيتات',fixpay:'دفعات بلا اسم',purchases:'المشتريات',labor:'العمالة اليومية',wkwages:'أجور الأسبوع',wkpay:'الصرف الأسبوعي',paycenter:'مركز الصرف',cashreq:'المتطلبات النقدية',mpay:'مرتبات الشهر',expenses:'المصروفات',revenues:'الإيرادات',custweek:'العهدة الأسبوعية',custrec:'تسوية العهد',accounts:'الخزائن والبنوك',acct:'المحاسبة',costs:'التكاليف',costctl:'ضبط التكلفة',budget:'الميزانية',prcenter:'مركز الطباعة',reports:'التقارير',review:'المراجعة والاعتماد',import:'استيراد الكشوف',settings:'الإعدادات',home:'الصفحة الرئيسية'};
+var HUB_SHORT={mgr:'لوحة المدير',alerts:'التنبيهات',sitemon:'متابعة المواقع',projects:'المشاريع',projdata:'بيانات المشاريع',plan:'الجدول الزمني',drawings:'المخططات',progress:'الأعمال المنفذة',quick:'تسجيل سريع',dayexp:'مصروفات اليوم',attend:'الحضور',sitereps:'التقرير اليومي',conflow:'دورة المقاول',subs:'مقاولو الباطن',confile:'ملف المقاول',conrec:'مطابقة الشيتات',fixpay:'دفعات بلا اسم',purchases:'المشتريات',labor:'العمالة اليومية',wkwages:'أجور الأسبوع',wkpay:'الصرف الأسبوعي',paycenter:'مركز الصرف',cashreq:'المتطلبات النقدية',mpay:'مرتبات الشهر',expenses:'المصروفات',revenues:'الإيرادات',custweek:'العهدة الأسبوعية',custrec:'تسوية العهد',accounts:'الخزائن والبنوك',acct:'المحاسبة',costs:'التكاليف',costctl:'ضبط التكلفة',budget:'الميزانية',prcenter:'مركز الطباعة',reports:'التقارير',review:'المراجعة والاعتماد',import:'استيراد الكشوف',settings:'الإعدادات',home:'الصفحة الرئيسية',guide:'ابدأ من هنا'};
 function hubViews(h){return h.v.filter(function(id){var m=MENU.filter(function(x){return x[0]===id})[0];return m&&VIEWS[id]&&menuAllowed(m)})}
 function hubOf(view){view=VALIAS[view]||view;return HUBS.filter(function(h){return h.v.indexOf(view)>=0})[0]}
 function hubTarget(h){var L=hubViews(h);if(!L.length)return null;S.hubLast=S.hubLast||{};return L.indexOf(S.hubLast[h.id])>=0?S.hubLast[h.id]:L[0]}
@@ -2594,7 +2657,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>120000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261129-2226';
+var BUILD='20261129-2256';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}

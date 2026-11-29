@@ -11,7 +11,7 @@ function acAll(){var o=[];function A(sev,cat,msg,go,p){o.push({sev:sev,cat:cat,m
  var W=(typeof pcWeeks==='function'?pcWeeks():[])[0];
  if(W&&typeof crcRows==='function')crcRows(W).forEach(function(x){if((x.st==='rev'||x.st==='sheet')&&!(S.cfg.crcAck||{})[x.c.id])A(2,'المقاولون',h(x.r.cname)+' — '+h(x.r.pname)+': '+x.why,'conrec',x.c.id)});
  var np=S.txs.filter(function(t){return t.type==='payment'&&t.kind==='contractor'&&!t.party_id&&t.status!=='rejected'}).length;if(np)A(2,'المقاولون',np+' دفعة مقاول بلا اسم مقاول — حدّد المقاول','fixpay');
- if(W){pcChecks(W).forEach(function(c){if(!c.ok&&c.go!=='home'&&c.go!=='review'&&!/رصيد العهدة/.test(c.t))A(c.lvl==='w'?2:3,'الصرف الأسبوعي',c.t+(c.d?' — '+c.d:'')+' (أسبوع '+W+')',c.go)});
+ if(W&&S.txs.some(function(t){return t.imp_batch})){pcChecks(W).forEach(function(c){if(!c.ok&&c.go!=='home'&&c.go!=='review'&&!/رصيد العهدة/.test(c.t))A(c.lvl==='w'?2:3,'الصرف الأسبوعي',c.t+(c.d?' — '+c.d:'')+' (أسبوع '+W+')',c.go)});
 }
  var od=0;S.txs.forEach(function(t){if(t.type==='sub'&&t.status==='pending')od++});
  o.sort(function(a,b){return b.sev-a.sev});return o}

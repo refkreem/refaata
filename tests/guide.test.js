@@ -1,0 +1,15 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext({viewport:{width:1100,height:800}})).newPage();
+pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
+await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForFunction(()=>window.S&&S.db);
+const r=await pg.evaluate(async()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.projects=[];S.txs=[];S.accounts=[];
+ go('home');var h0=document.querySelector('#main').innerText.includes('أول مرة');go('guide');var g0=document.querySelector('#main').innerText.includes('تحميل المشروع التجريبي');
+ await ACT.gdLoad();await new Promise(r=>setTimeout(r,300));go('mgr');var t=document.querySelector('#main').innerText;
+ var T1=projTotals('demo_p1'),I=projIpc('demo_p1'),n=S.txs.length;
+ go('guide');var g1=document.querySelector('#main').innerText.includes('حذف التجربة');
+ await ACT.gdDel();var left=S.txs.length+S.projects.length+S.accounts.length;
+ return{h0,g0,pri:/أولويات اليوم/.test(t),late:/متأخرة/.test(t),T1,due:I.due,n,g1,left}});
+T('بانر أول مرة',r.h0);T('زر التجربة',r.g0);T('أولويات اليوم',r.pri);T('تأخر الجدول يظهر',r.late);
+T('التكلفة والتحصيل',r.T1.cost===220000&&r.T1.revenue===610000,r.T1);T('فرق التحويل 5000',r.due===5000,r.due);T('زر الحذف',r.g1);T('الحذف يمسح كل شيء',r.left===0,r.left);
+console.log('نجح '+ok+' فشل '+bad);await b.close();process.exit(bad?1:0)})();
