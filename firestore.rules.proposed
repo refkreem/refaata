@@ -11,8 +11,13 @@ service cloud.firestore {
     function fin() { return signed() && (noRoles() || role() in ['admin', 'accountant']); }
     function staff() { return signed() && (noRoles() || role() in ['admin', 'accountant', 'engineer', 'supervisor']); }
 
-    // الإعدادات والأدوار: القراءة لأي مستخدم مسجل، الكتابة للمدير والمحاسب فقط
-    match /claude_v4_meta/{d} { allow read: if signed(); allow write: if fin(); }
+    // الإعدادات والأدوار: القراءة لأي مستخدم مسجل، الكتابة للمدير والمحاسب، والتحديث لباقي الفريق دون تغيير الأدوار
+    match /claude_v4_meta/{d} {
+      allow read: if signed();
+      allow write: if fin();
+      // المهندس/المشرف يحدّث الإعدادات (موردون وعمال جدد) بشرط ألا يغيّر الأدوار
+      allow update: if staff() && request.resource.data.get('roles', {}) == resource.data.get('roles', {});
+    }
     // الحسابات والخزائن: مالية فقط
     match /claude_v4_accounts/{d} { allow read: if staff(); allow write: if fin(); }
     // الحركات: الجميع يقرأ ويضيف/يعدّل، الحذف للمالية فقط

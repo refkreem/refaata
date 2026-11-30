@@ -2827,6 +2827,11 @@ function jeCsv(from,to){var M=coaTable(),rows=[['رقم القيد','التار�
  return'﻿'+rows.map(function(r){return r.map(function(c){c=String(c==null?'':c);return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')}).join('\r\n')}
 ACT.jeExport=function(){var f=S.lf.acct||{},csv=jeCsv(f.from,f.to),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='قيود-يومية-'+today()+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500);toast('✔ تم تصدير القيود — افتح الملف في Excel أو حمّله على منظومة الحسابات')};
 (function(){var _v=VIEWS.acct;VIEWS.acct=function(){var o=_v();if(acctTab()!=='je')return o;return o.replace('<div class="flt noprint">','<div class="flt noprint"><button class="btn p" data-a="jeExport">⬇ تصدير القيود (Excel / CSV)</button>')}})();
+/* ===== «طرف جديد»: مورد / مقاول / عامل / موظف من مكان واحد ===== */
+ACT.pNew=function(){modal('إضافة طرف جديد','<div class="hint">اختر النوع، وسيفتح نموذج مناسب له (التخصص ونظام الحساب والأجر حسب كل نوع).</div><div class="grid g2" style="gap:10px">'+
+ [['pNewGo','sup','🏪','مورد','توريد خامات (كهرباء، صحية، دهانات…) — رصيد وسداد'],['pNewGo','con','🤝','مقاول باطن','مستخلصات وشهادات أسبوعية'],['pNewGo','wrk','👷','عامل','باليومية أو بالشهر، سهرات وتطبيق وسلف'],['pNewGo','stf','🧑‍💼','موظف','راتب شهري ومسمى وظيفي ومشروع']].map(function(b){return'<button class="btn" style="padding:14px;text-align:right;white-space:normal" data-a="'+b[0]+'" data-p="'+b[1]+'"><div style="font-size:22px">'+b[2]+'</div><b>'+b[3]+'</b><div class="hint" style="margin:4px 0 0">'+b[4]+'</div></button>'}).join('')+'</div>')};
+ACT.pNewGo=function(k){closeModal();setTimeout(function(){if(k==='sup')supForm(-1);else if(k==='con')conForm(null);else if(k==='wrk')wForm(-1);else stfForm(null)},50)};
+(function(){var _v=VIEWS.expenses;VIEWS.expenses=function(){var o=_v();return o.replace('<div class="sp"></div>','<div class="sp"></div><button class="btn p noprint" data-a="pNew">➕ طرف جديد (مورد / عامل / موظف / مقاول)</button>')}})();
 /* ثماني شاشات رئيسية: كل شاشة تجمع الشاشات المترابطة كتبويبات (الشاشات القديمة تعمل كما هي) */
 var HUBS=[
  {id:'h1',ic:'🏠',t:'الرئيسية',v:['home','guide','mgr','alerts','sitemon']},
@@ -2865,7 +2870,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>120000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261130-0241';
+var BUILD='20261130-1505';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
