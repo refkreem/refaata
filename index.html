@@ -160,7 +160,7 @@ tr.rbad>td:first-child{box-shadow:inset -4px 0 0 #c0392b}tr.rwarn>td:first-child
 thead th,.tw thead th,.lg th,.bsheet th{background:#0b5faa!important;color:#fff!important;border-bottom:3px solid #084a87;font-weight:800}
 tfoot td{background:rgba(11,95,170,.14)!important}
 </style>
-<style>@media(max-width:900px){table.lg{min-width:0!important;width:100%}table.lg thead{display:none}table.lg tbody,table.lg tr.ln{display:block}table.lg tr.ln{border:1px solid var(--bd);border-radius:10px;margin:0 0 12px;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;background:var(--s)}table.lg tr.ln td{display:block;border:0;padding:2px;white-space:normal}table.lg tr.ln td::before{content:attr(data-label);display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:2px}table.lg tr.ln td:first-child{display:none}table.lg tr.ln td:nth-child(2),table.lg tr.ln td:nth-child(3){grid-column:1/-1}table.lg tr.ln td input,table.lg tr.ln td select{width:100%;min-width:0}table.lg tr.ln td.c{font-weight:800}table.lg tr.ln td:last-child:not([data-label]),table.lg tr.ln td:empty{display:none}}
+<style>table.lg{min-width:0!important;width:100%}table.lg thead{display:none}table.lg tbody,table.lg tr.ln{display:block}table.lg tr.ln{border:1px solid var(--bd);border-radius:10px;margin:0 0 12px;padding:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 8px;background:var(--s)}table.lg tr.ln td{display:block;border:0;padding:2px;white-space:normal}table.lg tr.ln td::before{content:attr(data-label);display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:2px}table.lg tr.ln td:first-child{display:none}table.lg tr.ln td:nth-child(2),table.lg tr.ln td:nth-child(3){grid-column:span 2}table.lg tr.ln td input,table.lg tr.ln td select{width:100%;min-width:0}table.lg tr.ln td.c{font-weight:800}table.lg tr.ln td:empty{display:none}table.lg tr.ln td:nth-child(10),table.lg tr.ln td:nth-child(11),table.lg tr.ln td:nth-child(12){background:rgba(30,132,73,.08);border-radius:6px}
 </style>
 <div class="layout"><nav class="side" id="side"></nav><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div>
@@ -2963,7 +2963,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>120000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261130-2244';
+var BUILD='20261130-2301';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
