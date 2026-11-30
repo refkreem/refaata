@@ -1,7 +1,12 @@
 /* ---------- ui helpers ---------- */
+function tblAuto(cols,cells){var txt=function(c){return String(c==null?'':c).replace(/<[^>]*>/g,'').replace(/[,\s٬]/g,'')},n=function(c){var t=txt(c);return/^-?\d+(\.\d+)?$/.test(t)?parseFloat(t):null};
+ var all=cells.join(' ');if(/class="tag (b|bad)"|class="(bad|b)"/.test(all))return'rbad';if(/class="tag (w|warn)"|class="warn"/.test(all)&&!/class="tag (g|good)"/.test(all))return'rwarn';if(/class="tag (g|good)"/.test(all))return'rgood';
+ var f=false,bad=false,warn=false,zero=true,numc=0;cols.forEach(function(c,i){var hd=String(c.h||'');if(/% من المتوقع/.test(hd)){var pv=parseFloat(txt(cells[i]).replace('%',''));if(!isNaN(pv)){f=true;if(pv>=100)bad=true;else if(pv>=80)warn=true}return}var v=n(cells[i]);if(v==null)return;if(/المتبقي|الفرق|الرصيد/.test(hd)){f=true;if(/الفرق/.test(hd)&&Math.abs(v)>0.5)bad=true;else if(v<-0.5)bad=true;else if(/المتبقي/.test(hd)&&v>0.5)warn=true;else if(/الرصيد/.test(hd)&&v>0.5&&/بالنظام|بالشيت/.test(hd))warn=true}});
+ cells.forEach(function(c,i){var v=n(c);if(v!=null&&cols[i]&&cols[i].n){numc++;if(Math.abs(v)>0.0001)zero=false}});
+ if(bad)return'rbad';if(warn)return'rwarn';if(f)return'rgood';if(numc>=2&&zero)return'rgrey';return''}
 function tbl(cols,rows,o){o=o||{};if(!rows.length)return'<div class="empty">'+(o.empty||'لا توجد بيانات')+'</div>';
  var s='<div class="tw"><table><thead><tr>'+cols.map(function(c){return'<th class="'+(c.n?'n':'')+'">'+c.h+'</th>'}).join('')+'</tr></thead><tbody>';
- rows.forEach(function(r){var cells=r.c||r;var at=r.a?' class="clk '+(r.cls||'')+'" data-a="'+r.a+'" data-p="'+h(r.p)+'"':(r.cls?' class="'+r.cls+'"':'');s+='<tr'+at+'>'+cells.map(function(c,i){return'<td class="'+(cols[i]&&cols[i].n?'n':'')+'">'+c+'</td>'}).join('')+'</tr>'});
+ rows.forEach(function(r){var cells=r.c||r;if(!r.cls&&!o.noauto)r=Object.assign(Array.isArray(r)?{c:r}:r,{cls:tblAuto(cols,cells)});var at=r.a?' class="clk '+(r.cls||'')+'" data-a="'+r.a+'" data-p="'+h(r.p)+'"':(r.cls?' class="'+r.cls+'"':'');s+='<tr'+at+'>'+cells.map(function(c,i){return'<td class="'+(cols[i]&&cols[i].n?'n':'')+'">'+c+'</td>'}).join('')+'</tr>'});
  s+='</tbody>';if(o.foot)s+='<tfoot><tr>'+o.foot.map(function(c,i){return'<td class="'+(cols[i]&&cols[i].n?'n':'')+'">'+c+'</td>'}).join('')+'</tr></tfoot>';return s+'</table></div>'}
 function money(n,c){n=num(n);return'<span class="'+(c===false?'':cls(n))+'">'+fmt(n)+'</span>'}
 function opts(list,sel,v,l,blank){var s=blank!=null?'<option value="">'+h(blank)+'</option>':'';list.forEach(function(x){var val=v?v(x):x,lab=l?l(x):x;s+='<option value="'+h(val)+'"'+(String(val)===String(sel)?' selected':'')+'>'+h(lab)+'</option>'});return s}
