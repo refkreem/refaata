@@ -160,6 +160,8 @@ tr.rbad>td:first-child{box-shadow:inset -4px 0 0 #c0392b}tr.rwarn>td:first-child
 thead th,.tw thead th,.lg th,.bsheet th{background:#0b5faa!important;color:#fff!important;border-bottom:3px solid #084a87;font-weight:800}
 tfoot td{background:rgba(11,95,170,.14)!important}
 </style>
+<style>@media(max-width:900px){table.lg{min-width:0!important;width:100%}table.lg thead{display:none}table.lg tbody,table.lg tr.ln{display:block}table.lg tr.ln{border:1px solid var(--bd);border-radius:10px;margin:0 0 12px;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;background:var(--s)}table.lg tr.ln td{display:block;border:0;padding:2px;white-space:normal}table.lg tr.ln td::before{content:attr(data-label);display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:2px}table.lg tr.ln td:first-child{display:none}table.lg tr.ln td:nth-child(2),table.lg tr.ln td:nth-child(3){grid-column:1/-1}table.lg tr.ln td input,table.lg tr.ln td select{width:100%;min-width:0}table.lg tr.ln td.c{font-weight:800}table.lg tr.ln td:last-child:not([data-label]),table.lg tr.ln td:empty{display:none}}
+</style>
 <div class="layout"><nav class="side" id="side"></nav><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div>
 <script>
@@ -2854,7 +2856,8 @@ document.addEventListener('input',function(e){if(e.target.classList&&e.target.cl
 MENU.push(['advances','💳','السلف','fin','hide']);
 var AV_T={w:'عامل',c:'مقاول',s:'موظف',o:'شخص خارجي'};
 function avPlans(){S.cfg.advPlans=S.cfg.advPlans||{};return S.cfg.advPlans}
-function avPlanTxt(pl){if(!pl||pl.mode==='none'||!pl.mode)return'يدوي';var ev={week:'أسبوعيًا',month:'شهريًا',each:'كل صرف'}[pl.every||'each'];return pl.mode==='fixed'?'خصم '+fmt(pl.amount)+' '+ev:'خصم '+num(pl.pct)+'% من كل استحقاق ('+ev+')'}
+function avHow(pl){return{ded:'بالخصم',cash:'نقدًا',mix:'خصم + نقدًا'}[pl&&pl.how||'ded']}
+function avPlanTxt(pl){if(!pl||(pl.mode==='none'||!pl.mode))return pl&&pl.due?'يدوي — '+avHow(pl):'يدوي';var ev={week:'أسبوعيًا',month:'شهريًا',each:'كل صرف'}[pl.every||'each'];return(pl.mode==='fixed'?'خصم '+fmt(pl.amount)+' '+ev:'خصم '+num(pl.pct)+'% من كل استحقاق ('+ev+')')+' — '+avHow(pl)}
 function avPersonTx(ty,name){return TX().filter(function(t){return t.type==='adv'&&t.kind==='person'&&t.ptype===ty&&t.party===name})}
 function avStaffDed(name){var r=0;TX().forEach(function(t){if(t.type==='payroll'&&t.mp&&t.mst&&t.mst!=='draft')(t.rows||[]).forEach(function(w){if(w.name===name)r+=num(w.adv)})});return r}
 function avRows(){var R=[],P=avPlans();
@@ -2866,14 +2869,17 @@ function avRows(){var R=[],P=avPlans();
  return R}
 function advOutOf(key){var r=avRows().filter(function(x){return x.key===key})[0];return r?r.out:0}
 function advSuggest(key,base){var pl=avPlans()[key];if(!pl||!pl.mode||pl.mode==='none')return 0;var out=advOutOf(key);if(out<=0.5)return 0;var v=pl.mode==='fixed'?num(pl.amount):num(base)*num(pl.pct)/100;return r2(Math.min(v,out))}
+function avDays(d){return Math.round((new Date(d)-new Date(today()))/864e5)}
+function avDueTag(pl,out){if(!pl||!pl.due)return'<span class="muted">—</span>';if(out<=0.5)return'<span class="tag g">مسدّدة</span>';var d=avDays(pl.due);return d<0?'<span class="tag b">متأخرة '+(-d)+' يوم</span> '+h(pl.due):d<=7?'<span class="tag w">بعد '+d+' يوم</span> '+h(pl.due):h(pl.due)}
 S.av={ty:''};
 VIEWS.advances=function(){var f=S.av,R=avRows().filter(function(x){return!f.ty||x.ty===f.ty}).sort(function(a,b){return b.out-a.out}),P=avPlans(),T=sum(R,function(x){return x.out}),I=sum(R,function(x){return x.iss});
  var flt='<div class="flt noprint"><button class="btn p" data-a="avNew">➕ سلفة جديدة</button><label>النوع<select data-avf><option value="">الكل</option>'+Object.keys(AV_T).map(function(k){return'<option value="'+k+'"'+(f.ty===k?' selected':'')+'>'+AV_T[k]+'</option>'}).join('')+'</select></label></div>';
- var rows=R.map(function(x){return{cls:x.out>0.5?'rwarn':'rgood',c:['<b>'+h(x.name)+'</b>','<span class="tag">'+AV_T[x.ty]+'</span>',fmt(x.iss),fmt(x.rep),'<b>'+fmt(x.out)+'</b>',h(avPlanTxt(P[x.key])),'<button class="btn sm" data-a="avPlan" data-p="'+h(x.key)+'">⚙ خطة الخصم</button> <button class="btn sm" data-a="avNew" data-p="'+h(x.key)+'">+ سلفة</button>'+((x.ty==='s'||x.ty==='o')&&x.out>0.5?' <button class="btn sm p" data-a="avRepay" data-p="'+h(x.key)+'">سداد نقدي</button>':'')]}});
- return pg('السلف','',flt+'<div class="grid g3" style="margin-bottom:10px">'+kpi('إجمالي السلف الصادرة',fmt(I))+kpi('المسترد',fmt(r2(I-T)))+kpi('القائم على الأشخاص',fmt(T),'',T>0?'warn':'')+'</div><div class="hint">لكل شخص (عامل أو موظف أو مقاول أو شخص خارجي) حساب سلفة وخطة خصم خاصة به: مبلغ ثابت أو نسبة، أسبوعيًا أو شهريًا أو مع كل صرف. تظهر الخطة كاقتراح تلقائي عند إعداد كشف الأجور أو كشف المرتبات أو مستخلص المقاول، ويمكن تعديل الخصم يدويًا في كل مرة.</div><div class="card sm13">'+tbl([{h:'الشخص'},{h:'النوع'},{h:'السلف الصادرة',n:1},{h:'المسترد / المخصوم',n:1},{h:'القائم',n:1},{h:'خطة الخصم'},{h:''}],rows,{empty:'لا توجد حسابات سلف بعد — اضغط «سلفة جديدة»'})+'</div>')};
+ var rows=R.map(function(x){return{cls:x.out>0.5?'rwarn':'rgood',c:['<b>'+h(x.name)+'</b>','<span class="tag">'+AV_T[x.ty]+'</span>',fmt(x.iss),fmt(x.rep),'<b>'+fmt(x.out)+'</b>',h(avPlanTxt(P[x.key])),avDueTag(P[x.key],x.out),'<button class="btn sm" data-a="avPlan" data-p="'+h(x.key)+'">⚙ خطة الخصم</button> <button class="btn sm" data-a="avNew" data-p="'+h(x.key)+'">+ سلفة</button>'+((x.ty==='s'||x.ty==='o')&&x.out>0.5?' <button class="btn sm p" data-a="avRepay" data-p="'+h(x.key)+'">سداد نقدي</button>':'')]}});
+ return pg('السلف','',flt+'<div class="grid g3" style="margin-bottom:10px">'+kpi('إجمالي السلف الصادرة',fmt(I))+kpi('المسترد',fmt(r2(I-T)))+kpi('القائم على الأشخاص',fmt(T),'',T>0?'warn':'')+'</div><div class="hint">لكل شخص (عامل أو موظف أو مقاول أو شخص خارجي) حساب سلفة وخطة خصم خاصة به: مبلغ ثابت أو نسبة، أسبوعيًا أو شهريًا أو مع كل صرف. تظهر الخطة كاقتراح تلقائي عند إعداد كشف الأجور أو كشف المرتبات أو مستخلص المقاول، ويمكن تعديل الخصم يدويًا في كل مرة.</div><div class="card sm13">'+tbl([{h:'الشخص'},{h:'النوع'},{h:'السلف الصادرة',n:1},{h:'المسترد / المخصوم',n:1},{h:'القائم',n:1},{h:'خطة الخصم'},{h:'ميعاد الرد'},{h:''}],rows,{empty:'لا توجد حسابات سلف بعد — اضغط «سلفة جديدة»'})+'</div>')};
 document.addEventListener('change',function(e){if(e.target.hasAttribute&&e.target.hasAttribute('data-avf')){S.av.ty=e.target.value;render()}});
-function avPlanFields(pl){pl=pl||{};return'<h4 style="margin:10px 0 4px">خطة الخصم لهذا الشخص</h4><div class="fg">'+fld('طريقة الخصم','<select id="ap_m">'+opts([['none','يدوي (بدون اقتراح)'],['fixed','مبلغ ثابت'],['pct','نسبة من الاستحقاق']],pl.mode||'none',function(x){return x[0]},function(x){return x[1]})+'</select>')+fld('المبلغ الثابت',inp('ap_a',pl.amount||'','number','step="any"'))+fld('النسبة %',inp('ap_p',pl.pct||'','number','step="any"'))+fld('التكرار','<select id="ap_e">'+opts([['each','مع كل صرف'],['week','أسبوعيًا'],['month','شهريًا']],pl.every||'each',function(x){return x[0]},function(x){return x[1]})+'</select>')+'</div>'}
-function avReadPlan(){return{mode:v$('ap_m'),amount:num(v$('ap_a')),pct:num(v$('ap_p')),every:v$('ap_e')}}
+(function(){var _a=acAll;acAll=function(){var o=_a(),P=avPlans();avRows().forEach(function(x){var pl=P[x.key];if(!pl||!pl.due||x.out<=0.5)return;var d=avDays(pl.due);if(d<0)o.push({sev:2,cat:'السلف',msg:'سلفة '+AV_T[x.ty]+' «'+h(x.name)+'» متأخرة '+(-d)+' يوم — القائم '+fmt(x.out)+' (الرد: '+avHow(pl)+')',go:'advances',p:''});else if(d<=7)o.push({sev:1,cat:'السلف',msg:'سلفة '+AV_T[x.ty]+' «'+h(x.name)+'» ميعاد ردها بعد '+d+' يوم ('+h(pl.due)+') — القائم '+fmt(x.out)+' — الرد: '+avHow(pl),go:'advances',p:''})});return o}})();
+function avPlanFields(pl){pl=pl||{};return'<h4 style="margin:10px 0 4px">خطة الخصم لهذا الشخص</h4><div class="fg">'+fld('طريقة الخصم','<select id="ap_m">'+opts([['none','يدوي (بدون اقتراح)'],['fixed','مبلغ ثابت'],['pct','نسبة من الاستحقاق']],pl.mode||'none',function(x){return x[0]},function(x){return x[1]})+'</select>')+fld('المبلغ الثابت',inp('ap_a',pl.amount||'','number','step="any"'))+fld('النسبة %',inp('ap_p',pl.pct||'','number','step="any"'))+fld('التكرار','<select id="ap_e">'+opts([['each','مع كل صرف'],['week','أسبوعيًا'],['month','شهريًا']],pl.every||'each',function(x){return x[0]},function(x){return x[1]})+'</select>')+fld('ميعاد الرد (آخر موعد للسداد)',inp('ap_due',pl.due||'','date'))+fld('طريقة الرد','<select id="ap_h">'+opts([['ded','خصم من الأجر / المرتب / المستخلص'],['cash','سداد نقدي'],['mix','خصم + سداد نقدي للباقي']],pl.how||'ded',function(x){return x[0]},function(x){return x[1]})+'</select>')+'</div>'}
+function avReadPlan(){return{mode:v$('ap_m'),amount:num(v$('ap_a')),pct:num(v$('ap_p')),every:v$('ap_e'),due:v$('ap_due'),how:v$('ap_h')}}
 ACT.avPlan=function(key){var P=avPlans();modal('خطة خصم السلفة — '+h(key.slice(2)),avPlanFields(P[key]),{save:async function(){P[key]=avReadPlan();if(!await saveCfg())return false;render();return true}})};
 function avTypeSw(){var t=v$('av_t');$('av_pw').style.display=t==='c'?'none':'';$('av_cw').style.display=t==='c'?'':'none'}
 window.avTypeSw=avTypeSw;
@@ -2885,7 +2891,7 @@ ACT.avNew=function(key){var ty=key?key[0]:'w',nm=key&&key[0]!=='c'?key.slice(2):
  {saveLabel:'تسجيل السلفة',init:function(){bindPay();avTypeSw()},save:async function(){var t=v$('av_t'),a=r2(num(v$('av_a'))),nm=v$('av_p').trim(),cid=v$('av_c');if(!(a>0)){toast('اكتب المبلغ');return false}if(t==='c'?!cid:!nm){toast('حدّد الشخص');return false}if(needAcc(a))return false;
   var o={type:'adv',date:v$('av_d'),project_id:v$('av_pr')||null,amount:a,pay_method:v$('f_pm'),account_id:v$('f_acc'),ref:v$('f_ref'),desc:v$('av_n')};
   if(t==='w'){o.kind='worker';o.party=nm}else if(t==='c'){o.kind='contractor';o.party_id=cid}else{o.kind='person';o.ptype=t;o.party=nm}
-  var pl=avReadPlan();if(pl.mode!=='none'){avPlans()[t+':'+(t==='c'?cid:nm)]=pl;await saveCfg()}
+  var pl=avReadPlan();if(pl.mode!=='none'||pl.due){avPlans()[t+':'+(t==='c'?cid:nm)]=pl;await saveCfg()}
   if(!await saveTx(o))return false;toast('✔ سُجّلت السلفة');render();return true}})};
 ACT.avRepay=function(key){var ty=key[0],n=key.slice(2),out=advOutOf(key);modal('سداد سلفة — '+h(n),'<div class="hint">القائم عليه <b>'+fmt(out)+'</b>. السداد النقدي يدخل الخزينة / البنك ويُنقص رصيد سلفته.</div><div class="fg">'+fld('التاريخ',inp('rp_d',today(),'date'))+fld('المبلغ المسدّد',inp('rp_a',out,'number','step="any"'))+fld('يودَع في','<select id="rp_acc">'+accOpts('','— اختر —')+'</select>')+fld('ملاحظات',inp('rp_n',''))+'</div>',
  {saveLabel:'تسجيل السداد',save:async function(){var a=r2(num(v$('rp_a'))),ac=v$('rp_acc');if(!(a>0)||!ac){toast('أدخل المبلغ والحساب');return false}if(a>out+0.5&&!confirm('المبلغ أكبر من القائم. متابعة؟'))return false;
@@ -2916,6 +2922,9 @@ ACT.qxLabor=function(id){var ed=id?S.txs.filter(function(x){return x.id===id})[0
   if(!await dbSet('txs',o))return false;if(ed)S.txs=S.txs.map(function(x){return x.id===o.id?o:x});else S.txs.push(o);toast('✔ أُرسلت أجور العمال للاعتماد');render();return true}})};
 (function(){var _e=ACT.qxEdit;ACT.qxEdit=function(id){var x=S.txs.filter(function(t){return t.id===id})[0];if(x&&x.qk==='lab')return ACT.qxLabor(id);return _e(id)}})();
 (function(){var _v=VIEWS.quick;VIEWS.quick=function(){var o=_v();return o.replace('<div class="sp"></div>','<div class="sp"></div><button class="btn p noprint" data-a="qxLabor">👷 أجور عمال (سهرة / تطبيقة / سلفة)</button>')}})();
+/* ===== شيت الأجور على الموبايل: بطاقة لكل عامل بدل جدول عريض (يظهر التطبيقة بدون تمرير أفقي) ===== */
+function lgLabel(tb){var th=[].map.call(tb.querySelectorAll('thead th'),function(x){return x.textContent.trim()});tb.querySelectorAll('tbody tr').forEach(function(tr,ri){[].forEach.call(tr.children,function(td,i){if(!td.dataset.label&&th[i])td.dataset.label=th[i]})})}
+(function(){var _m=modal;modal=function(){var r=_m.apply(this,arguments);setTimeout(function(){var tb=document.querySelector('#lines');if(tb&&tb.closest('table')){var t=tb.closest('table');lgLabel(t);new MutationObserver(function(){lgLabel(t)}).observe(tb,{childList:true})}},60);return r}})();
 /* ثماني شاشات رئيسية: كل شاشة تجمع الشاشات المترابطة كتبويبات (الشاشات القديمة تعمل كما هي) */
 var HUBS=[
  {id:'h1',ic:'🏠',t:'الرئيسية',v:['home','guide','mgr','alerts','sitemon']},
@@ -2954,7 +2963,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>120000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261130-1616';
+var BUILD='20261130-2244';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
