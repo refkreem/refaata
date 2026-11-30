@@ -1,0 +1,25 @@
+rules_version = '2';
+// مسودة قواعد مشددة — لم تُنشر. جرّبها أولًا في Firebase Console ← Firestore ← Rules ← Rules Playground
+// ثم انشرها بعد التأكد أن حساب المدير يعمل. الأدوار تُقرأ من وثيقة الإعدادات claude_v4_meta/config (حقل roles).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function cfg() { return get(/databases/$(database)/documents/claude_v4_meta/config).data; }
+    function me() { return request.auth.token.email.lower(); }
+    function noRoles() { return !exists(/databases/$(database)/documents/claude_v4_meta/config) || !('roles' in cfg()) || cfg().roles.size() == 0; }
+    function role() { return cfg().roles.get(me(), ''); }
+    function signed() { return request.auth != null; }
+    function fin() { return signed() && (noRoles() || role() in ['admin', 'accountant']); }
+    function staff() { return signed() && (noRoles() || role() in ['admin', 'accountant', 'engineer', 'supervisor']); }
+
+    // الإعدادات والأدوار: القراءة لأي مستخدم مسجل، الكتابة للمدير والمحاسب فقط
+    match /claude_v4_meta/{d} { allow read: if signed(); allow write: if fin(); }
+    // الحسابات والخزائن: مالية فقط
+    match /claude_v4_accounts/{d} { allow read: if staff(); allow write: if fin(); }
+    // الحركات: الجميع يقرأ ويضيف/يعدّل، الحذف للمالية فقط
+    match /claude_v4_txs/{d} { allow read, create, update: if staff(); allow delete: if fin(); }
+    match /claude_v4_projects/{d} { allow read, update: if staff(); allow create, delete: if fin(); }
+    match /claude_v4_sitereps/{d} { allow read, create, update: if staff(); allow delete: if fin(); }
+    match /claude_v4_files/{d} { allow read, create: if staff(); allow update, delete: if fin(); }
+    match /{other=**} { allow read, write: if false; }
+  }
+}

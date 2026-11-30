@@ -2821,6 +2821,12 @@ ACT.ipcXfer=function(id){var t=S.txs.filter(function(x){return x.id===id})[0];if
 (function(){var _a=acAll;acAll=function(){var o=_a();ifIpcs().forEach(function(t){var p=proj(t.project_id);if(!p)return;var un=ifUnpaid(t),nm=h(p.name)+' — مستخلص '+h(t.no||'');
  if(un.length&&t.stage&&t.stage!=='submitted'&&t.stage!=='tech')o.push({sev:2,cat:'المستخلصات',msg:nm+': مستحقات جهات غير مسدّدة '+fmt(sum(un,function(d){return d.amt}))+' — لن يُحوَّل المستخلص قبل إثبات سدادها',go:'ipcflow',p:''});
  if(t.stage==='deds_paid'&&ifTransfers(t).length===0){var days=Math.round((new Date(today())-new Date((t.stage_log||[]).slice(-1)[0].date||t.date))/864e5);if(days>=7)o.push({sev:2,cat:'المستخلصات',msg:nm+': الجهات مسدّدة ولم يصل التحويل منذ '+days+' يوم — تابع الجهة المالكة',go:'ipcflow',p:''})}});return o}})();
+/* ===== تصدير القيود اليومية (CSV يفتحه Excel) لتحميلها على منظومة الحسابات ===== */
+function jeCsv(from,to){var M=coaTable(),rows=[['رقم القيد','التاريخ','البيان','كود الحساب','اسم الحساب','مدين','دائن','المشروع','النوع']];
+ jeAll().filter(function(e){return(!from||e.date>=from||e.kind==='open')&&(!to||e.date<=to)}).forEach(function(e){e.lines.forEach(function(l){var ai=acctInfo(l.a,M);rows.push([e.no,e.date==='0000-00-00'?'افتتاحي':e.date,e.desc,ai.k||ai.code||'',ai.n,r2(l.d||0)||'',r2(l.c||0)||'',e.project_id?pname(e.project_id):'',e.kind==='manual'?'يدوي':e.kind==='open'?'افتتاحي':'تلقائي'])})});
+ return'﻿'+rows.map(function(r){return r.map(function(c){c=String(c==null?'':c);return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')}).join('\r\n')}
+ACT.jeExport=function(){var f=S.lf.acct||{},csv=jeCsv(f.from,f.to),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='قيود-يومية-'+today()+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500);toast('✔ تم تصدير القيود — افتح الملف في Excel أو حمّله على منظومة الحسابات')};
+(function(){var _v=VIEWS.acct;VIEWS.acct=function(){var o=_v();if(acctTab()!=='je')return o;return o.replace('<div class="flt noprint">','<div class="flt noprint"><button class="btn p" data-a="jeExport">⬇ تصدير القيود (Excel / CSV)</button>')}})();
 /* ثماني شاشات رئيسية: كل شاشة تجمع الشاشات المترابطة كتبويبات (الشاشات القديمة تعمل كما هي) */
 var HUBS=[
  {id:'h1',ic:'🏠',t:'الرئيسية',v:['home','guide','mgr','alerts','sitemon']},
@@ -2859,7 +2865,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>120000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261130-0221';
+var BUILD='20261130-0241';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
