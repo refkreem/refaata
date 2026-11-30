@@ -1,0 +1,27 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext({viewport:{width:1200,height:900}})).newPage();
+pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
+await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForFunction(()=>window.S&&S.db);
+const ev=(f,a)=>pg.evaluate(f,a);const set=(s,v)=>pg.fill(s,String(v));
+await ev(()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.txs=[];S.accounts=[{id:'bank',name:'بنك',kind:'bank',opening:0},{id:'cash',name:'خزينة',kind:'cash',opening:100000}];
+ S.projects=[{id:'p1',name:'مشروع',value:2000000,boq:[{id:'b1',name:'دهان بلاستيك',unit:'م2',qty:100,price:1000},{id:'b2',name:'تركيب سيراميك',unit:'م2',qty:200,price:500},{id:'b3',name:'أعمال كهرباء',unit:'م',qty:1000,price:100}],created:'2026-01-01'}];go('revenues');openForm('ipc')});
+await pg.selectOption('#t_proj','p1');await set('#i_gross','500000');await pg.waitForTimeout(200);
+const f=await ev(()=>({rows:document.querySelectorAll('#i_deds .dd_row').length,du:$('i_du').textContent,n:$('i_n').textContent,amts:[...document.querySelectorAll('#i_deds .dd_a')].map(e=>e.value)}));
+T('ثلاث جهات افتراضية',f.rows===3,f);T('مستحقات الجهات = 18,000 (3.6%)',f.du==='18,000',f.du);T('صافي = 495,000 (خصم العميل 1%)',f.n==='495,000',f.n);
+await pg.click('#msaveBtn');await pg.waitForTimeout(300);
+const t=await ev(()=>S.txs.find(x=>x.type==='ipc'));T('حُفظ بالاستقطاعات والمرحلة',t&&t.deds.length===2&&t.ded_us===18000&&t.net===495000&&t.stage==='submitted',t);
+await ev(()=>{go('ipcflow')});T('شاشة الدورة تعرض المستخلص',await ev(()=>/مستحق للجهات/.test(document.querySelector('#main').innerText)||/غير مسدّد/.test(document.querySelector('#main').innerText)));
+const id=t.id,did=t.deds.find(d=>d.mode==='us').id;
+await ev(([a,b])=>ACT.ipcPayDed(a+'|'+b),[id,did]);await pg.selectOption('#pd_acc','cash');await set('#pd_r','إيصال 77');await pg.click('#msaveBtn');await pg.waitForTimeout(400);
+const r=await ev(()=>({ex:S.txs.find(x=>x.ipc_ded),ip:S.txs.find(x=>x.type==='ipc'),cash:accStats(S.accounts[1]).bal}));
+T('السداد سُجّل مصروفًا من الحساب',r.ex&&r.ex.amount===18000&&r.ex.category==='سداد تأمينات اجتماعية'&&r.cash===82000,r);T('الاستقطاع مسدّد بمرجع',r.ip.deds.find(d=>d.mode==='us').paid&&r.ip.deds.find(d=>d.mode==='us').ref==='إيصال 77',r.ip.deds);
+await ev(async()=>{await ACT.ipcNext(S.txs.find(x=>x.type==='ipc').id);await ACT.ipcNext(S.txs.find(x=>x.type==='ipc').id);await ACT.ipcNext(S.txs.find(x=>x.type==='ipc').id)});
+T('بعد الاعتماد وكل الجهات مسددة → «الجهات مسدّدة»',await ev(()=>S.txs.find(x=>x.type==='ipc').stage)==='deds_paid');
+await ev(id=>ACT.ipcXfer(id),id);await set('#px_a','490000');await pg.selectOption('#px_acc','bank');await pg.click('#msaveBtn');await pg.waitForTimeout(400);
+const x=await ev(()=>({rev:S.txs.find(x=>x.ipc_id),st:S.txs.find(x=>x.type==='ipc').stage,txt:(go('ipcflow'),document.querySelector('#main').innerText)}));
+T('التحويل الفعلي ناقص 5,000 ويظهر الفرق',x.rev&&x.rev.amount===490000&&/ناقص 5,000/.test(x.txt)&&x.st==='deds_paid',[x.st,/ناقص/.test(x.txt)]);
+// تنبيه قبل سداد الجهات
+await ev(()=>{S.txs=S.txs.filter(t=>!t.ipc_ded);var i=S.txs.find(t=>t.type==='ipc');i.deds.forEach(d=>{d.paid=false});i.stage='approved'});
+T('تنبيه: مستحقات جهات غير مسددة',await ev(()=>acAll().some(a=>/مستحقات جهات غير مسدّدة/.test(a.msg))));
+console.log('نجح '+ok+' فشل '+bad);await b.close();process.exit(bad?1:0)})();

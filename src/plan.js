@@ -2,7 +2,7 @@
 S.pl=S.pl||{pid:''};
 function plD(a){return a?Math.round(new Date(a+'T00:00:00Z').getTime()/864e5):0}
 function plPhases(p){return(p.plan||[]).slice().sort(function(a,b){return(a.start||'')>(b.start||'')?1:-1})}
-function plActual(p,ph){var bv=0,ev=0;(ph.boq||[]).forEach(function(id){var b=(p.boq||[]).filter(function(x){return x.id===id})[0];if(!b)return;var u=itemUse(p.id,b.id),v=num(b.qty)*num(b.price);bv+=v;ev+=Math.min(num(b.qty),(u.progQty||u.subQty))*num(b.price)});return bv?ev/bv*100:null}
+function plActual(p,ph){var bv=0,ev=0;(ph.boq||[]).forEach(function(id){var b=(p.boq||[]).filter(function(x){return x.id===id})[0];if(!b)return;var u=itemUse(p.id,b.id),v=num(b.qty)*num(b.price);bv+=v;ev+=Math.min(effQty(b),(u.progQty||u.subQty))*num(b.price)});return bv?ev/bv*100:null}
 function plExpected(ph,d){var s=plD(ph.start),e=plD(ph.end),t=plD(d||today());if(!s||!e||e<=s)return null;return Math.max(0,Math.min(100,(t-s)/(e-s)*100))}
 function plStat(p,ph){var a=plActual(p,ph),x=plExpected(ph),t=today();
  if(a==null)return{a:null,x:x,st:'n',msg:'اربط بنودًا بالمرحلة',late:0};

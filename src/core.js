@@ -113,7 +113,8 @@ function itemUse(pid,bid,excl){var r={purchase:0,sub:0,labor:0,expense:0,pqty:{}
  r.total=r.purchase+r.sub+r.labor+r.expense;return r}
 function itemizedCost(pid){var s=0;var p=proj(pid);if(!p)return 0;p.boq.forEach(function(b){s+=itemUse(pid,b.id).total});return s}
 function boqValue(b){return num(b.qty)*num(b.price)}
-function boqBudget(b){return num(b.qty)*(num(b.cost_price)||num(b.price))}
+function effQty(b){return num(b.qty)+num(b.xqty)}
+function boqBudget(b){var q=effQty(b);if(num(b.budget)>0)return r2(num(b.budget)*q/(num(b.qty)||q||1));return q*(num(b.cost_price)||num(b.price))}
 function projBoqValue(p){return sum(p.boq,boqValue)}
 function prevQty(pid,party,bid,excl,date){var best=null;S.txs.forEach(function(t){if(t.type!=='sub'||t.project_id!==pid||t.party_id!==party||t.id===excl||t.status==='rejected')return;if(date&&t.date>date)return;(t.lines||[]).forEach(function(l){if(l.boq_id===bid){if(!best||t.date>best.d||(t.date===best.d&&(t.at||'')>best.a))best={d:t.date,a:t.at||'',q:num(l.qty)}}})});return best?best.q:0}
 function lastPrice(pid,party,bid){var best=null;S.txs.forEach(function(t){if(t.type!=='sub'||t.project_id!==pid||t.party_id!==party)return;(t.lines||[]).forEach(function(l){if(l.boq_id===bid&&num(l.price)&&(!best||t.date>=best.d))best={d:t.date,p:num(l.price)}})});return best?best.p:0}

@@ -10,7 +10,7 @@ function fcItems(){var o=[];function A(lv,t,go,p){o.push({lv:lv,t:t,go:go||'',p:
   (p.boq||[]).forEach(function(b){var s=itemState(p.id,b.id),v=num(b.qty)*num(b.price);if(s&&v>0&&s.u.total>v)A('b','<b>'+nm+'</b> › '+h(boqLabel(b))+': التكلفة '+fmt(s.u.total)+' تتجاوز قيمة البند '+fmt(v),'costctl')});
   var I=projIpc(p.id);if(I.due>0.5)A('i','<b>'+nm+'</b>: مستحق تحصيله من العميل '+fmt(I.due)+' (صافي المستخلصات − المحصّل) — تابع التحويل أو سجّل الفرق','revenues');
   if(I.tax>0.5)A('i','<b>'+nm+'</b>: ضرائب مخصومة بالمصدر '+fmt(I.tax)+' — اطلب شهادة الخصم من العميل لتخصمها من ضريبتك','revenues');
-  var T=projTotals(p.id),ev=sum(p.boq||[],function(b){var u=itemUse(p.id,b.id);return Math.min(num(b.qty),(u.progQty||u.subQty))*num(b.price)});if(ev>0)A('i','<b>'+nm+'</b>: ربح الإنجاز (قيمة المنفّذ − التكلفة) = <b>'+fmt(ev-T.cost)+'</b>','costctl')});
+  var T=projTotals(p.id),ev=sum(p.boq||[],function(b){var u=itemUse(p.id,b.id);return Math.min(effQty(b),(u.progQty||u.subQty))*num(b.price)});if(ev>0)A('i','<b>'+nm+'</b>: ربح الإنجاز (قيمة المنفّذ − التكلفة) = <b>'+fmt(ev-T.cost)+'</b>','costctl')});
  var pn=pendingCount();if(pn)A('w',pn+' حركة بانتظار الاعتماد','review');
  var un=S.txs.filter(function(t){return t.project_id&&!t.boq_id&&t.type==='expense'&&t.status!=='rejected'&&t.status!=='cancelled'&&!isVatSettle(t)&&t.category!=='رواتب وأجور'}).length;if(un)A('i',un+' مصروف بلا بند مقايسة — اربطه ببند ليظهر في تكلفة البند','costctl');
  var rk={b:0,w:1,i:2};o.sort(function(a,b){return rk[a.lv]-rk[b.lv]});return o}

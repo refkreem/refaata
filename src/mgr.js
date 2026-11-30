@@ -1,5 +1,5 @@
 /* ===== لوحة المدير: أين نحن في كل مشروع (تكلفة مقابل ميزانية مقابل إنجاز) + السيولة ===== */
-function mgProj(p){var T=projTotals(p.id),bv=projBoqValue(p),bud=sum(p.boq||[],boqBudget),ev=sum(p.boq||[],function(b){var u=itemUse(p.id,b.id);return Math.min(num(b.qty),(u.progQty||u.subQty))*num(b.price)}),
+function mgProj(p){var T=projTotals(p.id),bv=projBoqValue(p),bud=sum(p.boq||[],boqBudget),ev=sum(p.boq||[],function(b){var u=itemUse(p.id,b.id);return Math.min(effQty(b),(u.progQty||u.subQty))*num(b.price)}),
  B=expCost(p)||bud,prog=bv?ev/bv*100:null,cp=B?T.cost/B*100:null,V=pval(p),
  cpi=(ev&&T.cost)?ev/T.cost:null,eac=(prog&&prog>0)?T.cost/(prog/100):null,st='g',msg='سليم';
  if(!bv||!B){st='n';msg='ناقص بيانات (مقايسة/ميزانية)'}

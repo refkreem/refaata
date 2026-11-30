@@ -2,7 +2,7 @@
    الميزانية المرجعية للبند = ميزانية معتمدة يدويًا (b.budget) أو الكمية × تكلفة الوحدة المخططة (cost_price). بلا واحدة منهما = «بلا ميزانية».
    التنبيهات إنذار فقط ولا تمنع التنفيذ (أعمال المستشفيات العاجلة): الاستمرار بعد التجاوز يحتاج مبررًا ثم اعتماد الإدارة، وكلها في سجل. */
 function budCfg(){S.cfg.bud=S.cfg.bud||{};var c=S.cfg.bud;if(!(c.warn>0))c.warn=80;if(!(c.over>0))c.over=100;if(!(c.esc>0))c.esc=120;if(c.reviewer==null)c.reviewer='';return c}
-function budRef(b){var q=num(b.qty);if(num(b.budget)>0)return num(b.budget);if(num(b.cost_price)>0)return r2(q*num(b.cost_price));return 0}
+function budRef(b){var q=effQty(b);if(num(b.budget)>0)return r2(num(b.budget)*q/(num(b.qty)||q||1));if(num(b.cost_price)>0)return r2(q*num(b.cost_price));return 0}
 function budEng(pid){return Object.keys(S.cfg.assign||{}).filter(function(e){return asgActive(e,pid)})}
 function budReviewer(){var c=budCfg();if(c.reviewer)return c.reviewer;var a=Object.keys(S.cfg.roles||{}).filter(function(k){return S.cfg.roles[k]==='accountant'});return a[0]||'المحاسب'}
 function budEx(pid,bid){S.cfg.budEx=S.cfg.budEx||{};return S.cfg.budEx[pid+'|'+bid]||null}
