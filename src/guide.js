@@ -19,7 +19,7 @@ VIEWS.guide=function(){var S1=gdSteps(),done=S1.filter(function(s){return s.ok})
 ACT.gdLoad=async function(){if(gdDemo()){toast('التجربة موجودة بالفعل');return}if(!isFin()){toast('للمدير أو المحاسب فقط');return}
  var D=function(n){var d=new Date(today());d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)},I='demo_';
  var cash={id:I+'cash',name:'خزينة الموقع (تجربة)',kind:'cash',opening:50000,demo:1},bank={id:I+'bank',name:'بنك (تجربة)',kind:'bank',opening:300000,demo:1};
- var boq=[['b1','هدم وتكسير','م2',100,1000],['b2','جبس بورد أسقف وقواطيع','م2',800,750],['b3','أرضيات فينيل','م2',600,1000],['b4','ألومنيوم أبواب وشبابيك','م2',100,3000],['b5','كهرباء وإضاءة','مقطوعية',1,400000]].map(function(x){return{id:I+x[0],desc:x[1],unit:x[2],qty:x[3],price:x[4]}});
+ var boq=[['b1','هدم وتكسير','م2',100,1000],['b2','جبس بورد أسقف وقواطيع','م2',800,750],['b3','أرضيات فينيل','م2',600,1000],['b4','ألومنيوم أبواب وشبابيك','م2',100,3000],['b5','كهرباء وإضاءة','مقطوعية',1,400000]].map(function(x){return{id:I+x[0],name:x[1],unit:x[2],qty:x[3],price:x[4]}});
  var p={id:I+'p1',demo:1,name:'مستشفى النور — عناية مركزة (تجربة)',client:'مستشفى النور',value:2000000,advance:200000,boq:boq,start:D(-29),months:6,created:D(-30),code:pjNextCode?pjNextCode():'',
   plan:[{id:I+'f1',name:'هدم',start:D(-29),end:D(-15),boq:[I+'b1']},{id:I+'f2',name:'جبس بورد',start:D(-20),end:D(15),boq:[I+'b2']},{id:I+'f3',name:'أرضيات وألومنيوم',start:D(10),end:D(60),boq:[I+'b3',I+'b4']},{id:I+'f4',name:'كهرباء',start:D(-15),end:D(80),boq:[I+'b5']}]};
  var con={id:I+'c1',name:'م. أحمد (تجربة)',trade:'جبس بورد',open:0,demo:1};
@@ -41,12 +41,19 @@ ACT.gdDel=async function(){if(!confirm('حذف المشروع التجريبي �
  S.txs=S.txs.filter(function(t){return!t.demo});S.projects=S.projects.filter(function(p){return!p.demo});S.accounts=S.accounts.filter(function(a){return!a.demo});
  S.cfg.contractors=(S.cfg.contractors||[]).filter(function(c){return!c.demo});S.cfg.suppliers=(S.cfg.suppliers||[]).filter(function(s){return!/\(تجربة\)/.test(s)});await saveCfg();toast('تم حذف التجربة');render()};
 (function(){var _h=VIEWS.home;VIEWS.home=function(){var s=_h();if(S.projects.length)return s;var b='<div class="hint g" style="margin-bottom:12px">👋 <b>أول مرة؟</b> افتح <a data-a="go" data-p="guide" style="text-decoration:underline;cursor:pointer">«ابدأ من هنا»</a> لتفهم الدورة كاملة، أو حمّل مشروعًا تجريبيًا وجرّب.</div>';var i=s.indexOf('<div class="grid');return i<0?b+s:s.slice(0,i)+b+s.slice(i)}})();
-/* وضع «التجربة فقط»: يخفي مؤقتًا كل ما ليس تجريبيًا من الشاشات والحسابات دون حذف شيء */
-function gdOnly(on){var same=function(a,b){return a===b};
- if(on){if(S.demoOnly)return;S._full={p:S.projects,t:S.txs,a:S.accounts};S.projects=S.projects.filter(function(p){return p.demo});S.txs=S.txs.filter(function(t){return t.demo});S.accounts=S.accounts.filter(function(a){return a.demo});S.demoOnly=1}
- else{if(!S.demoOnly)return;var F=S._full;function back(full,cur,keepDemo){var ids={};cur.forEach(function(x){ids[x.id]=1});var have={};full.forEach(function(x){have[x.id]=1});return full.filter(function(x){return!x.demo||ids[x.id]}).concat(cur.filter(function(x){return!have[x.id]}))}
-  S.projects=back(F.p,S.projects);S.txs=back(F.t,S.txs);S.accounts=back(F.a,S.accounts);S._full=null;S.demoOnly=0}
- render()}
+/* نطاق العرض: «التجربة فقط» أو «التركيز على مشروع» — يخفي مؤقتًا دون حذف ثم يستعيد ويدمج ما أُضيف */
+function scPred(){var k=S.scope||{};if(k.kind==='demo')return{P:function(p){return!!p.demo},T:function(t){return!!t.demo},A:function(a){return!!a.demo}};if(k.kind==='proj')return{P:function(p){return p.id===k.pid},T:function(t){return t.project_id===k.pid||!t.project_id},A:function(){return true}};return null}
+function scSet(kind,pid){if(S.scope)scClear(true);S.scope={kind:kind,pid:pid||''};var q=scPred();S._full={p:S.projects,t:S.txs,a:S.accounts};S.projects=S.projects.filter(q.P);S.txs=S.txs.filter(q.T);S.accounts=S.accounts.filter(q.A);S.demoOnly=kind==='demo'?1:0}
+function scClear(quiet){if(!S.scope)return;var q=scPred(),F=S._full;function back(full,cur,inS){var ids={},have={};cur.forEach(function(x){ids[x.id]=1});full.forEach(function(x){have[x.id]=1});return full.filter(function(x){return!inS(x)||ids[x.id]}).concat(cur.filter(function(x){return!have[x.id]}))}
+ S.projects=back(F.p,S.projects,q.P);S.txs=back(F.t,S.txs,q.T);S.accounts=back(F.a,S.accounts,q.A);S._full=null;S.scope=null;S.demoOnly=0;if(!quiet)render()}
+function gdOnly(on){if(on){if(S.demoOnly)return;scSet('demo');render()}else{if(!S.demoOnly)return;scClear()}}
+ACT.focusPid=function(pid){if(S.demoOnly)return;if(!pid){scClear();return}scSet('proj',pid);render()};
+document.addEventListener('change',function(ev){var e=ev.target;if(e&&e.hasAttribute&&e.hasAttribute('data-focus'))ACT.focusPid(e.value)});
+(function(){var _r=render;render=function(){_r();if(!$('main')||S.demoOnly)return;var all=S.scope&&S._full?S._full.p:S.projects;if(all.length<2)return;var cur=S.scope&&S.scope.kind==='proj'?S.scope.pid:'';
+ var nm=cur?(all.filter(function(p){return p.id===cur})[0]||{}).name:'';
+ $('main').insertAdjacentHTML('afterbegin','<div class="flt noprint" style="margin-bottom:8px;align-items:center"><label>🎯 تركيز على مشروع<select data-focus>'+'<option value="">كل المشاريع</option>'+all.map(function(p){return'<option value="'+h(p.id)+'"'+(p.id===cur?' selected':'')+'>'+h(p.name)+'</option>'}).join('')+'</select></label>'+(cur?'<span class="tag w">تُعرض بيانات «'+h(nm)+'» والحركات العامة فقط — المشاريع الأخرى مخفية مؤقتًا (لم يُحذف شيء)</span>':'')+'</div>')}})();
 ACT.gdOnlyOn=function(){gdOnly(true);go('mgr')};ACT.gdOnlyOff=function(){gdOnly(false);go('guide')};
 (function(){var _r=render;render=function(){_r();if(S.demoOnly&&$('main'))$('main').insertAdjacentHTML('afterbegin','<div class="hint w" style="margin-bottom:10px"><b>🧪 وضع التجربة:</b> تُعرض الآن بيانات المشروع التجريبي فقط (بياناتك الحقيقية محفوظة ومخفية مؤقتًا، ولا تُحذف). لا تُسجّل هنا بيانات حقيقية. <button class="btn sm p" data-a="gdOnlyOff">الخروج من وضع التجربة</button></div>')}})();
 (function(){var _g=VIEWS.guide;VIEWS.guide=function(){var s=_g();if(!gdDemo()&&!S.demoOnly)return s;var b=S.demoOnly?'':'<div class="hint g"><b>تريد رؤية التجربة وحدها؟</b> يخفي هذا الوضع مؤقتًا بياناتك الحقيقية فتظهر الأرصدة والتقارير للمشروع التجريبي فقط، دون حذف أي شيء. <button class="btn p sm" data-a="gdOnlyOn">👁 عرض التجربة فقط</button></div>';var i=s.indexOf('<div class="hint g" style="margin:10px 0">');return i<0?s:s.slice(0,i)+b+s.slice(i)}})();
+/* إصلاح: مشروع تجريبي حُمّل سابقًا ببنود بلا اسم (حقل desc) */
+(function(){var _e=pjEnsureCodes;pjEnsureCodes=async function(){await _e.apply(this,arguments);var ch=[];S.projects.forEach(function(p){var c=false;(p.boq||[]).forEach(function(b){if(!b.name&&b.desc){b.name=b.desc;c=true}});if(c)ch.push(p)});if(ch.length&&isFin())for(var i=0;i<ch.length;i++)await dbSet('projects',ch[i])}})();

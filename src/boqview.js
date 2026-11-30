@@ -1,0 +1,41 @@
+/* ===== المقايسة: عرض واضح للتكلفة لكل بند + ملخص أنواع الأعمال + حركات البند ===== */
+function bvTrade(b){return boqTrade((b.name||'')+' '+(b.group||''))||(b.group&&BOQ_TRADE_ORDER.indexOf(b.group)>=0?b.group:'')||'أخرى (غير مصنّفة)'}
+function bvRow(p,b){var s=itemState(p.id,b.id),u=s.u,c=u.total,q=num(b.qty),pq=u.progQty||u.subQty,prog=q?Math.min(100,pct(pq,q)):0,cp=s.bud?pct(c,s.bud):0,st,cls,msg;
+ if(!c&&!pq){st='n';cls='rgrey';msg='لم يبدأ'}else if(s.bud>0&&c>s.bud*1.0001){st='b';cls='rbad';msg='تجاوز الميزانية'}else if(s.bud>0&&cp>prog+15){st='w';cls='rwarn';msg='التكلفة تسبق الإنجاز'}else if(!s.bud&&c>0){st='w';cls='rwarn';msg='بلا ميزانية'}else{st='g';cls='rgood';msg='سليم'}
+ return{b:b,s:s,u:u,c:c,prog:prog,cp:cp,st:st,cls:cls,msg:msg,val:s.val,bud:s.bud,pq:pq}}
+function bvTag(r){return'<span class="tag '+(r.st==='g'?'g':r.st==='n'?'':r.st==='b'?'b':'w')+'">'+r.msg+'</span>'}
+function bvCostTable(p,canEdit){var f=S.bvf=S.bvf||{q:'',m:''},R=p.boq.map(function(b){return bvRow(p,b)}),q=boqNorm(f.q);
+ var L=R.filter(function(r){if(q&&boqNorm((r.b.code||'')+' '+r.b.name+' '+(r.b.group||'')).indexOf(q)<0)return false;if(f.m==='bad')return r.st==='b'||r.st==='w';if(f.m==='cost')return r.c>0;return true});
+ var tv=sum(L,function(r){return r.val}),tb=sum(L,function(r){return r.bud}),tc=sum(L,function(r){return r.c});
+ var bar='<div class="flt noprint"><label>بحث في البنود<input data-bvf="q" value="'+h(f.q)+'" placeholder="اكتب جزءًا من الاسم ثم Enter"></label><label>عرض<select data-bvf="m"><option value="">كل البنود</option><option value="cost"'+(f.m==='cost'?' selected':'')+'>التي بها تكلفة</option><option value="bad"'+(f.m==='bad'?' selected':'')+'>المشاكل فقط (تجاوز / تسبق الإنجاز)</option></select></label></div>';
+ var rows=L.map(function(r){var u=r.u,b=r.b;return{cls:r.cls,c:[
+  '<div class="bc"><span class="nmx">'+h(b.name)+'</span><small>'+(b.code?h(b.code)+' · ':'')+fq(b.qty)+' '+h(b.unit||'')+' × '+fmt(b.price)+(b.group?' · '+h(b.group):'')+'</small></div>',
+  fmt(r.val),
+  barHtml(r.prog,true)+'<small><b>'+r.prog+'%</b> منفّذ'+(r.pq?' ('+fq(r.pq)+' '+h(b.unit||'')+')':'')+'</small>',
+  '<div class="bc"><b>'+fmt(r.c)+'</b><small>'+(u.purchase?'مواد '+fmt(u.purchase)+' · ':'')+(u.sub?'مقاول '+fmt(u.sub)+' · ':'')+((u.labor+u.expense)?'عمالة وأخرى '+fmt(u.labor+u.expense):'')+(r.c?'':'—')+'</small></div>',
+  r.bud?barHtml(r.cp)+'<small>'+r.cp+'% من '+fmt(r.bud)+' — '+(r.bud-r.c>=0?'متبقي '+fmt(r.bud-r.c):'<b class="bad">زيادة '+fmt(r.c-r.bud)+'</b>')+'</small>':'<small>بلا ميزانية</small>',
+  bvTag(r),'<button class="btn sm" data-a="boqTx" data-p="'+h(b.id)+'">🔍 الحركات</button>'+(canEdit?' <button class="btn sm" data-a="boqEdit" data-p="'+h(b.id)+'">✎</button>':'')]}});
+ var un=T2(p.id)-sum(p.boq,function(b){return itemUse(p.id,b.id).total});
+ return bar+'<div class="hint" style="margin-bottom:8px">اللون: <span class="tag g">أخضر</span> سليم · <span class="tag w">برتقالي</span> التكلفة تسبق الإنجاز · <span class="tag b">أحمر</span> تجاوز الميزانية · رمادي لم يبدأ. «🔍 الحركات» تعرض كل شراء ومستخلص وأجر وصرف دخل في البند.</div>'
+  +tbl([{h:'البند'},{h:'قيمة البند',n:1},{h:'الإنجاز'},{h:'التكلفة الفعلية',n:1},{h:'الميزانية والمتبقي'},{h:'الحالة'},{h:''}],rows,{empty:'لا توجد بنود مطابقة',foot:['الإجمالي ('+L.length+' بند)',fmt(tv),'',fmt(tc),'ميزانية '+fmt(tb)+' · متبقي '+fmt(tb-tc),'','']})
+  +(Math.abs(un)>0.5?'<div class="hint w" style="margin-top:8px">تكاليف غير مربوطة ببند: <b>'+fmt(un)+'</b> — اربطها من «🔍 الحركات» أو من حركات المشروع.</div>':'')}
+function bvTradeView(p){var G={},order=[];p.boq.forEach(function(b){var t=bvTrade(b);if(!G[t]){G[t]=[];order.push(t)}G[t].push(bvRow(p,b))});
+ var tv=sum(p.boq,function(b){return boqValue(b)}),H=order.map(function(t){var L=G[t],val=sum(L,function(r){return r.val}),bud=sum(L,function(r){return r.bud}),c=sum(L,function(r){return r.c}),ev=sum(L,function(r){return r.val*r.prog/100}),prog=val?Math.round(ev/val*1000)/10:0,cp=bud?pct(c,bud):0;var st=bud>0&&c>bud*1.0001?'b':(bud>0&&cp>prog+15)||(!bud&&c>0)?'w':(!c&&!ev)?'n':'g';return{t:t,L:L,val:val,bud:bud,c:c,prog:prog,cp:cp,st:st}}).sort(function(a,b){return b.val-a.val});
+ var rows=H.map(function(g){var items='<div class="tw"><table><thead><tr><th>البند</th><th class="n">القيمة</th><th>الإنجاز</th><th class="n">التكلفة</th><th>الحالة</th></tr></thead><tbody>'+g.L.map(function(r){return'<tr class="'+r.cls+'"><td>'+h(r.b.name)+'<br><small>'+fq(r.b.qty)+' '+h(r.b.unit||'')+'</small></td><td class="n">'+fmt(r.val)+'</td><td>'+r.prog+'%</td><td class="n">'+fmt(r.c)+'</td><td>'+bvTag(r)+'</td></tr>'}).join('')+'</tbody></table></div>';
+  return'<details class="tgc"><summary><b>'+h(g.t)+' <small>('+g.L.length+' بند)</small></b><span>'+fmt(g.val)+'<br><small>'+pct(g.val,tv)+'% من المقايسة</small></span><span>'+barHtml(g.prog,true)+'<small><b>'+g.prog+'%</b> منفّذ</small></span><span>'+fmt(g.c)+'<br><small>'+(g.bud?g.cp+'% من الميزانية':'تكلفة فعلية')+'</small></span><span><span class="tag '+(g.st==='g'?'g':g.st==='n'?'':g.st==='b'?'b':'w')+'">'+({g:'سليم',n:'لم يبدأ',b:'تجاوز',w:'انتبه'})[g.st]+'</span></span></summary><div style="padding:8px">'+items+'</div></details>'}).join('');
+ var oth=G['أخرى (غير مصنّفة)'];
+ return'<div class="hint">المقايسة مختصرة في <b>'+H.length+'</b> نوع أعمال (دهانات، بياض، جرانيت، سيراميك، بورسلين، أرضيات...) تلقائيًا من أسماء البنود. اضغط أي نوع لرؤية بنوده. لتعديل التصنيف: «📖 قاموس التصنيف».'+(oth?' <b>'+oth.length+'</b> بند غير مصنّف — أضف كلماته في القاموس.':'')+'</div>'+(rows||'<div class="empty">لا توجد بنود</div>')}
+function boqTab0(p){var canEdit=isFin()||S.role==='supervisor',bview=S.boqView||'sheet';if(bview==='cost'&&!S.boqViewSet)bview='cost';
+ var tb=(canEdit?'<button class="btn p" data-a="boqAdd">+ بند مقايسة</button><button class="btn" data-a="boqImport">⬆ استيراد المقايسة</button><button class="btn" data-a="boqAutoCat">🏷 تصنيف تلقائي</button><button class="btn" data-a="boqDict">📖 قاموس التصنيف</button><button class="btn d" data-a="boqClear">مسح كل البنود</button>':'')+'<span class="sp"></span>'
+  +[['sheet','📄 المقايسة'],['cost','💰 التكلفة لكل بند'],['trade','🧩 ملخص أنواع الأعمال']].map(function(x){return'<button class="btn'+(bview===x[0]?' p':'')+'" data-a="boqView" data-p="'+x[0]+'">'+x[1]+'</button>'}).join('')+'<button class="btn" data-a="repExport" data-p="boq">⬇ Excel</button>';
+ var body=bview==='cost'?bvCostTable(p,canEdit):bview==='trade'?bvTradeView(p):boqSheet(p,canEdit);return'<div class="flt noprint">'+tb+'</div>'+body}
+document.addEventListener('change',function(ev){var e=ev.target;if(e&&e.getAttribute&&e.getAttribute('data-bvf')){S.bvf=S.bvf||{q:'',m:''};S.bvf[e.getAttribute('data-bvf')]=e.value;render()}});
+ACT.boqTx=function(id){var p=proj(S.vp),b=p&&boqItem(p.id,id);if(!b)return;var R=[];
+ TX().forEach(function(t){if(t.project_id!==p.id)return;
+  if(t.type==='purchase')(t.lines||[]).forEach(function(l){if(l.boq_id===id)R.push([t.date,'مشتريات',h((l.item||'')+(t.supplier?' — '+t.supplier:'')),fq(l.qty)+' '+h(l.unit||''),lineVal(l)])});
+  else if(t.type==='sub')(t.lines||[]).forEach(function(l){if(l.boq_id===id){var q=num(l.qty)-num(l.qty_prev);R.push([t.date,'مقاول باطن',h((l.name||l.desc||'')+' — '+cname(t.party_id)),fq(q),q*num(l.price)])}});
+  else if(t.type==='labor'){if(t.rows&&t.rows.length)t.rows.forEach(function(w){if((w.boq_id||t.boq_id)===id)R.push([t.date,'عمالة',h(w.name||''),'',num(w.total)])});else if(t.boq_id===id)R.push([t.date,'عمالة',h(t.desc||''),'',num(t.total)])}
+  else if(t.type==='expense'){if(t.boq_id===id)R.push([t.date,'مصروف',h((t.category||'')+(t.desc?' — '+t.desc:'')),'',num(t.amount)])}
+  else if(t.type==='progress'){if(t.boq_id===id)R.push([t.date,'إنجاز',h(t.desc||''),fq(t.qty)+' '+h(b.unit||''),null])}});
+ R.sort(function(a,b){return a[0]<b[0]?-1:1});var tot=sum(R.filter(function(r){return r[4]!=null}),function(r){return r[4]});
+ modal('حركات البند: '+h(b.name),'<div class="hint">قيمة البند '+fmt(boqValue(b))+' · ميزانيته '+fmt(boqBudget(b))+' · التكلفة الفعلية <b>'+fmt(tot)+'</b></div>'+tbl([{h:'التاريخ'},{h:'النوع'},{h:'البيان'},{h:'الكمية'},{h:'القيمة',n:1}],R.map(function(r){return[r[0],r[1],r[2],r[3],r[4]==null?'—':fmt(r[4])]}),{empty:'لا توجد حركات على هذا البند بعد',foot:['الإجمالي','','','',fmt(tot)]}),{wide:true})};
