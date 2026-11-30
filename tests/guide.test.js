@@ -12,4 +12,8 @@ const r=await pg.evaluate(async()=>{S.user='a@x.com';S.role='admin';window.toast
  return{h0,g0,pri:/أولويات اليوم/.test(t),late:/متأخرة/.test(t),T1,due:I.due,n,g1,left}});
 T('بانر أول مرة',r.h0);T('زر التجربة',r.g0);T('أولويات اليوم',r.pri);T('تأخر الجدول يظهر',r.late);
 T('التكلفة والتحصيل',r.T1.cost===220000&&r.T1.revenue===610000,r.T1);T('فرق التحويل 5000',r.due===5000,r.due);T('زر الحذف',r.g1);T('الحذف يمسح كل شيء',r.left===0,r.left);
+const r2=await pg.evaluate(async()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.projects=[{id:'real',name:'حقيقي',value:1,boq:[]}];S.txs=[{id:'rt',type:'expense',amount:500,project_id:'real',date:today(),status:'approved',category:'x'}];S.accounts=[{id:'ra',name:'حقيقي',kind:'cash',opening:1000}];
+ await ACT.gdLoad();var n0={p:S.projects.length,t:S.txs.length,a:S.accounts.length};ACT.gdOnlyOn();var on={p:S.projects.length,t:S.txs.length,a:S.accounts.length,ban:document.querySelector('#main').innerText.includes('وضع التجربة'),cash:S.accounts.reduce((s,a)=>s+accStats(a).bal,0)};
+ S.txs.push({id:'newd',type:'expense',amount:1,date:today(),status:'approved',category:'x',demo:1});ACT.gdOnlyOff();var off={p:S.projects.length,t:S.txs.length,a:S.accounts.length,has:S.txs.some(t=>t.id==='rt'),nw:S.txs.some(t=>t.id==='newd')};return{n0,on,off}});
+T('وضع التجربة يخفي الحقيقي',r2.on.p===1&&r2.on.a===2&&r2.on.t===r2.n0.t-1&&r2.on.ban,r2);T('رصيد التجربة فقط',r2.on.cash===(50000+300000+410000+200000-100000*0-60000-50000-4500-25500-0),r2.on.cash);T('الخروج يعيد كل شيء ويحفظ الجديد',r2.off.p===r2.n0.p&&r2.off.a===r2.n0.a&&r2.off.has&&r2.off.nw,r2);
 console.log('نجح '+ok+' فشل '+bad);await b.close();process.exit(bad?1:0)})();
