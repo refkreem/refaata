@@ -2832,6 +2832,23 @@ ACT.pNew=function(){modal('إضافة طرف جديد','<div class="hint">اخت
  [['pNewGo','sup','🏪','مورد','توريد خامات (كهرباء، صحية، دهانات…) — رصيد وسداد'],['pNewGo','con','🤝','مقاول باطن','مستخلصات وشهادات أسبوعية'],['pNewGo','wrk','👷','عامل','باليومية أو بالشهر، سهرات وتطبيق وسلف'],['pNewGo','stf','🧑‍💼','موظف','راتب شهري ومسمى وظيفي ومشروع']].map(function(b){return'<button class="btn" style="padding:14px;text-align:right;white-space:normal" data-a="'+b[0]+'" data-p="'+b[1]+'"><div style="font-size:22px">'+b[2]+'</div><b>'+b[3]+'</b><div class="hint" style="margin:4px 0 0">'+b[4]+'</div></button>'}).join('')+'</div>')};
 ACT.pNewGo=function(k){closeModal();setTimeout(function(){if(k==='sup')supForm(-1);else if(k==='con')conForm(null);else if(k==='wrk')wForm(-1);else stfForm(null)},50)};
 (function(){var _v=VIEWS.expenses;VIEWS.expenses=function(){var o=_v();return o.replace('<div class="sp"></div>','<div class="sp"></div><button class="btn p noprint" data-a="pNew">➕ طرف جديد (مورد / عامل / موظف / مقاول)</button>')}})();
+/* ===== تحديث أسعار بنود أعمال المقاول (على مستوى المشروع) دفعة واحدة ===== */
+ACT.cfPrices=function(){var pid=S.cf.pid,con=S.cf.con,its=cfItems(pid,con),p=proj(pid);if(!p||!con||!its.length){toast('اختر المشروع والمقاول أولًا');return}
+ var rows=its.map(function(i){return'<tr data-i="'+i.id+'"><td>'+h(i.name)+'</td><td>'+h(i.unit||'')+'</td><td class="n">'+fmt(i.price)+'</td><td><input class="pp_n" type="number" step="any" value="'+h(i.price||'')+'" style="width:96px"></td><td class="pp_d n">—</td></tr>'}).join('');
+ modal('تحديث أسعار — '+h(cname(con))+' — '+h(p.name),'<div class="hint">الأسعار هنا خاصة بهذا المشروع وهذا المقاول فقط. عدّل كل سعر على حدة، أو طبّق نسبة على الكل.</div><div class="fg">'+fld('زيادة / نقص % على كل الأسعار (سالب للنقص)',inp('pp_pct','','number','step="any" placeholder="مثال: 10"'))+fld('تاريخ سريان السعر الجديد',inp('pp_dt',today(),'date'))+'</div><div class="flt"><button class="btn" type="button" data-a="cfPPct">طبّق النسبة على الكل</button></div>'+
+ '<div class="sm13"><table class="tb"><thead><tr><th>البند</th><th>وحدة</th><th>السعر الحالي</th><th>السعر الجديد</th><th>الفرق</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+ fld('أثر التغيير على الكميات المنفذة سابقًا','<select id="pp_m"><option value="all">يسري على كل الكميات التراكمية (تُعاد قيمة الأعمال السابقة بالسعر الجديد)</option><option value="new">للأعمال القادمة فقط — يُنشأ بند جديد بالسعر الجديد ويبقى القديم بسعره</option></select>','full')+'<div class="hint w">المستخلصات المعتمدة السابقة لا تتغير أبدًا؛ التغيير يظهر في المستخلص القادم.</div>',
+ {saveLabel:'حفظ الأسعار',wide:true,save:async function(){var ch=[],mode=v$('pp_m'),dt=v$('pp_dt')||today();document.querySelectorAll('.pp_n').forEach(function(e){var id=e.closest('tr').dataset.i,it=its.filter(function(x){return x.id===id})[0],np=r2(num(e.value));if(it&&np>0&&Math.abs(np-num(it.price))>0.0001)ch.push([it,np])});
+  if(!ch.length){toast('لا تغيير في الأسعار');return false}
+  ch.forEach(function(c){var it=c[0],np=c[1];it.hist=(it.hist||[]).concat([{date:dt,old:it.price,new:np,mode:mode,by:S.user}]);
+   if(mode==='new'){var n=Object.assign({},it,{id:uid(),name:it.name+' (سعر '+dt+')',price:np,hist:[{date:dt,old:it.price,new:np,mode:'new',by:S.user}],from_item:it.id});p.conItems.push(n)}
+   else{it.price=np;it.price_upd=dt}});
+  if(await dbSet('projects',p)){toast('✔ حُدّثت '+ch.length+' أسعار');render();return true}return false}})};
+ACT.cfPPct=function(){var k=num(v$('pp_pct'));document.querySelectorAll('#mbody .pp_n,.pp_n').forEach(function(e){var tr=e.closest('tr'),old=num(tr.children[2].textContent.replace(/,/g,''));e.value=r2(old*(1+k/100));e.dispatchEvent(new Event('input',{bubbles:true}))})};
+document.addEventListener('input',function(e){if(e.target.classList&&e.target.classList.contains('pp_n')){var tr=e.target.closest('tr'),old=num(tr.children[2].textContent.replace(/,/g,'')),d=num(e.target.value)-old;tr.querySelector('.pp_d').textContent=(d>0?'+':'')+fmt(d)}});
+/* السعر الافتراضي في المستخلص: الجديد إن سرى بعد آخر مستخلص */
+(function(){var _t=cfTab3;cfTab3=function(){var h0=_t();try{var pid=S.cf.pid,X=cfCtx();cfItems(pid,S.cf.con).forEach(function(i){if(i.price_upd&&X.prev&&i.price_upd>X.prev.date&&!X.ed){var re=new RegExp('(<tr data-i="'+i.id+'">[\\s\\S]*?class="cfp"[^>]*value=")[^"]*(")');h0=h0.replace(re,'$1'+i.price+'$2')}})}catch(e){}return h0}})();
+(function(){var _t=cfTab2;cfTab2=function(){var o=_t();return o.replace('<button class="btn p" data-a="cfAddItem">+ بند أعمال</button>','<button class="btn p" data-a="cfAddItem">+ بند أعمال</button><button class="btn" data-a="cfPrices">💲 تحديث الأسعار</button>')}})();
 /* ثماني شاشات رئيسية: كل شاشة تجمع الشاشات المترابطة كتبويبات (الشاشات القديمة تعمل كما هي) */
 var HUBS=[
  {id:'h1',ic:'🏠',t:'الرئيسية',v:['home','guide','mgr','alerts','sitemon']},
@@ -2870,7 +2887,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>120000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261130-1505';
+var BUILD='20261130-1513';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
