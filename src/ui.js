@@ -108,47 +108,53 @@ function boqTab0(p){var rows=[],grp='',tv=0,tb=0,tc=0;var canEdit=isFin()||S.rol
  (Math.abs(un)>0.5?'<div class="hint w" style="margin-top:8px">تكاليف غير مربوطة ببند: <b>'+fmt(un)+'</b> (مشتريات/مستخلصات/مصروفات لم تُربط ببند مقايسة).</div>':'')+(bview==='sheet'?'</div>':'')}
 function T2(pid){return projTotals(pid).cost}
 ACT.boqAdd=function(){boqForm(null)};ACT.boqEdit=function(id){boqForm(boqItem(S.vp,id))};
-/* قواعد التصنيف مرتبة: أول قاعدة تنطبق تفوز (النص المطبَّع: ة→ه، ى→ي). الترتيب هو القرار: الأخصّ أولًا */
+/* التصنيف: نبحث عن كل الكلمات الدالة في نص البند ونختار القسم الذي تظهر كلمته الدالة أولًا (البند يبدأ بالفعل ثم الشيء الرئيسي)، والترتيب هنا يفضّ التعادل فقط. النص مطبَّع: ة→ه، ى→ي */
 var BOQ_TRADES=[
-['أعمال معالجة خرسانة',/معالج\w*\s+(ال)?خرسان|ترميم\s+خرسان|حقن|اصلاح\s+شروخ|تدعيم|اصلاح\s+خرسان/],
-['أعمال نظم معلومات',/نظم معلومات|شبكات|داتا|\bdata\b|كاميرا|مراقبه|فايبر|باتش|\brack\b|راك|سنترال|تلفون|تليفون|\butp\b|cat ?[56]|نداء مريض|nurse call/],
+['أعمال معالجة وصيانة',/معالج|تلميع|تشميع|ترميم خرسان|حقن|اصلاح شروخ|تدعيم|فواصل تمدد/],
+['أعمال نظم معلومات',/(كابل|كابلات|مخرج|مخارج|سلك|بريزه)\s+(ال)?(تلفون|تليفون|داتا|شبكه|كمبيوتر)|نظم معلومات|شبكات|داتا|\bdata\b|كاميرا|مراقبه|فايبر|باتش|\brack\b|راك|سنترال|تلفون|تليفون|\butp\b|cat ?[56]|نداء مريض|nurse call/],
 ['أعمال صوتيات',/صوتيات|ميكروفون|سماعه|سماعات|مكبر|مضخم|نظام صوتي|عزل صوت/],
 ['أعمال غازات طبية',/غازات|غاز طبي|اكسجين|هواء طبي|فاكيوم|نيتروز|تفريغ طبي/],
 ['أعمال إنذار حريق',/انذار|حريق|كاشف دخان|اطفاء|رشاش|سبرنكلر|طفاي/],
 ['أعمال مصاعد',/مصعد|مصاعد|اسانسير|ليفت/],
 ['أعمال تكييف',/تكييف|فريون|مكيف|دكت|وحده داخليه|تبريد|تهويه|شفاط|مروحه|كوندنسر|فان كويل/],
-['أعمال تعديل وتكسير',/تكسير|حفر|ازاله|هدم|نزع|ردم|مخلفات|تخريم|فتح فتحات|قطع فتحات|(^|\s)فك(?!\s*و?\s*تركيب)(\s|$)/],
-['أعمال صحية — تشطيب',/مرحاض|حوض|خلاط|(^|\s)دش|سيفون|حنفيه|بيديه|بيبيه|شطاف|مبوله|قاعده افرنجي|اطقم صحي|غرف\w* تفتيش|بلاعه|بلاعات|سخان|صنبور|مغسله|مصرف ارضي|اجهزه صحيه/],
-['أعمال صحية — تأسيس',/ماسور|مواسير|ppr|upvc|خط تغذيه|خطوط|تاسيس صحي|تاسيس سباك|محبس|وصله|كوع|تغذيه مياه|صرف صحي|مجاري|خزان|طلمبه|مضخه/],
+['أعمال تعديل وتكسير',/تكسير|حفر|ازاله|هدم|نزع|ردم|مخلفات|تخريم|فتح فتحات|قطع فتحات|(^|\s)فك(?!\s*و)(\s|$)/],
+['أعمال صحية — تشطيب',/مرحاض|حوض|خلاط|(^|\s)دش|شبك[ه]?\s+(ال)?دش|سيفون|حنفيه|بيديه|بيبيه|شطاف|مبوله|قاعده افرنجي|اطقم صحي|غرف[^\s]* تفتيش|بلاعه|بلاعات|جاليتراب|جليتراب|جالي تراب|سخان|صنبور|مغسله|مصرف ارضي|اجهزه صحيه|(مرايا|مرايات|مرايه).{0,60}(دورات|حمام|مياه)/],
+['أعمال صحية — تأسيس',/ماسور|مواسير|ppr|upvc|خط تغذيه|خطوط|تاسيس صحي|تاسيس سباك|محبس|محابس|وصله|كوع|تغذيه مياه|صرف صحي|مجاري|خزان|طلمبه|مضخه/],
 ['أعمال صحية',/صحي|سباك/],
-['أعمال خرسانات',/خرسان|حديد تسليح|شدات|شده خشب|(^|\s)صب /],
-['أعمال بياض',/بياض|محار|لياس|طرطش|وزره/],
+['أعمال خرسانات',/خرسان|حديد تسليح|شدات|شده خشب|(^|\s)صب |بردور|دكه/],
+['أعمال بياض',/بياض|محار|لياس|طرطش/],
 ['أعمال أسقف ثانوية',/اسقف|سقف معلق|سقف ثانوي|جبسون|جبس بورد|بلاطات معدنيه|بلاطات جبس|فالس|تايل|بانل|كاسيت/],
-['أعمال عزل',/عزل|بيتومين|مانع رطوب|ايزو|فوم|رولات/],
+['أعمال عزل',/عزل|عازل|بيتومين|مانع رطوب|ايزو|فوم|رولات/],
 ['أعمال مباني',/مباني|مبانى|طوب|بلوك|مدماك|بناء/],
-['أعمال رخام وجرانيت',/رخام|جرانيت|بازلت|حجر/],
-['أعمال سيراميك وبورسلين',/سيراميك|بورسلين|بورسلان|بورسيلين/],
+['أعمال رخام وجرانيت',/رخام|جرانيت|بازلت|حجر طبيعي|(^|\s)احجار/],
+['أعمال تبليطات',/سيراميك|بورسلين|بورسلان|بورسيلين|موزايك|موزيك|بلاط(?!ات)|ارصفه|انترلوك|تبليط|وزره (بلاط|سيراميك|موزايك|موزيك|بورسلين)/],
 ['أرضيات فينيل',/فينيل|فنيل|فينل|انتي استاتيك|antistatic|باركيه|موكيت|سجاد|ارضيات pvc/],
-['أعمال دهانات',/دهان|بلاستيك|اكريليك|بويه|طلاء|لاكيه|(^|\s)استر(\s|$)|معجون|زيتي|ايبوكسي/],
-['أعمال نجارة',/نجار|خشب|دولاب|mdf|كونتر|ابلكاش|فورميكا|قشره|سرير|مكتب|ترابيزه/],
-['أعمال ألومنيوم',/المونيوم|المنيوم|الومنيوم|زجاج|شباك|شبابيك|واجهه/],
-['أعمال معدنية',/حداد|معدن|حديد|استانلس|ستانلس|صاج|كريتال|درابزين|جلفن|شبك/],
+['أعمال ديكور وكرانيش',/كرانيش|كرنيش|ديكور|مولدنج|بانوهات/],
+['أعمال دهانات',/دهان|اكريليك|بويه|طلاء|لاكيه|(^|\s)استر(\s|$)|معجون|زيتي|ايبوكسي|دراي ?ميكس|بلاستيك/],
+['أعمال نجارة',/نجار|خشب|دولاب|دواليب|مقبض|mdf|كونتر|ابلكاش|فورميكا|قشره|سرير|مكتب|ترابيزه/],
+['أعمال ألومنيوم',/المونيوم|المنيوم|الومنيوم|زجاج|(شباك|شبابيك)(?!.*خشب)|واجهه/],
+['أعمال معدنية',/حداد|معدن|حديد|استانلس|ستانلس|صاج|كريتال|درابزين|جلفن|شبك (حديد|معدن)/],
 ['أعمال كهربائية',/كهرب|كابل|اضاء|انار|لوحه|مفتاح|بريز|قاطع|كشاف|لمبه|ثريا|mccb|mcb|elcb|فيشه|مخرج|محول|ترنك/]];
-var BOQ_TRADE_ORDER=['أعمال تعديل وتكسير','أعمال خرسانات','أعمال مباني','أعمال عزل','أعمال نجارة','أعمال ألومنيوم','أعمال معدنية','أعمال رخام وجرانيت','أعمال سيراميك وبورسلين','أعمال بياض','أعمال دهانات','أعمال أسقف ثانوية','أرضيات فينيل','أعمال معالجة خرسانة','أعمال صحية — تأسيس','أعمال صحية — تشطيب','أعمال كهربائية','أعمال غازات طبية','أعمال نظم معلومات','أعمال صوتيات','أعمال تكييف','أعمال مصاعد','أعمال إنذار حريق'];
+var BOQ_TRADE_ORDER=['أعمال تعديل وتكسير','أعمال خرسانات','أعمال مباني','أعمال عزل','أعمال نجارة','أعمال ألومنيوم','أعمال معدنية','أعمال رخام وجرانيت','أعمال تبليطات','أعمال بياض','أعمال دهانات','أعمال أسقف ثانوية','أرضيات فينيل','أعمال ديكور وكرانيش','أعمال معالجة وصيانة','أعمال صحية — تأسيس','أعمال صحية — تشطيب','أعمال كهربائية','أعمال غازات طبية','أعمال نظم معلومات','أعمال صوتيات','أعمال تكييف','أعمال مصاعد','أعمال إنذار حريق'];
 function boqNorm(t){return String(t||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[ً-ْـ]/g,'').replace(/\s+/g,' ').trim()}
 /* ترتيب الأولوية: الأخص أولًا */
 var BOQ_PRI=BOQ_TRADE_ORDER.slice();
-function boqTrade(text){var t=boqNorm(text);if(!t)return'';var D=(S.cfg&&S.cfg.boqDict)||{};for(var di=0;di<BOQ_PRI.length;di++){var kw=String(D[BOQ_PRI[di]]||'').split(/[,،\n]/).map(boqNorm).filter(Boolean);if(kw.some(function(k){return t.indexOf(k)>=0}))return BOQ_PRI[di]}for(var i=0;i<BOQ_TRADES.length;i++)if(BOQ_TRADES[i][1].test(t))return BOQ_TRADES[i][0];return''}
+var BOQ_UNITPFX=/^(بالمتر المسطح|بالمتر الطولي|بالمتر المكعب|بالمتر|بالعدد|بالمقطوعيه|بالطن|بالكيلو|بالنقطه|بالمجموعه|بالم[٢2٣3]?)\s+/;
+function boqKey(text){return boqNorm(text).replace(BOQ_UNITPFX,'')}
+/* نتيجة التصنيف: القسم + درجة الثقة (learn: تعلّمناه من تصحيحك، high: واضح، low: يوجد قسم منافس قريب فيحتاج مراجعتك، none: غير معروف) */
+function boqInfo(text){var t=boqKey(text);if(!t)return{cat:'',conf:'none'};var Lr=(S.cfg&&S.cfg.boqLearn)||{};if(Lr[t])return{cat:Lr[t],conf:'learn'};var D=(S.cfg&&S.cfg.boqDict)||{};for(var di=0;di<BOQ_TRADE_ORDER.length;di++){var kw=String(D[BOQ_TRADE_ORDER[di]]||'').split(/[,،\n]/).map(boqNorm).filter(Boolean);if(kw.some(function(k){return t.indexOf(k)>=0}))return{cat:BOQ_TRADE_ORDER[di],conf:'high'}}
+ var hits=[];BOQ_TRADES.forEach(function(r,i){var m=r[1].exec(t);if(m)hits.push({c:r[0],pos:m.index+(m[0].charAt(0)===' '?1:0),w:m[0].trim(),i:i})});if(!hits.length)return{cat:'',conf:'none'};hits.sort(function(a,b){return a.pos-b.pos||a.i-b.i});var b=hits[0],oth=hits.filter(function(h){return h.c!==b.c&&h.c!=='أعمال صحية'});var low=oth.some(function(h){return h.pos>b.pos&&h.pos-b.pos<=12})||b.pos>40;return{cat:b.c,conf:low?'low':'high',word:b.w,alts:oth.map(function(h){return h.c})}}
+function boqTrade(text){return boqInfo(text).cat}
 function boqGap(p){var bv=projBoqValue(p),cv=num(p.value);if(!p.boq.length||!cv)return null;var d=bv-cv;return Math.abs(d)>Math.max(1,cv*0.001)?{bv:bv,cv:cv,d:d}:null}
 function boqGapOk(p){var g=boqGap(p);return !!(g&&p.gap_ok&&Math.abs(num(p.gap_ok.bv)-g.bv)<0.01&&Math.abs(num(p.gap_ok.cv)-g.cv)<0.01)}
 function boqGapHtml(p){var g=boqGap(p);if(!g)return'';if(boqGapOk(p))return'<div class="hint" style="border-inline-start:4px solid #16a34a;background:#f0fdf4;color:#166534">✔ فرق المقايسة عن قيمة العقد ('+fmt(Math.abs(g.d))+') <b>معتمد</b> — '+h(p.gap_ok.note||'')+' <span class="mut">('+h(p.gap_ok.by||'')+' '+String(p.gap_ok.at||'').slice(0,10)+')</span></div>';
  return'<div class="hint" style="border-inline-start:4px solid #dc2626;background:#fef2f2;color:#991b1b"><b>⛔ فرق غير معتمد:</b> إجمالي المقايسة <b>'+fmt(g.bv)+'</b> '+(g.d>0?'أكبر':'أقل')+' من قيمة العقد المسجّلة <b>'+fmt(g.cv)+'</b> بفرق <b>'+fmt(Math.abs(g.d))+'</b>. صحّح قيمة العقد أو بنود المقايسة، أو أضف أمر تغيير، أو اعتمد الفرق صراحةً مع ذكر السبب. <button class="btn sm p" data-a="boqGapOk">اعتماد الفرق</button></div>'}
 ACT.boqGapOk=async function(){var p=proj(S.vp),g=p&&boqGap(p);if(!g)return;var n=prompt('اكتب سبب الفرق ('+fmt(Math.abs(g.d))+') لاعتماده — مطلوب:');if(!n||!n.trim()){toast('لم يُعتمد — السبب مطلوب');return}p.gap_ok={bv:g.bv,cv:g.cv,note:n.trim(),by:S.user,at:new Date().toISOString()};if(await dbSet('projects',p)){render();toast('تم اعتماد الفرق')}};
 ACT.boqDict=function(){var D=S.cfg.boqDict||{};modal('قاموس تصنيف أعمال المقايسة','<div class="hint">اكتب كلمات تدل على كل قسم (مفصولة بفاصلة). يُستعمل القاموس أولًا ثم القواعد الأساسية. لا يغيّر وصف البند أو كميته أو سعره.</div>'+BOQ_TRADE_ORDER.map(function(c,i){return'<div class="fld" style="margin-bottom:8px"><label>'+h(c)+'</label><textarea data-bd="'+i+'" rows="2" style="width:100%">'+h(D[c]||'')+'</textarea></div>'}).join(''),{wide:true,save:async function(){var o={};document.querySelectorAll('[data-bd]').forEach(function(e){var v=e.value.trim();if(v)o[BOQ_TRADE_ORDER[+e.dataset.bd]]=v});S.cfg.boqDict=o;await saveCfg();toast('حُفظ القاموس — اضغط «تصنيف البنود تلقائيًا» لتطبيقه')}})};
-ACT.boqAutoCat=async function(){var p=proj(S.vp);if(!p||!p.boq.length){toast('لا توجد بنود');return}var n=0,un=[];p.boq.forEach(function(b){var t=boqTrade(b.name)||boqTrade(b.desc_full||'');if(t){if(b.group!==t){if(b.group&&b.group0==null&&BOQ_TRADE_ORDER.indexOf(b.group)<0)b.group0=b.group;b.group=t;n++}}else if(!b.group||BOQ_TRADE_ORDER.indexOf(b.group)<0)un.push(b)});if(!await dbSet('projects',p))return;render();toast('صُنّف '+n+' بند تلقائيًا'+(un.length?' — '+un.length+' بند لم يُتعرَّف عليه، اختر قسمه يدويًا (حقل الباب في البند)':''))};
+ACT.boqAutoCat=async function(){var p=proj(S.vp);if(!p||!p.boq.length){toast('لا توجد بنود');return}var n=0,un=[];p.boq.forEach(function(b){if(b.cls==='user')return;var inf=boqInfo(b.name);if(!inf.cat)inf=boqInfo(b.desc_full||'');var t=inf.cat;if(t){b.cls=inf.conf==='low'?'low':'auto';if(b.group!==t){if(b.group&&b.group0==null&&BOQ_TRADE_ORDER.indexOf(b.group)<0)b.group0=b.group;b.group=t;n++}}else if(!b.group||BOQ_TRADE_ORDER.indexOf(b.group)<0)un.push(b)});if(!await dbSet('projects',p))return;render();toast('صُنّف '+n+' بند تلقائيًا'+(un.length?' — '+un.length+' بند لم يُتعرَّف عليه، اختر قسمه يدويًا (حقل الباب في البند)':''))};
 function boqForm(b){var p=proj(S.vp);var groups=boqCats();
  modal(b?'تعديل بند':'بند مقايسة جديد','<div class="fg">'+fld('رقم البند',inp('b_code',b?b.code:p.boq.length+1))+fld('قسم الأعمال (يُقترح تلقائيًا من وصف البند)',inp('b_group',b?b.group:'','text','list="dl_groups"'))+'<datalist id="dl_groups">'+groups.map(function(g){return'<option value="'+h(g)+'">'}).join('')+'</datalist>'+fld('وصف البند',inp('b_name',b?b.name:''),'full')+fld('الوحدة',inp('b_unit',b?b.unit:'','text','list="dl_units"'))+'<datalist id="dl_units">'+S.cfg.units.map(function(u){return'<option value="'+h(u)+'">'}).join('')+'</datalist>'+fld('الكمية',inp('b_qty',b?b.qty:'','number','step="any"'))+fld('الفئة (سعر الوحدة في المستخلص)',inp('b_price',b?b.price:'','number','step="any"'))+fld('تكلفة الوحدة المقدرة (اختياري)',inp('b_cost',b?b.cost_price:'','number','step="any"'))+'</div><div class="tot"><div><span>قيمة البند</span><b id="b_val">0</b></div><div><span>التكلفة المقدرة</span><b id="b_bud">0</b></div></div>',
- {extra:b?'<button class="btn d" data-a="boqDel" data-p="'+b.id+'" style="margin-inline-end:auto">حذف البند</button>':'',save:async function(){var n=v$('b_name').trim();if(!n){toast('اكتب وصف البند');return false}var o=b||{id:uid()};o.code=v$('b_code');o.name=n;o.group=v$('b_group')||boqTrade(n)||'';o.unit=v$('b_unit');o.qty=num(v$('b_qty'));o.price=num(v$('b_price'));o.cost_price=num(v$('b_cost'))||0;if(!b)p.boq.push(o);if(!await dbSet('projects',p))return false;render()},
+ {extra:b?'<button class="btn d" data-a="boqDel" data-p="'+b.id+'" style="margin-inline-end:auto">حذف البند</button>':'',save:async function(){var n=v$('b_name').trim();if(!n){toast('اكتب وصف البند');return false}var o=b||{id:uid()};o.code=v$('b_code');o.name=n;o.group=v$('b_group')||boqTrade(n)||'';if(v$('b_group')){o.cls='user';bcLearn(o)}o.unit=v$('b_unit');o.qty=num(v$('b_qty'));o.price=num(v$('b_price'));o.cost_price=num(v$('b_cost'))||0;if(!b)p.boq.push(o);if(!await dbSet('projects',p))return false;render()},
  init:function(){$('b_name').oninput=function(){if(!$('b_group').value||$('b_group').dataset.auto){var t=boqTrade(this.value);$('b_group').value=t;$('b_group').dataset.auto=t?'1':''}};$('b_group').oninput=function(){this.dataset.auto=''};var f=function(){var q=num(v$('b_qty'));$('b_val').textContent=fmt(q*num(v$('b_price')));$('b_bud').textContent=fmt(q*(num(v$('b_cost'))||num(v$('b_price'))))};['b_qty','b_price','b_cost'].forEach(function(i){$(i).oninput=f});f()}})}
 ACT.boqDel=async function(id){var p=proj(S.vp);var use=itemUse(p.id,id).total;if(!confirm(use?'عليه تكاليف '+fmt(use)+'؛ بعد الحذف ستظهر كتكاليف غير مربوطة ببند. متابعة؟':'حذف هذا البند؟'))return;p.boq=p.boq.filter(function(x){return x.id!==id});await dbSet('projects',p);closeModal();render()};
 ACT.boqClear=async function(){var p=proj(S.vp);if(!p.boq.length||!confirm('مسح كل بنود مقايسة "'+p.name+'"؟'))return;p.boq=[];await dbSet('projects',p);render()};
