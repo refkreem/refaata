@@ -29,4 +29,10 @@ T('عنوان الملف يُعتمد',await ev(()=>proj('p1').boq[0].group)!=='
 await pg.check('[data-bcck=b2]');await pg.check('[data-bcck=b3]');await pg.selectOption('[data-bcbulk]','أعمال مباني');await pg.waitForTimeout(100);
 T('نقل جماعي',await ev(()=>proj('p1').boq[1].group+'|'+proj('p1').boq[2].group)==='أعمال مباني|أعمال مباني');
 T('القسم الجديد يدخل القائمة العامة',await ev(()=>{S.projects.push({id:'p2',name:'م2',boq:[{id:'x',name:'ز',group:'أعمال تمهيد الموقع'}]});return boqCats().indexOf('أعمال تمهيد الموقع')>=0}));
+T('كابل تليفون ومخرج تليفون → نظم معلومات',await ev(()=>boqTrade('توريد وتركيب واختبار وتشغيل كابل تليفون 50 جوز')+'|'+boqTrade('توريد وتركيب واختبار وتشغيل مخرج تليفون يتم توصيله'))==='أعمال نظم معلومات|أعمال نظم معلومات');
+T('قاطع MCCB → كهربائية بدون أن يغلب اسم القسم',await ev(()=>boqTrade('توريد وتركيب واختبار وتشغيل قاطع MCCB'))==='أعمال كهربائية');
+T('المواسير والمحابس والخلاطات تبقى صحية',await ev(()=>[boqTrade('مواسير قطر ¾ بوصة'),boqTrade('توريد وتركيب محبس دفن ¾ بوصة'),boqTrade('توريد وتركيب خلاط حوض دش')].every(x=>x==='أعمال صحية')));
+await ev(()=>{S.projects[0].boq=[{id:'s1',name:'توريد وتركيب واختبار وتشغيل كابل تليفون 50 جوز',group:'أعمال صحية'},{id:'s2',name:'توريد وتركيب واختبار وتشغيل قاطع MCCB',group:'أعمال صحية'},{id:'s3',name:'مواسير قطر 1 بوصة',group:'أعمال صحية'}];S.bc={pid:'p1',f:'all',sel:{}};go('boqcls')});await pg.waitForTimeout(150);
+await pg.click('[data-a=bcApplySug]');await pg.waitForTimeout(150);
+T('تطبيق الاقتراحات يصحح المخالف فقط',await ev(()=>proj('p1').boq.map(b=>b.group).join('|'))==='أعمال نظم معلومات|أعمال كهربائية|أعمال صحية');
 console.log('نجح '+ok+' فشل '+bad);await b.close();process.exit(bad?1:0)})();
