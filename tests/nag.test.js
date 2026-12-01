@@ -24,4 +24,18 @@ const x=await ev(()=>{var p=proj('p1'),b=p.boq[0];return{x:b.xqty,vo:(p.variatio
 T('اعتماد 30 م2 إضافية يرفع قيمة العقد 30,000',x.x===30&&x.amt===30000&&x.ov===0&&x.val===2030000,x);T('ميزانية البند تزيد بنسبة الكمية',x.bud===130*1000,x.bud);
 await ev(()=>ACT.bqBudgets());T('نافذة الميزانيات تعرض البنود الكبيرة',await ev(()=>document.querySelectorAll('#mbody .bb_i').length>=2));
 await pg.click('#msaveBtn');await pg.waitForTimeout(300);T('الميزانيات اعتُمدت يدويًا',await ev(()=>proj('p1').boq.some(b=>b.budget>0&&/معتمدة/.test(b.budget_src))));
+
+// بند مستجد: كتابة بند جديد يدويًا من نافذة الربط
+await ev(async()=>{await saveTx({type:'expense',date:today(),project_id:'p1',category:'مصروفات موقع',amount:900,desc:'مصاريف صيانة مضخة مياه',pay_method:'نقدي',account_id:'cash'});await saveTx({type:'expense',date:today(),project_id:'p1',category:'مصروفات موقع',amount:910,desc:'مصاريف صيانة مضخة مياه 2',pay_method:'نقدي',account_id:'cash'});ACT.ngOpen()});await pg.waitForTimeout(200);
+const idx=await ev(()=>S.ngShow.map((x,i)=>/مضخة/.test(x.desc)?i:-1).filter(i=>i>=0));
+T('الخيار «بند جديد» موجود في كل سطر',await ev(()=>[...document.querySelectorAll('.ng_s')].every(s=>!!s.querySelector('option[value=__new]'))));
+T('لا اقتراح خاطئ لوصف غير مطابق',await ev((i)=>document.querySelector('.ng_s[data-i="'+i+'"]').value,idx[0])==='');
+await pg.selectOption('.ng_s[data-i="'+idx[0]+'"]','__new');await pg.waitForTimeout(100);
+T('نموذج إضافة البند ظهر باسم مقترح',await ev(()=>!!document.querySelector('.nbq')&&document.querySelector('.nb_n').value.includes('مضخة')));
+await pg.fill('.nb_n','صيانة مضخة المياه');await pg.selectOption('.nb_g','أعمال صحية — تأسيس');await pg.click('.nb_ok');await pg.waitForTimeout(250);
+const nb=await ev(()=>{const it=proj('p1').boq.find(b=>b.name==='صيانة مضخة المياه');return{it:it&&{g:it.group,a:!!it.added,c:it.cls},sel:document.querySelector('.ng_s[data-i="'+S.ngShow.findIndex(x=>/مضخة/.test(x.desc))+'"]').value===(it&&it.id),sib:[...document.querySelectorAll('.ng_s')].every(s=>!!s.querySelector('option[value="'+it.id+'"]'))}});
+T('البند صار من بنود المشروع (مستجد بقسمه)',nb.it&&nb.it.g==='أعمال صحية — تأسيس'&&nb.it.a&&nb.it.c==='user',nb);T('اختير تلقائيًا في سطره وأضيف لباقي السطور',nb.sel&&nb.sib,nb);
+await pg.click('#msaveBtn');await pg.waitForTimeout(300);
+T('الربط حُفظ بالبند الجديد',await ev(()=>{const it=proj('p1').boq.find(b=>b.name==='صيانة مضخة المياه');return S.txs.filter(t=>t.boq_id===it.id).length>=1}));
+T('اقتراح «نقل مخلفات وتوريد خامات» لا يختار مرحاضًا',await ev(()=>{proj('p1').boq.push({id:'bm',name:'بالعدد توريد وتركيب مرحاض افرنجي',unit:'عدد',qty:1,price:1});return ngSug('p1','نقل مخلفات وتوريد خامات – علي الضبع نقل المخلفات')})==='');
 console.log('نجح '+ok+' فشل '+bad);await b.close();process.exit(bad?1:0)})();
