@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
   const gap = await ev(() => { const p = S.projects[0]; return { g: boqGap(p), h: boqGapHtml(p) } });
   T('تنبيه: المقايسة 2000 ≠ العقد 1000', gap.g && gap.g.bv === 2000 && gap.g.cv === 1000 && gap.h.includes('غير معتمد'), gap);
   await ev(() => { S.projects[0].boq.forEach(b => b.group = ''); return ACT.boqAutoCat() }); await pg.waitForTimeout(150);
-  T('تصنيف تلقائي للبنود', await ev(() => S.projects[0].boq.map(b => b.group).join('|')) === 'أعمال تعديل وتكسير|أعمال سيراميك وبورسلين');
+  T('تصنيف تلقائي للبنود', await ev(() => S.projects[0].boq.map(b => b.group).join('|')) === 'أعمال تعديل وتكسير|أعمال تبليطات');
   console.log('رقم مستخلص المقاول تلقائيًا');
   await ev(() => openForm('sub', null, 'sub')); await pg.waitForTimeout(100);
   const hasNo = await ev(() => !!document.getElementById('c_no'));
