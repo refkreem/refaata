@@ -84,8 +84,8 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   await pg.click('#mclose, [data-a=mclose]');
   console.log('التصفير الشامل');
   await ev(() => ACT.wipeAll()); await pg.waitForTimeout(800);
-  ck('بعد التصفير: لا مشاريع ولا حركات ولا حسابات', await ev(() => S.projects.length === 0 && S.txs.length === 0 && S.accounts.length === 0));
+  ck('بعد التصفير: المشاريع تبقى والحركات والحسابات تُحذف', await ev(() => S.projects.length > 0 && S.txs.length === 0 && S.accounts.length === 0));
   ck('قوائم الإعدادات فارغة وتصنيفات المشتريات الافتراضية', await ev(() => S.cfg.contractors.length === 0 && S.cfg.pcats.length === 7));
-  await ev(() => loadAll()); ck('لا شيء يعود بعد إعادة التحميل', await ev(() => S.projects.length + S.txs.length + S.accounts.length === 0));
+  await ev(() => loadAll()); ck('المشاريع تبقى والباقي لا يعود بعد إعادة التحميل', await ev(() => S.projects.length > 0 && S.txs.length + S.accounts.length === 0));
   console.log('\nنجح', passes, '/ فشل', fails); await b.close(); process.exit(fails ? 1 : 0);
 })();

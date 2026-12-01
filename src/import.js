@@ -173,10 +173,11 @@ var _desc0=describe;describe=function(t){return _desc0(t)+(t.status==='pending'&
 
 ACT.impBackup=function(){var o={at:new Date().toISOString(),projects:S.projects,accounts:S.accounts,txs:S.txs,cfg:S.cfg};var b=new Blob([JSON.stringify(o)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='backup_'+today()+'.json';document.body.appendChild(a);a.click();a.remove()};
 ACT.impAddProj=async function(){var want=['مبني عميد كلية الطب قصر العيني','صيانة وترميم مبنى 1 و 2 - مدينة رعاية الطالبات','تجديد وتطوير وحدة الاقامة بالدور الخامس - ابوالريش الياباني','طوارئ ابوالريش المنيرة','رعاية قسم 3 قصر العيني','عمارة د/شريف','عمارة عمرو - 115 اكتوبر'],n=0;for(var nm of want){if(S.projects.some(function(p){return nrm(p.name)===nrm(nm)}))continue;var pr={id:uid(),name:nm,client:'',value:0,months:0,expected_cost:0,boq:[],created:new Date().toISOString()};if(await dbSet('projects',pr)){S.projects.push(pr);n++}}toast(n?'أُضيف '+n+' مشروع':'المشاريع السبعة موجودة');render()};
-ACT.impReset=async function(){if(!isFin())return;if(!confirm('سيُحذف كل شيء: المشاريع والحركات والخزائن والمقاولون والموردون. هل نزّلت نسخة احتياطية؟'))return;var w=prompt('للتأكيد اكتب كلمة: تصفير');if(w!=='تصفير')return;toast('جارٍ الحذف…');
- if(!await dbDelMany('txs',S.txs.map(function(t){return t.id})))return;for(var p of S.projects.slice())await dbDel('projects',p.id);for(var a of S.accounts.slice())await dbDel('accounts',a.id);
- var co=S.cfg.company;S.cfg=defaultCfg();S.cfg.company=co;S.cfg.ecats_v7=true;S.cfg.pcats_v5=true;S.txs=[];S.projects=[];S.accounts=[];
+ACT.impReset=async function(){if(!isFin())return;if(!confirm('سيُحذف: الحركات والخزائن والمقاولون والموردون (المشاريع ومقايساتها تبقى). هل نزّلت نسخة احتياطية؟'))return;var w=prompt('للتأكيد اكتب كلمة: تصفير');if(w!=='تصفير')return;toast('جارٍ الحذف…');
+ if(!await dbDelMany('txs',S.txs.map(function(t){return t.id})))return;for(var a of S.accounts.slice())await dbDel('accounts',a.id);
+ var co=S.cfg.company;S.cfg=defaultCfg();S.cfg.company=co;S.cfg.ecats_v7=true;S.cfg.pcats_v5=true;S.txs=[];S.accounts=[];
  var names=['مبني عميد كلية الطب قصر العيني','صيانة وترميم مبنى 1 و 2 - مدينة رعاية الطالبات','تجديد وتطوير وحدة الاقامة بالدور الخامس - ابوالريش الياباني','طوارئ ابوالريش المنيرة','رعاية قسم 3 قصر العيني','عمارة د/شريف','عمارة عمرو - 115 اكتوبر'];
+ if(S.projects.length)names=[];
  for(var n of names){var pr={id:uid(),name:n,client:'',value:0,months:0,expected_cost:0,boq:[],created:new Date().toISOString()};if(await dbSet('projects',pr))S.projects.push(pr)}
  for(var ac of [['الخزينة الرئيسية','cash'],['البنك الأهلي','bank'],['بنك مصر','bank']]){var o={id:uid(),name:ac[0],kind:ac[1],opening:1000000};if(await dbSet('accounts',o))S.accounts.push(o)}
- await saveCfg();S.imp=null;S.impDone='تم التصفير. أُنشئت 3 حسابات (مليون جنيه لكل حساب) و7 مشاريع. ارفع الآن ملفات آخر خميس لتحميل المقاولين والعمال والمصروفات.';render()};
+ await saveCfg();S.imp=null;S.impDone='تم التصفير. أُنشئت 3 حسابات (مليون جنيه لكل حساب). المشاريع ومقايساتها بقيت كما هي. ارفع الآن ملفات آخر خميس لتحميل المقاولين والعمال والمصروفات.';render()};
