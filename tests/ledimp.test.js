@@ -27,4 +27,6 @@ T('المورد من اسم قبل الشرطة وربط البند',r.sup.inclu
 T('التأمين الابتدائي مُعلَّم للمراجعة',!!r.bond&&r.bond.indirect===1,r.bond);T('دفعات شهرية',r.batch.join()==='سجل مجمّع 2025-07,سجل مجمّع 2025-10',r.batch);
 await ev(()=>{go('ledimp')});await pg.fill('#led_ta',TSV);await pg.click('[data-a=ledRead]');await pg.click('[data-a=ledGo]');await pg.waitForTimeout(400);
 T('إعادة التحميل لا تكرر',await ev(()=>S.txs.length)===8);
+const m=await ev(()=>{S.cfg.contractors=[{id:'h1',name:'حسن',trade:''},{id:'h2',name:'حسن علي السباك',trade:''},{id:'h3',name:'احمد محمود',trade:''}];S.cfg.workers=[{name:'سعيد'}];S.cfg.staff=[];const a=[ledMatchCon('حسن'),ledMatchCon('حسن محمد النجار'),ledMatchCon('علي حسن السباك'),ledMatchCon('محمود احمد'),ledMatchCon('حسن علي السباك')];partyCodes();return{a,c:S.cfg.contractors.map(c=>c.code).join(),w:S.cfg.workers[0].code}});
+T('حسن لا يبتلع أسماء أخرى',m.a.join()==='h1,,h2,h3,h2',m.a);T('تكويد الأفراد',m.c==='م-001,م-002,م-003'&&m.w==='ع-001',[m.c,m.w]);
 console.log('نجح '+ok+' فشل '+bad);await b.close();process.exit(bad?1:0)})();
