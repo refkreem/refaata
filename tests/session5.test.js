@@ -14,7 +14,7 @@ T('تغيير القيمة يُبطل الاعتماد',await pg.evaluate(()=>!b
 // --- classification + dictionary + preserve original
 await pg.evaluate(()=>ACT.boqAutoCat());await pg.waitForTimeout(200);
 const g=await pg.evaluate(()=>proj('p1').boq.map(b=>[b.group,b.group0,b.name,b.qty,b.price]));
-T('تصنيف صحي',g[0][0]==='أعمال صحية');T('تصنيف تكسير',g[1][0]==='أعمال تعديل وتكسير');
+T('تصنيف صحي',g[0][0]==='أعمال صحية — تأسيس');T('تصنيف تكسير',g[1][0]==='أعمال تعديل وتكسير');
 T('الاسم والكمية والسعر لم تتغير',g[0][2]==='توريد وتركيب مواسير صرف صحي'&&g[0][3]===10&&g[0][4]===100);
 T('القسم الأصلي محفوظ',g[0][1]==='قسم أصلي');
 await pg.evaluate(()=>{S.cfg.boqDict={'أعمال كهربائية':'xyz'}});
