@@ -7,7 +7,8 @@ const TSV='التاريخ\tنوع المستند\tرقم المستند\tالم�
 '8/10/2025\tالعمالة\t\tص.ت مبنى 1 و 2 مدينة الطالبات\tعمالة كهرباء \t\t\tعمالة كهرباء \t\t760\n'+
 '16/10/2025\tالعمالة\t\tص.ت مبنى 1 و 2 مدينة الطالبات\tعمالة سباكة\t\t\tعمالة سباكة\t\t6950\n'+
 '8/10/2025\tمقاولين\tعلى الضبع\tص.ت مبنى 1 و 2 مدينة الطالبات\tتوريد جبس\t\t\tنقل جبس\t\t560\n'+
-'8/10/2025\tمقاولين\tعلى الضبع\tص.ت مبنى 1 و 2 مدينة الطالبات\tتوريد اسمنت\t\t\tتوريد اسمنت \t\t9000';
+'8/10/2025\tمقاولين\tعلى الضبع\tص.ت مبنى 1 و 2 مدينة الطالبات\tتوريد اسمنت\t\t\tتوريد اسمنت \t\t9000\n'+
+'15/10/2025\tبنك فيصل شركة\t\tص.ت مبنى 1 و 2 مدينة الطالبات\t\t\t\tمستخلص رقم 1\t850000\t';
 (async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext({viewport:{width:1300,height:900}})).newPage();
 pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
 await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForFunction(()=>window.S&&S.db);
@@ -15,15 +16,15 @@ const ev=(f,a)=>pg.evaluate(f,a);
 await ev(()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.accounts=[{id:'bk',name:'بنك فيصل شركة',kind:'bank',opening:5e6}];S.txs=[];S.cfg.contractors=[];S.projects=[{id:'p1',name:'ص.ت مبنى 1 و 2 مدينة الطالبات',value:5e6,boq:[{id:'b1',name:'اعمال الكهرباء',unit:'م',qty:1,price:1e6},{id:'b2',name:'اعمال رخام وجرانيت',unit:'م2',qty:1,price:1e6}]}];go('import')});
 T('زر الاستيراد المجمّع في شاشة الاستيراد',await ev(()=>!!document.querySelector('[data-a=go][data-p=ledimp]')));
 await ev(()=>go('ledimp'));await pg.fill('#led_ta',TSV);await pg.click('[data-a=ledRead]');await pg.waitForTimeout(200);
-const p=await ev(()=>({n:S.led.rows.length,tot:S.led.rows.reduce((s,r)=>s+r.amt,0),d0:S.led.rows[1].date,dk:Object.keys(S.led.dm).map(k=>k+'='+S.led.dm[k].kind).join('|'),pm:S.led.map[S.projects[0].name]}));
-T('قرأ 7 صفوف بالتاريخ يوم/شهر',p.n===7&&p.d0==='2025-10-07'&&p.tot===400000+592000+154014+760+6950+560+9000,p);
+const p=await ev(()=>({n:S.led.rows.length,tot:S.led.rows.reduce((s,r)=>s+r.amt,0),rev:S.led.rows.reduce((s,r)=>s+r.cert,0),d0:S.led.rows[1].date,dk:Object.keys(S.led.dm).map(k=>k+'='+S.led.dm[k].kind).join('|'),pm:S.led.map[S.projects[0].name]}));
+T('قرأ 7 صفوف بالتاريخ يوم/شهر',p.n===8&&p.d0==='2025-10-07'&&p.tot===400000+592000+154014+760+6950+560+9000&&p.rev===850000,p);
 T('تصنيف افتراضي: عمالة=lab, بنك=sup, مقاولين=con',/العمالة=lab/.test(p.dk)&&/بنك فيصل شركة=sup/.test(p.dk)&&/مقاولين=con/.test(p.dk),p.dk);T('ربط المشروع تلقائي',p.pm==='p1',p.pm);
 await ev(()=>{S.led.dm['بنك فيصل شركة'].acc='bk'});
 await pg.click('[data-a=ledGo]');await pg.waitForTimeout(500);
-const r=await ev(()=>({n:S.txs.length,bank:accStats(S.accounts[0]).bal,sup:S.txs.filter(t=>t.type==='purchase').map(t=>t.supplier+'|'+t.lines[0].boq_id),con:S.cfg.contractors.map(c=>c.name),sub:S.txs.filter(t=>t.type==='sub').length,bond:S.txs.find(t=>t.imp_missing),cost:projTotals('p1').cost,batch:[...new Set(S.txs.map(t=>t.imp_batch))].sort()}));
-T('7 حركات',r.n===7,r.n);T('البنك نقص بمشتريات المورّدين فقط (592000+154014)',r.bank===5e6-592000-154014,r.bank);
+const r=await ev(()=>({rv:S.txs.filter(t=>t.type==='revenue').map(t=>t.kind+':'+t.amount+':'+t.account_id),n:S.txs.length,bank:accStats(S.accounts[0]).bal,sup:S.txs.filter(t=>t.type==='purchase').map(t=>t.supplier+'|'+t.lines[0].boq_id),con:S.cfg.contractors.map(c=>c.name),sub:S.txs.filter(t=>t.type==='sub').length,bond:S.txs.find(t=>t.imp_missing),cost:projTotals('p1').cost,batch:[...new Set(S.txs.map(t=>t.imp_batch))].sort()}));
+T('8 حركات منها إيراد المستخلص 850,000 في البنك',r.n===8&&r.rv.join()==='مستخلص جاري:850000:bk',[r.n,r.rv]);T('رصيد البنك = افتتاحي − موردين + إيراد',r.bank===5e6-592000-154014+850000,r.bank);
 T('المورد من اسم قبل الشرطة وربط البند',r.sup.includes('شركة العربى|b1')&&r.sup.includes('محمد على فرج ابراهيم|b2'),r.sup);T('مقاول على الضبع أُنشئ وسجل مرتين',r.con.length===1&&r.sub===2,r);
 T('التأمين الابتدائي مُعلَّم للمراجعة',!!r.bond&&r.bond.indirect===1,r.bond);T('دفعات شهرية',r.batch.join()==='سجل مجمّع 2025-07,سجل مجمّع 2025-10',r.batch);
 await ev(()=>{go('ledimp')});await pg.fill('#led_ta',TSV);await pg.click('[data-a=ledRead]');await pg.click('[data-a=ledGo]');await pg.waitForTimeout(400);
-T('إعادة التحميل لا تكرر',await ev(()=>S.txs.length)===7);
+T('إعادة التحميل لا تكرر',await ev(()=>S.txs.length)===8);
 console.log('نجح '+ok+' فشل '+bad);await b.close();process.exit(bad?1:0)})();
