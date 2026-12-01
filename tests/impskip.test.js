@@ -1,0 +1,17 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext({viewport:{width:1300,height:900}})).newPage();
+pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
+await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForFunction(()=>window.S&&S.db);
+const ev=(f,a)=>pg.evaluate(f,a);
+await ev(()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.accounts=[];S.txs=[];S.projects=[{id:'p1',name:'مبنى رعاية الطالبات 1 و2',boq:[]}];
+ S.imp={files:[{n:'x'}],lines:[],wages:[{site:'مبنى 1 و2 رعاية الطالبات',rows:[],gt:100},{site:'عمارة د/شريف',rows:[],gt:50},{site:'طوارئ المنيرة',rows:[],gt:70}],exp:[],notes:[],from:'',to:'2025-11-25'};go('import')});await pg.waitForTimeout(300);
+T('الفلتر وأزراره ظهرت',await ev(()=>!!document.getElementById('imp_only')&&!!document.querySelector('[data-a=impOnly]')&&!!document.querySelector('[data-a=impWeek]')));
+T('خيار الاستبعاد في قائمة الموقع',await ev(()=>!!document.querySelector('select[data-imps] option[value=__skip]')));
+await pg.fill('#imp_only','الطالبات');await pg.click('[data-a=impOnly]');await pg.waitForTimeout(200);
+const m=await ev(()=>S.imp.map);T('يستبعد غير المطابق ويبقي الطالبات',m['عمارة د/شريف']==='__skip'&&m['طوارئ المنيرة']==='__skip'&&m['مبنى 1 و2 رعاية الطالبات']!=='__skip',m);
+await pg.click('[data-a=impWeek]');await pg.waitForTimeout(150);
+T('أسبوع واحد: من 19-11 إلى 25-11',await ev(()=>S.imp.from+'|'+S.imp.to)==='2025-11-19|2025-11-25');
+await pg.click('[data-a=impOnlyReset]');await pg.waitForTimeout(150);
+T('إلغاء الاستبعاد',await ev(()=>Object.values(S.imp.map).every(v=>v!=='__skip')));
+console.log('نجح '+ok+' فشل '+bad);await b.close();process.exit(bad?1:0)})();
