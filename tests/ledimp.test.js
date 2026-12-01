@@ -1,0 +1,29 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+const TSV='التاريخ\tنوع المستند\tرقم المستند\tالمشروع\tبنود الاعمال\tالوحده\tالكميه\tتفاصيل البند\t"قيمه الدفعات\nالمستخلصات"\t"المبلغ \nالمنصرف"\n'+
+'01/07/2025\tالعمالة\t\tص.ت مبنى 1 و 2 مدينة الطالبات\t\t\t\tتامين ابتدائى عملية رعاية الطالبات مبنى 1-2\t\t400000\n'+
+'7/10/2025\tبنك فيصل شركة\t\tص.ت مبنى 1 و 2 مدينة الطالبات\tاعمال الكهرباء\t\t\tشركة العربى-مراوح450- (400 مروحه مدينه+20 طب و قائى+30 مخزن ) 666000\t\t592000\n'+
+'20/10/2025\tبنك فيصل شركة\t\tص.ت مبنى 1 و 2 مدينة الطالبات\tاعمال رخام وجرانيت\t\t\tمحمد على فرج ابراهيم-مبنى 1و2-جرانيت و ماده\t\t154014\n'+
+'8/10/2025\tالعمالة\t\tص.ت مبنى 1 و 2 مدينة الطالبات\tعمالة كهرباء \t\t\tعمالة كهرباء \t\t760\n'+
+'16/10/2025\tالعمالة\t\tص.ت مبنى 1 و 2 مدينة الطالبات\tعمالة سباكة\t\t\tعمالة سباكة\t\t6950\n'+
+'8/10/2025\tمقاولين\tعلى الضبع\tص.ت مبنى 1 و 2 مدينة الطالبات\tتوريد جبس\t\t\tنقل جبس\t\t560\n'+
+'8/10/2025\tمقاولين\tعلى الضبع\tص.ت مبنى 1 و 2 مدينة الطالبات\tتوريد اسمنت\t\t\tتوريد اسمنت \t\t9000';
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext({viewport:{width:1300,height:900}})).newPage();
+pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
+await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForFunction(()=>window.S&&S.db);
+const ev=(f,a)=>pg.evaluate(f,a);
+await ev(()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.accounts=[{id:'bk',name:'بنك فيصل شركة',kind:'bank',opening:5e6}];S.txs=[];S.cfg.contractors=[];S.projects=[{id:'p1',name:'ص.ت مبنى 1 و 2 مدينة الطالبات',value:5e6,boq:[{id:'b1',name:'اعمال الكهرباء',unit:'م',qty:1,price:1e6},{id:'b2',name:'اعمال رخام وجرانيت',unit:'م2',qty:1,price:1e6}]}];go('import')});
+T('زر الاستيراد المجمّع في شاشة الاستيراد',await ev(()=>!!document.querySelector('[data-a=go][data-p=ledimp]')));
+await ev(()=>go('ledimp'));await pg.fill('#led_ta',TSV);await pg.click('[data-a=ledRead]');await pg.waitForTimeout(200);
+const p=await ev(()=>({n:S.led.rows.length,tot:S.led.rows.reduce((s,r)=>s+r.amt,0),d0:S.led.rows[1].date,dk:Object.keys(S.led.dm).map(k=>k+'='+S.led.dm[k].kind).join('|'),pm:S.led.map[S.projects[0].name]}));
+T('قرأ 7 صفوف بالتاريخ يوم/شهر',p.n===7&&p.d0==='2025-10-07'&&p.tot===400000+592000+154014+760+6950+560+9000,p);
+T('تصنيف افتراضي: عمالة=lab, بنك=sup, مقاولين=con',/العمالة=lab/.test(p.dk)&&/بنك فيصل شركة=sup/.test(p.dk)&&/مقاولين=con/.test(p.dk),p.dk);T('ربط المشروع تلقائي',p.pm==='p1',p.pm);
+await ev(()=>{S.led.dm['بنك فيصل شركة'].acc='bk'});
+await pg.click('[data-a=ledGo]');await pg.waitForTimeout(500);
+const r=await ev(()=>({n:S.txs.length,bank:accStats(S.accounts[0]).bal,sup:S.txs.filter(t=>t.type==='purchase').map(t=>t.supplier+'|'+t.lines[0].boq_id),con:S.cfg.contractors.map(c=>c.name),sub:S.txs.filter(t=>t.type==='sub').length,bond:S.txs.find(t=>t.imp_missing),cost:projTotals('p1').cost,batch:[...new Set(S.txs.map(t=>t.imp_batch))].sort()}));
+T('7 حركات',r.n===7,r.n);T('البنك نقص بمشتريات المورّدين فقط (592000+154014)',r.bank===5e6-592000-154014,r.bank);
+T('المورد من اسم قبل الشرطة وربط البند',r.sup.includes('شركة العربى|b1')&&r.sup.includes('محمد على فرج ابراهيم|b2'),r.sup);T('مقاول على الضبع أُنشئ وسجل مرتين',r.con.length===1&&r.sub===2,r);
+T('التأمين الابتدائي مُعلَّم للمراجعة',!!r.bond&&r.bond.indirect===1,r.bond);T('دفعات شهرية',r.batch.join()==='سجل مجمّع 2025-07,سجل مجمّع 2025-10',r.batch);
+await ev(()=>{go('ledimp')});await pg.fill('#led_ta',TSV);await pg.click('[data-a=ledRead]');await pg.click('[data-a=ledGo]');await pg.waitForTimeout(400);
+T('إعادة التحميل لا تكرر',await ev(()=>S.txs.length)===7);
+console.log('نجح '+ok+' فشل '+bad);await b.close();process.exit(bad?1:0)})();
