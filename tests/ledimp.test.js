@@ -29,4 +29,14 @@ await ev(()=>{go('ledimp')});await pg.fill('#led_ta',TSV);await pg.click('[data-
 T('إعادة التحميل لا تكرر',await ev(()=>S.txs.length)===8);
 const m=await ev(()=>{S.cfg.contractors=[{id:'h1',name:'حسن',trade:''},{id:'h2',name:'حسن علي السباك',trade:''},{id:'h3',name:'احمد محمود',trade:''}];S.cfg.workers=[{name:'سعيد'}];S.cfg.staff=[];const a=[ledMatchCon('حسن'),ledMatchCon('حسن محمد النجار'),ledMatchCon('علي حسن السباك'),ledMatchCon('محمود احمد'),ledMatchCon('حسن علي السباك')];partyCodes();return{a,c:S.cfg.contractors.map(c=>c.code).join(),w:S.cfg.workers[0].code}});
 T('حسن لا يبتلع أسماء أخرى',m.a.join()==='h1,,h2,h3,h2',m.a);T('تكويد الأفراد',m.c==='م-001,م-002,م-003'&&m.w==='ع-001',[m.c,m.w]);
+
+if(require('fs').existsSync('/tmp/xl/test.xlsx')&&require('fs').existsSync('/tmp/xl/node_modules/xlsx/dist/xlsx.full.min.js')){
+// ملف Excel حقيقي متعدد الصفحات: صفحة ملخص + صفحتان بعناوين في الصف 4 وتواريخ فعلية
+await pg.addScriptTag({path:'/tmp/xl/node_modules/xlsx/dist/xlsx.full.min.js'});
+await ev(()=>{S.accounts=[];S.txs=[];S.projects=[{id:'pp',name:'مدينة رعاية الطالبات مبنى 1 و 2',boq:[]}];S.led={};go('ledimp')});await pg.waitForTimeout(150);
+await pg.setInputFiles('#led_f','/tmp/xl/test.xlsx');await pg.waitForTimeout(800);
+const xr=await ev(()=>({err:S.led.err,info:S.led.info,n:(S.led.rows||[]).length,d:(S.led.rows||[]).map(r=>r.date+':'+r.amt+':'+r.cert).join('|')}));
+T('قراءة ملف xlsx متعدد الصفحات: 3 صفوف من صفحتين',xr.n===3&&!xr.err&&xr.info.length===2,xr);
+T('التواريخ سليمة بلا إزاحة يوم',xr.d==='2026-11-18:741977.2:0|2026-11-25:0:850000|2026-12-01:15000:0',xr.d);
+}
 console.log('نجح '+ok+' فشل '+bad);await b.close();process.exit(bad?1:0)})();
