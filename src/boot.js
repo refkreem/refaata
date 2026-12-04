@@ -3,7 +3,20 @@ ACT.go=function(v){go(v)};ACT.menu=function(){$('side').classList.toggle('open')
 ACT.msave=async function(){if(!S.modalSave)return;var b=$('msaveBtn');b.disabled=true;try{var ok=await S.modalSave();if(ok!==false)closeModal()}catch(e){console.error(e);toast('حدث خطأ: '+e.message)}b.disabled=false};
 ACT.refresh=async function(){if(!S.db)return;toast('جاري التحديث…');await loadAll();render();toast('تم التحديث')};
 ACT.logout=function(){if(window.firebase&&firebase.auth)firebase.auth().signOut()};
-document.addEventListener('click',function(ev){var el=ev.target.closest('[data-a]');if(!el)return;if(el.tagName==='SELECT'||el.tagName==='INPUT')return;var f=ACT[el.dataset.a];if(f){ev.preventDefault();f(el.dataset.p,el)}});
+/* نوافذ التأكيد: بعض البيئات (تطبيق مثبّت/إطار/مانع نوافذ) تُرجع confirm=false فورًا فتبدو كل عمليات الحذف معطّلة بلا أي رسالة.
+   الحل: نجرّب النافذة الأصلية؛ إن رجعت false/null في أقل من 120ms (لا يستطيع إنسان ذلك) نعرض نافذة داخل التطبيق ثم نعيد تنفيذ الإجراء بالموافقة. */
+S.dlg={ok:{},val:{},last:null,rerun:false};
+(function(){var nc=window.confirm.bind(window),np=window.prompt.bind(window);
+function ui(kind,m,k,def){var last=S.dlg.last;if(!last)return;var old=document.getElementById('dlgx');if(old)old.remove();var d=document.createElement('div');d.id='dlgx';d.setAttribute('dir','rtl');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+ d.innerHTML='<div style="background:#fff;color:#111;border-radius:12px;max-width:420px;width:100%;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.4)"><div style="white-space:pre-wrap;line-height:1.7;margin-bottom:12px;font-size:15px">'+h(m)+'</div>'+(kind==='p'?'<input id="dlgx_i" style="width:100%;padding:8px;border:1px solid #bbb;border-radius:8px;margin-bottom:12px" value="'+h(def||'')+'">':'')+'<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="dlgx_n">إلغاء</button><button class="btn p" id="dlgx_y" style="background:#c0392b;color:#fff">موافق</button></div></div>';
+ document.body.appendChild(d);var i=document.getElementById('dlgx_i');if(i)i.focus();
+ document.getElementById('dlgx_n').onclick=function(){d.remove()};
+ document.getElementById('dlgx_y').onclick=function(){if(kind==='c')S.dlg.ok[k]=1;else S.dlg.val[k]=i?i.value:'';d.remove();S.dlg.rerun=true;try{var r=ACT[last.a]&&ACT[last.a](last.p,last.el);if(r&&r.finally)r.finally(function(){S.dlg.rerun=false});else S.dlg.rerun=false}catch(e){S.dlg.rerun=false;throw e}}}
+window.confirm=function(m){var k='c|'+m;if(S.dlg.ok[k])return true;var t=Date.now(),r=false;try{r=nc(m)}catch(e){}if(r||Date.now()-t>120)return r;ui('c',m,k);return false};
+window.prompt=function(m,def){var k='p|'+m;if(k in S.dlg.val)return S.dlg.val[k];var t=Date.now(),r=null;try{r=np(m,def)}catch(e){}if(r!==null||Date.now()-t>120)return r;ui('p',m,k,def);var e=new Error('dlg-abort');e.dlgAbort=1;throw e}})();
+window.addEventListener('unhandledrejection',function(ev){if(ev.reason&&ev.reason.dlgAbort)ev.preventDefault()});
+window.addEventListener('error',function(ev){if(ev.error&&ev.error.dlgAbort)ev.preventDefault()});
+document.addEventListener('click',function(ev){var el=ev.target.closest('[data-a]');if(!el)return;if(el.tagName==='SELECT'||el.tagName==='INPUT')return;var f=ACT[el.dataset.a];if(f){ev.preventDefault();S.dlg.ok={};S.dlg.val={};S.dlg.last={a:el.dataset.a,p:el.dataset.p,el:el};f(el.dataset.p,el)}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal()});
 function loginMsg(c){return{'auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة','auth/wrong-password':'البريد أو كلمة المرور غير صحيحة','auth/user-not-found':'البريد أو كلمة المرور غير صحيحة','auth/invalid-email':'صيغة البريد غير صحيحة','auth/too-many-requests':'محاولات كثيرة، انتظر قليلًا','auth/network-request-failed':'لا يوجد اتصال بالإنترنت','auth/operation-not-allowed':'تسجيل الدخول بالبريد غير مفعّل'}[c]||('تعذر تسجيل الدخول ('+c+')')}
 async function start(db,label,email){S.db=db;S.user=(email||'').toLowerCase();$('dot').classList.add('on');$('conn').textContent=label;$('main').innerHTML='<div class="card empty">جارٍ تحميل البيانات…</div>';await loadAll();try{await pjEnsureCodes()}catch(e){console.error(e)}render()}
