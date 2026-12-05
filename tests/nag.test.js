@@ -38,4 +38,16 @@ T('البند صار من بنود المشروع (مستجد بقسمه)',nb.it
 await pg.click('#msaveBtn');await pg.waitForTimeout(300);
 T('الربط حُفظ بالبند الجديد',await ev(()=>{const it=proj('p1').boq.find(b=>b.name==='صيانة مضخة المياه');return S.txs.filter(t=>t.boq_id===it.id).length>=1}));
 T('اقتراح «نقل مخلفات وتوريد خامات» لا يختار مرحاضًا',await ev(()=>{proj('p1').boq.push({id:'bm',name:'بالعدد توريد وتركيب مرحاض افرنجي',unit:'عدد',qty:1,price:1});return ngSug('p1','نقل مخلفات وتوريد خامات – علي الضبع نقل المخلفات')})==='');
+// نافذة الربط تفتح بنود القسم المناسب فقط (الصحي/الكهرباء) مع إمكانية تغيير النوع
+await ev(async()=>{S.txs=[];var p=proj('p1');p.boq=[{id:'q1',name:'تأسيس مواسير صرف',unit:'م',qty:1,price:1,group:'أعمال صحية — تأسيس'},{id:'q2',name:'تركيب خلاط',unit:'عدد',qty:1,price:1,group:'أعمال صحية — تشطيب'},{id:'q3',name:'تمديد كابلات',unit:'م',qty:1,price:1,group:'أعمال كهربائية'},{id:'q4',name:'تركيب قواطع',unit:'عدد',qty:1,price:1,group:'أعمال كهربائية'}];
+ await saveTx({type:'expense',date:today(),project_id:'p1',category:'مصروفات موقع',amount:900,desc:'اعمال الكهرباء - دفعة من حساب تمديدات',pay_method:'نقدي',account_id:'cash'});go('mgr');ACT.ngOpen()});
+await pg.waitForTimeout(300);
+const fo=await ev(()=>{var s=document.querySelector('.ng_s');return{cat:(document.querySelector('.bcat')||{}).value,opts:[...s.options].map(o=>o.textContent)}});
+T('تُفتح بنود الكهرباء فقط',fo.cat==='أعمال كهربائية'&&fo.opts.some(t=>/تمديد/.test(t))&&!fo.opts.some(t=>/خلاط|مواسير/.test(t)),fo);
+
+await ev(async()=>{S.txs=[];await saveTx({type:'expense',date:today(),project_id:'p1',category:'مصروفات موقع',amount:800,desc:'اعمال الصحيه - دفعة من حساب اعمال تأسيس وتشطيب سباكة',pay_method:'نقدي',account_id:'cash'});document.getElementById('mbody')&&document.querySelector('.modal .x,[data-a=mClose]');go('mgr');ACT.ngOpen()});
+await pg.waitForTimeout(300);
+const fp=await ev(()=>{var s=document.querySelector('.ng_s');return{cat:(document.querySelector('.bcat')||{}).value,opts:[...s.options].map(o=>o.textContent)}});
+T('الصحي: بنود التأسيس والتشطيب معًا بلا الكهرباء',/\*$/.test(fp.cat)&&fp.opts.some(t=>/مواسير/.test(t))&&fp.opts.some(t=>/خلاط/.test(t))&&!fp.opts.some(t=>/كابلات|قواطع/.test(t)),fp);
+
 console.log('نجح '+ok+' فشل '+bad);await b.close();process.exit(bad?1:0)})();
