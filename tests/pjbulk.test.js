@@ -1,0 +1,18 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext({viewport:{width:1400,height:900}})).newPage();let P=0,F=0;const T=(n,c,x)=>{c?P++:(F++,console.log('FAIL',n,JSON.stringify(x||'')))};
+pg.on('pageerror',e=>{F++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
+await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+process.cwd()+'/index.html');await pg.waitForFunction(()=>window.S&&S.db);
+await pg.evaluate(async()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.accounts=[{id:'cash',name:'خ',kind:'cash',opening:1000}];
+ S.projects=['أ','ب','ج','د'].map((n,i)=>({id:'p'+i,name:'مشروع '+n,value:100,boq:[],created:'2026-01-01',...(i>=2?{auto:'import',confirmed:false}:{})}));S.txs=[];
+ await saveTx({type:'expense',date:'2026-11-01',project_id:'p1',category:'مصروفات موقع',amount:50,desc:'x',pay_method:'نقدي',account_id:'cash'});go('projects')});
+await pg.waitForTimeout(300);
+T('أعمدة التحديد موجودة',(await pg.$$('[data-pjck]')).length>=6,(await pg.$$('[data-pjck]')).length);
+T('رأس الجدول فيه تحديد الكل',(await pg.$$('[data-pjall]')).length>=1);
+await pg.click('main [data-pjck="p0"]');await pg.waitForTimeout(100);
+T('الضغط على المربع لا يفتح المشروع',await pg.evaluate(()=>!S.vp));
+await pg.click('main [data-pjck="p1"]');await pg.click('main [data-pjck="p2"]');
+T('العدّاد 3',await pg.evaluate(()=>document.querySelector('.pjn').textContent==='3'));
+await pg.click('.pjdb');await pg.waitForTimeout(400);
+const r=await pg.evaluate(()=>({p:S.projects.map(p=>p.id),t:S.txs.length}));
+T('حُذفت المحددة فقط مع حركاتها',r.p.join()==='p3'&&r.t===0,r);
+console.log('نجح',P,'فشل',F);await b.close();process.exit(F?1:0)})();
