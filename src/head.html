@@ -161,6 +161,9 @@ thead th,.tw thead th,.lg th,.bsheet th{background:#0b5faa!important;color:#fff!
 tfoot td{background:rgba(11,95,170,.14)!important}
 </style>
 <style>table.lg{min-width:0!important;width:100%}table.lg thead{display:none}table.lg tbody,table.lg tr.ln{display:block}table.lg tr.ln{border:1px solid var(--bd);border-radius:10px;margin:0 0 12px;padding:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 8px;background:var(--s)}table.lg tr.ln td{display:block;border:0;padding:2px;white-space:normal}table.lg tr.ln td::before{content:attr(data-label);display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:2px}table.lg tr.ln td:first-child{display:none}table.lg tr.ln td:nth-child(2),table.lg tr.ln td:nth-child(3){grid-column:span 2}table.lg tr.ln td input,table.lg tr.ln td select{width:100%;min-width:0}table.lg tr.ln td.c{font-weight:800}table.lg tr.ln td:empty{display:none}table.lg tr.ln td:nth-child(10),table.lg tr.ln td:nth-child(11),table.lg tr.ln td:nth-child(12){background:rgba(30,132,73,.08);border-radius:6px}
+/* لا تمرير داخلي للجداول في صفحات التطبيق: الصفحة كلها تتمرر مرة واحدة فلا يختفي جزء من الصفوف */
+@media(min-width:900px){main .tw{max-height:none;overflow:visible}main .tw thead th{top:52px}main .tw tfoot td{position:static}main .tw td:first-child,main .tw th:first-child{position:static}}
+@media(max-width:899px){main .tw{max-height:none}}
 </style>
 <div class="layout"><nav class="side" id="side"></nav><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div>
