@@ -26,4 +26,11 @@ await ev(()=>{S.pf.who='';S.pf.from='2025-11-01';S.pf.to='2025-11-30';render()})
 T('نطاق التاريخ',await ev(()=>pfRows(S.pf).length)===1);
 await ev(()=>{S.pf.from='';S.pf.to='';S.pf.st='pend';render()});await pg.waitForTimeout(150);
 T('المعلّقة فقط',await ev(()=>pfRows(S.pf).length)===1);
+
+// فحص التكلفة: تحميل مزدوج بين استيراد أسبوعي والسجل المجمّع
+await ev(()=>{S.txs=[{id:'w1',type:'purchase',date:'2026-10-07',project_id:'p1',supplier:'م',lines:[{item:'x',qty:1,price:5000}],total:5000,paid:5000,imp_batch:'أسبوع 2026-10-09',status:'approved'},{id:'l1',type:'purchase',date:'2026-10-07',project_id:'p1',supplier:'م',lines:[{item:'x',qty:1,price:5000}],total:5000,paid:5000,imp_batch:'سجل مجمّع 2026-10',status:'approved'},{id:'l2',type:'purchase',date:'2026-10-08',project_id:'p1',supplier:'ن',lines:[{item:'y',qty:1,price:700}],total:700,paid:700,imp_batch:'سجل مجمّع 2026-10',status:'approved'}];S.pf={pid:'p1',from:'',to:'',st:'',who:''};go('pfull')});
+await pg.waitForTimeout(200);
+T('فحص التكلفة يكشف التكرار',await ev(()=>/مجموعة حركات متطابقة/.test(document.querySelector('#main').innerText)&&pfDupGroups('p1').length===1));
+await ev(()=>ACT.pfDedup('p1'));await pg.waitForTimeout(300);
+T('حُذفت نسخة السجل المجمّع المكررة فقط',await ev(()=>S.txs.map(t=>t.id).sort().join()==='l2,w1'&&(S.cfg.trash||[]).some(x=>/تكرارات/.test(x.k))),await ev(()=>S.txs.map(t=>t.id)));
 console.log('نجح '+ok+' فشل '+bad);await b.close();process.exit(bad?1:0)})();
