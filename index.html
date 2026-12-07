@@ -488,27 +488,37 @@ var BQ_NOTE=/^(ملاحظ|ملحوظ|يشمل|يجب|على المقاول|عل�
 var BQ_TOT=/^(اجمال|الاجمال|الإجمال|إجمال|المجموع|مجموع|total|sub ?total)/i;
 function bqNum(v){if(typeof v==='number')return isNaN(v)?NaN:v;var s=String(v==null?'':v).replace(/[٠-٩]/g,function(d){return String.fromCharCode(d.charCodeAt(0)-1632)}).replace(/[,٬\s]/g,'');if(!/^-?\d+(\.\d+)?$/.test(s))return NaN;return parseFloat(s)}
 /* اختصار البند: أول عبارة مفيدة (≤ 9 كلمات) دون التوصيف الفني الطويل؛ النص الكامل يبقى محفوظًا */
-function bqShort(t){t=String(t||'').replace(/\s+/g,' ').trim();if(!t)return'';
+function bqShort(t,lim){t=String(t||'').replace(/\(([^()\n]{1,14})\)/g,' $1 ').replace(/\s+/g,' ').trim();if(!t)return'';
  var seg=t.split(/\s(?:طبقا|طبقاً|وفقا|وفقاً|حسب|مطابق|بمواصفات|بحيث|على أن|علي ان|على ان|ويشمل|يشمل|والفئة|الفئة|وتشمل|تشمل|ويتضمن|يتضمن|متضمنا|بما في ذلك|بما فى ذلك|شاملا|شاملاً|وذلك|كما هو|بالمواصفات)\s|\.(?=\s|$)|[؛;:\(\[]|\s[-–—]\s|،|,/)[0].trim();
- if(seg.length<6)seg=t;var w=seg.split(' ');if(w.length>8)w=w.slice(0,8);var s=w.join(' ');if(s.length>70)s=s.slice(0,70).replace(/\s\S*$/,'');return s||t.slice(0,70)}
+ if(seg.length<6)seg=t;var w=seg.split(' '),mw=lim||8,ml=lim?120:70;if(w.length>mw)w=w.slice(0,mw);var s=w.join(' ');if(s.length>ml)s=s.slice(0,ml).replace(/\s\S*$/,'');return s||t.slice(0,ml)}
 function bqHdr(rows){for(var i=0;i<Math.min(rows.length,40);i++){var m=boqColMap(rows[i]);if(m.qty>=0&&(m.name>=0||m.code>=0)){var tot=-1;rows[i].forEach(function(c,ix){if(tot<0&&c&&/اجمال|إجمال|total|amount|القيم|المبلغ/i.test(c)&&[m.code,m.group,m.name,m.unit,m.qty,m.price].indexOf(ix)<0)tot=ix});m.total=tot;return{i:i,m:m}}}return null}
-function bqParse(aoa){var cl=function(c){return String(c==null?'':c).replace(/\s+/g,' ').trim()};var rows=aoa.map(function(r){return(r||[]).map(cl)});
+function bqParse(aoa){var cl=function(c){var t=String(c==null?'':c);try{t=t.normalize('NFKC')}catch(e){}t=t.replace(/ی/g,'ي').replace(/ک/g,'ك');return t.replace(/\s+/g,' ').trim()};var rows=aoa.map(function(r){return(r||[]).map(cl)});
  var H=bqHdr(rows),map,start=0;if(H){map=H.m;start=H.i+1;if(map.name<0){var used=[],w=0;Object.keys(map).forEach(function(k){if(map[k]>=0)used.push(map[k])});while(used.indexOf(w)>=0)w++;map.name=w}}else map={code:0,group:1,name:2,unit:3,qty:4,price:5,total:6};
- var items=[],ign=[],cur='',codes={};
+ var items=[],ign=[],cur='',codes={},par='';
  for(var k=start;k<rows.length;k++){var r=rows[k];if(!r.some(function(c){return c}))continue;var g=function(ix){return ix>=0&&r[ix]!=null?r[ix]:''};var nm=g(map.name);
   if(!nm){if(g(map.code)||g(map.qty)||g(map.price))nm='(بلا وصف)';else continue}
   if(BQ_TOT.test(nm)){ign.push({row:k+1,text:nm,why:'صف إجمالي'});continue}
-  var q=bqNum(g(map.qty)),pr=bqNum(g(map.price)),tt=map.total>=0?bqNum(g(map.total)):NaN,un=g(map.unit),code=g(map.code);
+  var q=bqNum(g(map.qty)),pr=bqNum(g(map.price)),tt=map.total>=0?bqNum(g(map.total)):NaN,un=g(map.unit),code=g(map.code),code0=code;
   var hasQ=!isNaN(q)&&q>0,hasP=!isNaN(pr)&&pr>0,hasT=!isNaN(tt)&&tt>0;
   if(nm==='(بلا وصف)'&&!hasQ&&!hasP){ign.push({row:k+1,text:'إجمالي القسم '+(hasT?fmt(tt):''),why:'صف إجمالي'});continue}
-  if(!hasQ&&!hasP&&!hasT){if(BQ_NOTE.test(nm)){ign.push({row:k+1,text:nm,why:'ملاحظة'})}else{if(nm.length<=80&&!(map.group>=0&&g(map.group)))cur=nm;ign.push({row:k+1,text:nm,why:'عنوان / وصف بلا كمية أو سعر'})}continue}
+  if(!hasQ&&!hasP&&!hasT){if(BQ_NOTE.test(nm)){ign.push({row:k+1,text:nm,why:'ملاحظة'})}else{
+   /* سطر وصف بلا سعر: إمّا متابعة لوصف بند أب («مما جميعه بالعدد طبقا للآتي:») أو بند أب جديد (طويل/له رقم) → يُحفظ ليسبق أسماء البنود الفرعية؛ وإلا فهو عنوان قسم */
+   if(/^(مما جميعه|طبقا|طبقاً|كالتالي|كالآتي|علي النحو|على النحو)/.test(nm)||/[:：]$/.test(nm)&&par){par=par?(par+' '+nm):nm}
+   else if(nm.length>80||(code0&&nm.length>25)){par=nm}
+   else{if(!(map.group>=0&&g(map.group)))cur=nm;par=''}
+   ign.push({row:k+1,text:nm,why:'عنوان / وصف بلا كمية أو سعر'})}continue}
   var fl=[],sev=0;
   if(hasT&&hasQ&&!hasP){pr=r2(tt/q);hasP=true;fl.push('الفئة محسوبة من الإجمالي ÷ الكمية')}
   else if(hasT&&hasP&&!hasQ){q=r2(tt/pr);hasQ=true;fl.push('الكمية محسوبة من الإجمالي ÷ الفئة')}
   if(!hasQ){fl.push('بلا كمية');sev=1}if(!hasP){fl.push('بلا فئة/سعر');sev=1}
   if(hasQ&&hasP&&hasT&&Math.abs(q*pr-tt)>Math.max(1,tt*0.005)){fl.push('الإجمالي المذكور '+fmt(tt)+' ≠ الكمية × الفئة '+fmt(r2(q*pr)));sev=1}
   if(!un)fl.push('بلا وحدة');if(code){if(codes[code])fl.push('رقم بند مكرر مع صف '+codes[code]);else codes[code]=k+1}
-  items.push({row:k+1,code:code,group:(map.group>=0&&g(map.group))||cur,full:nm,name:bqShort(nm),unit:un,qty:hasQ?q:0,price:hasP?pr:0,stated:hasT?tt:null,flags:fl,sev:sev})}
+  var full=nm,nmx=bqShort(nm);
+  if(par&&(nm.length<40||/^(مما جميعه|مقاس|قطر|سمك|بقطر)/.test(nm))){var gen=/^مما جميعه/.test(nm);full=par+' — '+nm;nmx=bqShort(par)+(gen?'':' — '+nm);if(nmx.length>110)nmx=nmx.slice(0,110).replace(/\s\S*$/,'')}
+  else if(nm.length>=40)par='';
+  items.push({row:k+1,code:code,group:(map.group>=0&&g(map.group))||cur,full:full,name:nmx,unit:un,qty:hasQ?q:0,price:hasP?pr:0,stated:hasT?tt:null,flags:fl,sev:sev})}
+ /* أسماء مكررة بعد الاختصار (مثل كابلات بمقاسات مختلفة): نزيد عدد الكلمات ليتميّز كل بند */
+ var cn={};items.forEach(function(i){cn[i.name]=(cn[i.name]||0)+1});items.forEach(function(i){if(cn[i.name]>1&&i.name.indexOf(' — ')<0){var ex=bqShort(i.full,16);if(ex.length>i.name.length)i.name=ex}});
  return{items:items,ignored:ign}}
 /* PDF: استخراج النص بإحداثياته وإعادة بناء الجدول (صفوف بحسب y، وخلايا بحسب الفجوات، من اليمين لليسار) */
 function bqLoadPdfJs(){return new Promise(function(res,rej){if(window.pdfjsLib)return res(window.pdfjsLib);var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=function(){window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';res(window.pdfjsLib)};s.onerror=function(){rej(new Error('تعذر تحميل قارئ PDF'))};document.head.appendChild(s)})}
@@ -3235,7 +3245,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>120000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261207-0128';
+var BUILD='20261207-0137';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
