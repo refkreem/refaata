@@ -59,6 +59,18 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   const blocked = await ev(() => saveTx({ type: 'expense', date: '2026-10-15', category: 'أخرى', amount: 10, account_id: 'cash' }));
   ck('الحركة في فترة مقفلة مرفوضة', blocked === false);
   await ev(() => { S.cfg.closedTo = ''; });
+  console.log('دليل الحسابات الهرمي');
+  await ev(() => { ACT.acctTab('coa'); });await pg.waitForTimeout(200);
+  const ct = await ev(() => { const L = coaTree(''); const g = c => L.filter(x => x.code === c)[0]; const M = coaTable(); const dyn = L.filter(x => x.auto && /^5[2]\d\d$/.test(x.code) && x.code !== '5200'); return { n: L.length, root: g('1000') && g('1000').lv, grp: g('1100') && g('1100').lv, leaf: g('1301') && g('1301').p, a1: g('1000').bal, dyn: dyn.length ? dyn[0].code : '', cash: g('1101') && g('1101').p, next: coaNextCode('1100', M), nextG: coaNextCode('1000', M), dupCodes: L.length - new Set(L.map(x => x.code)).size }; });
+  ck('الشجرة: أصل ← مجموعة ← حساب', ct.root === 0 && ct.grp === 1 && ct.leaf === '1300' && ct.cash === '1100', ct);
+  ck('الأصول المجمّعة ≠ صفر وبلا أكواد مكررة', ct.a1 !== 0 && ct.dupCodes === 0, ct);
+  ck('تكلفة مباشرة بالتصنيف لها رقم 52xx ثابت', /^52\d\d$/.test(ct.dyn), ct);
+  await ev(() => { S.cfg.coaX = [{ code: '1210', n: 'عملاء — حكومي', t: 'A', g: false, p: '1200' }]; });
+  const c2 = await ev(() => { const L = coaTree(''); const x = L.filter(y => y.code === '1210')[0]; return { x: x && x.p, lv: x && x.lv, opt: jeAccOpts('').indexOf('1210') > 0 }; });
+  ck('حساب مضاف يظهر تحت أبيه ويصلح للقيد اليدوي', c2.x === '1200' && c2.lv === 2 && c2.opt, c2);
+  await ev(() => { S.cfg.coaOff = { 1210: 1 }; });
+  ck('الحساب الموقوف لا يظهر في القيد اليدوي', await ev(() => jeAccOpts('').indexOf('1210') < 0));
+  await ev(() => { S.cfg.coaX = []; S.cfg.coaOff = {}; ACT.acctTab('je'); });
   console.log('الواجهات');
   for (const v of ['acct', 'reports']) { await pg.evaluate(x => go(x), v); await pg.waitForTimeout(200); }
   await pg.evaluate(()=>go('acct')); await pg.waitForTimeout(200);
