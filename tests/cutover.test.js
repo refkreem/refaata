@@ -19,6 +19,11 @@ let ok = 0, bad = 0; const T = (n, c, x) => { if (c) { ok++; console.log('  ✔'
   await ev(async () => { S.led = { rows: [{ date: '2026-11-24', doc: 'م', no: '', proj: 'آخر', band: '', unit: '', qty: 0, det: 'ق', cert: 0, amt: 70 }, { date: '2026-11-26', doc: 'م', no: '', proj: 'آخر', band: '', unit: '', qty: 0, det: 'ب', cert: 0, amt: 80 }], map: { 'آخر': 'p2' }, dm: { 'م': { kind: 'exp', acc: '' } } }; await ACT.ledGo() });
   const c = await ev(() => S.txs.filter(t => t.project_id === 'p2' && /سجل/.test(t.imp_batch || '')).map(t => t.date));
   T('صف السجل قبل بداية الأسبوعي يدخل وبعده يُتجاهل', c.length === 1 && c[0] === '2026-11-24', c);
+  // رفض الحذف من قاعدة البيانات (permission-denied): حذف منطقي وليس فشلًا صامتًا
+  await ev(async () => { S.txs = []; await dbSetMany('txs', [{ id: 'z1', type: 'expense', date: '2026-11-01', project_id: 'p1', amount: 5, category: 'x', status: 'approved' }, { id: 'z2', type: 'expense', date: '2026-11-02', project_id: 'p1', amount: 7, category: 'x', status: 'approved', imp_batch: 'B' }]); await loadAll() });
+  await ev(() => { const ob = S.db.batch.bind(S.db); window.__ob = ob; S.db.batch = () => { const r = ob(); return { set: (...a) => r.set(...a), update: (...a) => r.update && r.update(...a), delete: () => { }, _d: 1, commit: function () { return this._soft ? r.commit() : Promise.reject({ code: 'permission-denied' }) } } } });
+  const sf = await ev(async () => { const b0 = S.db.batch; let n = 0; S.db.batch = () => { const x = b0(); n++; if (n > 1) x._soft = 1; return x }; const ok = await dbDelMany('txs', ['z1', 'z2']); S.db.batch = window.__ob ? window.__ob : S.db.batch; await loadAll(); return { ok, left: S.txs.filter(t => t.id === 'z1' || t.id === 'z2').length, soft: !!S.softDel } });
+  T('رفض الحذف النهائي يتحول إلى حذف منطقي ولا تبقى الحركات', sf.ok === true && sf.left === 0 && sf.soft, sf);
   // حذف المشاريع المنشأة بالاستيراد
   await ev(() => { S.projects.push({ id: 'pz', name: 'منشأ تلقائي', auto: 'import', boq: [] }); window.confirm = () => true });
   await ev(async () => { await dbSet('projects', proj('pz')) });
