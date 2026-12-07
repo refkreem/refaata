@@ -30,6 +30,13 @@ T('إعادة التحميل لا تكرر',await ev(()=>S.txs.length)===8);
 const m=await ev(()=>{S.cfg.contractors=[{id:'h1',name:'حسن',trade:''},{id:'h2',name:'حسن علي السباك',trade:''},{id:'h3',name:'احمد محمود',trade:''}];S.cfg.workers=[{name:'سعيد'}];S.cfg.staff=[];const a=[ledMatchCon('حسن'),ledMatchCon('حسن محمد النجار'),ledMatchCon('علي حسن السباك'),ledMatchCon('محمود احمد'),ledMatchCon('حسن علي السباك')];partyCodes();return{a,c:S.cfg.contractors.map(c=>c.code).join(),w:S.cfg.workers[0].code}});
 T('حسن لا يبتلع أسماء أخرى',m.a.join()==='h1,,h2,h3,h2',m.a);T('تكويد الأفراد',m.c==='م-001,م-002,م-003'&&m.w==='ع-001',[m.c,m.w]);
 
+const fx=await ev(()=>({a:ledDate('226-10-30'),b:ledDate('2026-10-30'),c:ledDate('1999-01-01'),d:ledMatchProj('')}));
+T('تاريخ مكسور 226-10-30 يُصحَّح إلى 2026',fx.a==='2026-10-30'&&fx.b==='2026-10-30'&&fx.c===''&&fx.d==='',fx);
+await ev(()=>{S.txs=[];S.projects=[{id:'pq',name:'مشروع س',boq:[]}];S.led={};S.led.rows=[{date:'2026-01-05',doc:'بنك',no:'',proj:'',band:'',unit:'',qty:0,det:'تحويل',cert:0,amt:1000},{date:'2026-01-06',doc:'مصروف',no:'',proj:'مشروع س',band:'',unit:'',qty:0,det:'شراء',cert:0,amt:500}];S.led.map={'':'__new','مشروع س':'pq'};S.led.dm={'بنك':{kind:'exp',acc:''},'مصروف':{kind:'exp',acc:''}};go('ledimp')});
+await pg.click('[data-a=ledGo]');await pg.waitForTimeout(500);
+const bl=await ev(()=>({n:S.txs.length,np:S.projects.length,empty:S.projects.filter(p=>!String(p.name).trim()).length}));
+T('صف بلا مشروع لا يُنشئ مشروعًا فارغًا ولا يُحمَّل',bl.n===1&&bl.np===1&&bl.empty===0,bl);
+
 if(require('fs').existsSync('/tmp/xl/test.xlsx')&&require('fs').existsSync('/tmp/xl/node_modules/xlsx/dist/xlsx.full.min.js')){
 // ملف Excel حقيقي متعدد الصفحات: صفحة ملخص + صفحتان بعناوين في الصف 4 وتواريخ فعلية
 await pg.addScriptTag({path:'/tmp/xl/node_modules/xlsx/dist/xlsx.full.min.js'});
