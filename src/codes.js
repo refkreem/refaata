@@ -30,3 +30,22 @@ ACT.codeK=function(k){S.cd.k=k||'';render()};
 ACT.codeFill=async function(){if(allCodes()){await saveCfg();render();toast('تم ترقيم الناقص')}};
 ACT.codeEdit=async function(p){var i=String(p).indexOf('|'),k=p.slice(0,i),key=p.slice(i+1),r=codeRows().filter(function(x){return x.k===k&&x.key===key})[0];if(!r)return;var nv=prompt('الكود الجديد لـ «'+r.name+'»',r.code);if(nv==null)return;nv=String(nv).trim();if(!nv){toast('الكود لا يكون فارغًا');return}if(codeRows().some(function(x){return x.code===nv&&!(x.k===k&&x.key===key)})){toast('الكود مستخدم لجهة أخرى');return}codeSet(r,nv);if(k==='prj'){var pr=proj(key);if(pr)await dbSet('projects',pr)}else await saveCfg();render()};
 ACT.codeXl=function(){var kn={};CODE_KINDS.forEach(function(x){kn[x[0]]=x[1]});var L=codeRows().filter(function(r){return!S.cd.k||r.k===S.cd.k});xlExport('CodesIndex',[xlSheetFromRes({title:'فهرس الأكواد',cols:[{h:'الكود'},{h:'الاسم'},{h:'النوع'},{h:'تفاصيل'}],rows:L.map(function(r){return[r.code,r.name,kn[r.k],r.sub]})},'تاريخ الإصدار: '+today()+'  |  أعدّه: '+(S.user||''))])};
+
+/* ===== إظهار الكود بجانب الاسم في كل الجداول (عرض فقط — لا يغيّر البيانات ولا التصدير) ===== */
+(function(){var st=document.createElement('style');st.textContent='.cdx{color:#8a8a8a;font-size:.78em;font-weight:400;margin-inline-end:5px;white-space:nowrap}';document.head.appendChild(st)})();
+function codeNameMap(){var M={},bad={};codeRows().forEach(function(r){if(!r.code||!r.name)return;var k=String(r.name).trim();if(M[k]&&M[k]!==r.code)bad[k]=1;else M[k]=r.code});Object.keys(bad).forEach(function(k){delete M[k]});return M}
+function codeDecorate(){if(S.view==='codes')return;var M=codeNameMap(),tds=document.querySelectorAll('td');for(var i=0;i<tds.length;i++){var td=tds[i];if(td.dataset.cdx||td.childElementCount>1||td.querySelector('input,select,button,textarea'))continue;var t=td.textContent.trim();if(!t||t.length>80)continue;var c=M[t];if(!c)continue;td.dataset.cdx='1';var sp=document.createElement('span');sp.className='cdx';sp.textContent=c;td.insertBefore(sp,td.firstChild)}}
+(function(){var _r=render;render=function(){var o=_r.apply(this,arguments);try{codeDecorate()}catch(e){}return o}})();
+
+/* ===== ترقيم أقسام المقايسة: 5401… (تحليلي) وتحليل التكلفة بالقسم في ميزان المراجعة ===== */
+var SEC_NONE='بدون بند / غير موزعة';
+function secCodes(){S.cfg.secCodes=S.cfg.secCodes||{};return S.cfg.secCodes}
+function secEnsure(){var m=secCodes(),ch=false,used={};Object.keys(m).forEach(function(k){used[m[k]]=1});var L=boqCats().concat([BC_NONE]);L.forEach(function(g){if(m[g])return;var n=5401;while(used[String(n)]&&n<5498)n++;m[g]=String(n);used[m[g]]=1;ch=true});if(!m[SEC_NONE]){m[SEC_NONE]='5499';ch=true}return ch}
+(function(){var _a=allCodes;allCodes=function(){var a=_a.apply(this,arguments),b=false;try{b=secEnsure()}catch(e){}return a||b}})();
+(function(){var _c=coaTable;coaTable=function(){var M=_c.apply(this,arguments),m=S.cfg.secCodes||{},k=Object.keys(m);if(!k.length)return M;M['5400']={code:'5400',n:'تكلفة الأقسام (تحليل حسب أقسام المقايسة — لا يُرحَّل عليه)',t:'C',g:true,k:'5400',p:'5000',auto:true};k.forEach(function(g){var c=m[g];M['S:'+c]={code:c,n:'قسم: '+g,t:'C',g:false,k:c,p:'5400',auto:true,sec:true}});return M}})();
+function secOfAtom(a){if(!a.project_id||!a.boq_id)return SEC_NONE;var b=boqItem(a.project_id,a.boq_id);return b&&b.group&&b.group!==BC_NONE?b.group:(b?BC_NONE:SEC_NONE)}
+function secCosts(f){var o={};costAtoms({project:f.project,from:f.from,to:f.to}).forEach(function(a){var g=secOfAtom(a);o[g]=(o[g]||0)+a.amount});return o}
+(function(){var R=REPS.tb,_run=R.run;R.run=function(f){var res=_run.apply(this,arguments);secEnsure();var m=secCodes(),sc=secCosts(f||{}),keys=Object.keys(sc).filter(function(g){return Math.abs(sc[g])>=0.5}).sort(function(a,b){return(m[a]||'9')<(m[b]||'9')?-1:1});
+  res.cols=res.cols.concat([{h:'تحليل التكلفة بالقسم (للفترة)',t:'n'}]);res.rows=res.rows.map(function(r){var c=(r.c||r).slice();c.push(null);return r.c?{c:c,cls:r.cls}:c});
+  if(keys.length){res.rows.push({c:['','تحليل تكلفة المشاريع حسب القسم (مذكرة — لا تدخل في الأرصدة أعلاه)','',null,null,null,null,null,null],cls:'tot'});var tot=0;keys.forEach(function(g){tot+=sc[g];res.rows.push([m[g]||'',g==='غير مصنف'?'قسم: غير مصنف':'قسم: '+g,'تحليلي',null,null,null,null,null,r2(sc[g])])});res.rows.push({c:['','إجمالي تكلفة الأقسام','',null,null,null,null,null,r2(tot)],cls:'tot'})}
+  res.note=(res.note?res.note+' ':'')+'الأرقام 5401… أكواد أقسام المقايسة، وتحليل الأقسام مذكرة من تكلفة البنود المرتبطة بالمقايسة.';return res}})();
