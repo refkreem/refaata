@@ -19,39 +19,32 @@ await ev((P)=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.accounts=[]
 await ev(()=>go('ledimp'));await pg.fill('#led_ta',TSV);await pg.click('[data-a=ledRead]');await pg.waitForTimeout(250);
 const a=await ev(()=>({n:S.led.rows.length,rv:ledRvStat(S.led.rows),card:!!document.querySelector('[data-a=ledRvBulk]'),btn:document.querySelector('[data-a=ledGo]').textContent,sel:document.querySelectorAll('[data-lfx]').length}));
 T('الصف الفارغ لا يُعدّ ناقصًا',a.rv.n===6,a.rv);
-T('بطاقة المراجعة تظهر وفيها قوائم القرار',a.card&&a.sel===6,a);
-T('الزر يعدّ ما سيُحمَّل فقط (صف واحد سليم)',/تحميل 1 حركة/.test(a.btn),a.btn);
-// تحميل أول: لا يدخل شيء من الناقص
-await pg.click('[data-a=ledGo]');await pg.waitForTimeout(400);
-const r1=await ev(()=>({n:S.txs.length,np:S.txs.filter(t=>!t.project_id).length,done:S.led.done}));
-T('التحميل الأول: الصف السليم فقط وبلا حركات بلا مشروع',r1.n===1&&r1.np===0,r1);
-T('الرسالة تذكر الصفوف التي تنتظر القرار',/ينتظر قرارك/.test(r1.done),r1.done);
-// قرارات: ضرائب+إدارية → مصروف شركة، التحويل → تجاهل، العهدة(وارد) → تجاهل، تاريخ ناقص → تاريخ + مشروع، المبلغ الناقص → مبلغ
-await ev(()=>{const L=S.led,R=L.rows;const ix=f=>R.findIndex(f);
- L.fix={};L.fixd={};L.fixa={};
- L.fix[ix(r=>/حكوميه/.test(r.det))]='__co';L.fix[ix(r=>/ابو كريم/.test(r.det))]='__co';
- L.fix[ix(r=>/توريد للخزينة/.test(r.det))]='__skip';L.fix[ix(r=>/عهدة للموقع/.test(r.det))]='__skip';
- L.fixd[ix(r=>/حامل/.test(r.det))]='2025-10-12';L.fix[ix(r=>/حامل/.test(r.det))]='p1';
- L.fixa[ix(r=>/دفعة من حساب/.test(r.det))]=4000;render()});
-await pg.waitForTimeout(200);
-const st=await ev(()=>ledRvStat(S.led.rows));
-T('الحالة بعد القرارات: لا شيء ينتظر',st.need===0&&st.co===2&&st.pj===2&&st.skip===2,st);
+T('المراجعة اختيارية: مطوية افتراضيًا ولا قوائم قرار',a.card===false&&a.sel===0&&a.rv.need===2,a);
+T('الزر يعدّ الصف السليم + مصروفي الشركة التلقائيين',/تحميل 3 حركة/.test(a.btn),a.btn);
 await pg.click('[data-a=ledGo]');await pg.waitForTimeout(500);
-const r2=await ev(()=>({n:S.txs.length,co:S.txs.filter(t=>t.type==='expense'&&!t.project_id).map(t=>t.category+':'+t.amount),pj:S.txs.filter(t=>t.project_id==='p1').length,done:S.led.done,hasDate:S.txs.some(t=>t.date==='2025-10-12'&&t.project_id==='p1')}));
-T('دخل مصروفا الشركة بتصنيف ضرائب/رواتب إدارية',r2.co.length===2&&r2.co.indexOf('ضرائب:349653')>=0&&r2.co.indexOf('رواتب إدارية:2514')>=0,r2.co);
-T('الصف بلا تاريخ دخل بالتاريخ المُدخَل على المشروع',r2.hasDate&&r2.pj===3,r2);
-T('إجمالي الحركات = 1 + 2 + 2',r2.n===5,r2.n);
-T('لا يدخل التحويل الداخلي ولا العهدة الواردة',!r2.done.includes('ينتظر قرارك')&&/تجاهلت 2/.test(r2.done),r2.done);
+const r1=await ev(()=>({n:S.txs.length,co:S.txs.filter(t=>t.type==='expense'&&!t.project_id).map(t=>t.category+':'+t.amount).sort(),done:S.led.done.replace(/<[^>]+>/g,'')}));
+T('تحميل مباشر دون قرار: صف المشروع + ضرائب + إدارية',r1.n===3&&r1.co.join()==='رواتب إدارية:2514,ضرائب:349653',r1);
+T('التحويل الداخلي والعهدة الواردة تُتجاوز وتُذكر',/تجاوزت 2 /.test(r1.done)&&/سُجِّلت تلقائيًا/.test(r1.done)&&/2 صفًا ناقصًا/.test(r1.done),r1.done);
+// مراجعة اختيارية: تغيير قرار + إكمال الناقص
+await pg.click('[data-a=ledRvToggle]');await pg.waitForTimeout(200);
+T('المراجعة الاختيارية تفتح قوائم القرار',(await ev(()=>document.querySelectorAll('[data-lfx]').length))===6);
+await ev(()=>{const L=S.led,R=L.rows;const ix=f=>R.findIndex(f);L.fix={};L.fixd={};L.fixa={};
+ L.fix[ix(r=>/توريد للخزينة/.test(r.det))]='__co';
+ L.fixd[ix(r=>/حامل/.test(r.det))]='2025-10-12';L.fixa[ix(r=>/دفعة من حساب/.test(r.det))]=4000;render()});
+await pg.waitForTimeout(200);
+await pg.click('[data-a=ledGo]');await pg.waitForTimeout(500);
+const r2=await ev(()=>({n:S.txs.length,co:S.txs.filter(t=>t.type==='expense'&&!t.project_id).length,pj:S.txs.filter(t=>t.project_id==='p1').length}));
+T('بعد التغيير: التحويل صار مصروف شركة والناقصان اكتملا ولا تكرار',r2.n===6&&r2.co===3&&r2.pj===3,r2);
 await pg.click('[data-a=ledGo]');await pg.waitForTimeout(400);
-T('إعادة الضغط لا تكرّر شيئًا',await ev(()=>S.txs.length)===5);
+T('إعادة الضغط لا تكرّر شيئًا',await ev(()=>S.txs.length)===6);
 // عمليات جماعية
-await ev(()=>{S.led.fix={};S.led.fixd={};S.led.fixa={};render()});await pg.waitForTimeout(150);
+await ev(()=>{S.led.fix={};S.led.fixd={};S.led.fixa={};S.led.rvOpen=true;render()});await pg.waitForTimeout(150);
 await pg.selectOption('#lrv_f','nop');await pg.waitForTimeout(150);
 const f=await ev(()=>({n:document.querySelectorAll('[data-lfx]').length}));T('فلتر «بلا مشروع» يعرض 4 صفوف',f.n===4,f);
 await pg.click('[data-a=ledRvBulk][data-p=skip]');await pg.waitForTimeout(150);
-T('تجاهل جماعي للمعروض',(await ev(()=>ledRvStat(S.led.rows))).skip===4);
+T('تجاهل جماعي للمعروض',(await ev(()=>S.led.rows.filter((r,i)=>S.led.fix[i]==='__skip').length))===4);
 await pg.click('[data-a=ledRvBulk][data-p=clr]');await pg.waitForTimeout(150);
-T('إلغاء القرارات',(await ev(()=>ledRvStat(S.led.rows))).skip===0);
+T('إلغاء القرارات',(await ev(()=>Object.keys(S.led.fix).length))===0);
 // لا تدفّق أفقي
 const ov=await ev(()=>document.documentElement.scrollWidth<=window.innerWidth+2);T('لا تمرير أفقي',ov);
 console.log('نجح',ok,'فشل',bad);await b.close();process.exit(bad?1:0)})();
