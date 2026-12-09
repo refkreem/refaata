@@ -103,7 +103,7 @@ function cname(id){var c=S.cfg.contractors.filter(function(x){return x.id===id})
 function boqItem(pid,bid){var p=proj(pid);if(!p)return null;return p.boq.filter(function(b){return b.id===bid})[0]||null}
 function boqLabel(b){return(b.code?b.code+' - ':'')+b.name}
 function lineVal(l){return num(l.qty)*num(l.price)}
-function costOf(t){switch(t.type){case'purchase':return num(t.total)-num(t.vat);case'sub':return num(t.gross)-num(t.prior_paid);case'labor':return num(t.total);case'expense':return t.project_id&&!isVatSettle(t)?num(t.amount):0}return 0}
+function costOf(t){switch(t.type){case'purchase':return t.to_stock?0:num(t.total)-num(t.vat);case'stock':return t.kind==='out'?num(t.amount):0;case'sub':return num(t.gross)-num(t.prior_paid);case'labor':return num(t.total);case'expense':return t.project_id&&!isVatSettle(t)?num(t.amount):0}return 0}
 function cashMoves(t){var m=[];function o(a,v){if(num(v)&&a)m.push({acc:a,amt:-num(v)})}
  if(t.type==='adv'&&t.kind==='repay'){if(t.account_id&&num(t.amount))m.push({acc:t.account_id,amt:num(t.amount)});return m}
  switch(t.type){case'purchase':o(t.account_id,t.paid);break;case'sub':o(t.account_id,t.paid);break;case'labor':o(t.account_id,t.net);break;case'expense':o(t.account_id,num(t.amount)-num(t.liab)-num(t.advrec));break;case'adv':case'payment':o(t.account_id,t.amount);break;
