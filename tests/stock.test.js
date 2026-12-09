@@ -57,4 +57,7 @@ await pg.fill('#sq_i','كابل');await pg.fill('#sq_q','30');await pg.selectOpt
 r=await ev(()=>({q:stkCalc()['كابل'].qty,c:projTotals('p2').cost}));T('صرف سريع',r.q===70&&r.c>=270+360,r);
 await pg.fill('#sq_i','كابل');await pg.fill('#sq_q','5');await pg.click('[data-a=stkQuick][data-p="in|sq"]');await pg.waitForTimeout(400);
 T('إضافة سريعة',(await ev(()=>stkCalc()['كابل'].qty))===75);
+await ev(()=>{ACT.stkCls()});await pg.waitForTimeout(150);await pg.fill('#sc_q','كاب');await pg.dispatchEvent('#sc_q','change');await pg.waitForTimeout(100);
+await ev(()=>{ACT.stkClsAll()});await pg.fill('#sc_c','أعمال كهربائية');await pg.click('[data-a=stkClsApply]');await pg.waitForTimeout(300);
+T('تصنيف جماعي',(await ev(()=>stkCalc()['كابل'].cat))==='أعمال كهربائية'&&(await ev(()=>!document.querySelector('[data-scck="كابل"]'))));
 console.log('نجح',ok,'فشل',bad);await b.close();process.exit(bad?1:0)})();
