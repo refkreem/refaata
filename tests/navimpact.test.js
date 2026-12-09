@@ -1,0 +1,14 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext({viewport:{width:1300,height:900}})).newPage();
+pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
+await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+process.cwd()+'/index.html');await pg.waitForFunction(()=>window.S&&S.db);
+await pg.evaluate(async()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.accounts=[{id:'ac',name:'خزينة',type:'cash',open:100}];S.projects=[{id:'p1',name:'مشروع أ',value:1e6,boq:[]}];S.txs=[];go('expenses');openForm('expense',null,'indirect')});
+await pg.waitForTimeout(200);T('الأسهم موجودة',await pg.evaluate(()=>!!document.querySelector('#navpad')));
+await pg.fill('#t_amt','500');await pg.waitForTimeout(150);
+let t=await pg.evaluate(()=>document.querySelector('#impact')&&document.querySelector('#impact').textContent);T('أثر: مصروف عام وبلا حساب',t&&t.includes('مصروف عام')&&t.includes('لم تختر حساب'),t);
+await pg.selectOption('#t_proj','p1');await pg.selectOption('#f_acc','ac');await pg.waitForTimeout(150);
+t=await pg.evaluate(()=>document.querySelector('#impact').textContent);T('أثر: تكلفة + رصيد لا يكفي',t.includes('تنقص ربحيته')&&t.includes('لا يكفي'),t);
+await pg.evaluate(()=>closeModal());await pg.evaluate(()=>go('projects'));
+const y=await pg.evaluate(async()=>{document.body.style.minHeight='4000px';scrollTo(0,0);document.querySelector('[data-nv=down]').click();await new Promise(r=>setTimeout(r,700));return scrollY});T('سهم النزول يعمل',y>200,y);
+console.log('نجح',ok,'فشل',bad);await b.close();process.exit(bad?1:0)})();
