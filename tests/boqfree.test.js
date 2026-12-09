@@ -1,0 +1,13 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext({viewport:{width:1300,height:900}})).newPage();let bad=0;
+pg.on('pageerror',e=>{bad++;console.log('ERR',e.message)});pg.on('dialog',d=>d.accept());
+await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+process.cwd()+'/index.html');await pg.waitForFunction(()=>window.S&&S.db);
+await pg.evaluate(async()=>{S.user='a@x.com';S.role='admin';S.accounts=[{id:'ac',name:'خ',type:'cash',open:0}];window.toast=m=>console.log('T:',m);S.cfg.suppliers=['س'];S.projects=[{id:'p',name:'م',value:1,boq:[{id:'b1',name:'بند1',code:'1',unit:'م2',qty:1,price:1}]}];S.txs=[];go('purchases');openForm('purchase',null)});
+await pg.waitForTimeout(300);await pg.selectOption('#t_proj','p');await pg.waitForTimeout(200);
+console.log('inputs',await pg.evaluate(()=>document.querySelectorAll('#modal .boqtxt').length));
+const f=await pg.evaluate(()=>{const l=document.querySelector('#lines .ln');return[...l.querySelectorAll('input')].map(i=>i.className+':'+i.placeholder).join('|')});console.log(f);
+await pg.fill('#lines .ln .l_item','دهان');await pg.fill('#lines .ln .l_unit','لتر');await pg.fill('#lines .ln .l_qty','2');await pg.fill('#lines .ln .l_price','10');await pg.fill('#lines .ln .boqtxt','أعمال مستحدثة');
+await pg.selectOption('#f_acc','ac').catch(()=>{});await pg.click('#modal .btn.p');await pg.waitForTimeout(500);
+const r=await pg.evaluate(()=>S.txs[0]&&S.txs[0].lines.map(l=>l.boq_text));console.log('saved',JSON.stringify(r));
+await pg.evaluate(()=>ACT.txEdit(S.txs[0].id));await pg.waitForTimeout(300);console.log('reopen',await pg.evaluate(()=>document.querySelector('#modal .boqtxt').value));
+await b.close()})();

@@ -3474,6 +3474,24 @@ function stkAdjForm(n,t){var C=stkCalc(),names=Object.keys(C).sort(function(a,b)
 /* القوائم والتبويبات */
 MENU.push(['suppliers','🏷️','الموردون','fin','المقاولون والموردون'],['stock','📦','المخزن','op','المقاولون والموردون']);
 (function(){var h4=HUBS.filter(function(x){return x.id==='h4'})[0];if(h4){h4.v.push('suppliers','stock')}HUB_SHORT.suppliers='الموردون';HUB_SHORT.stock='المخزن'})();
+/* السماح بكتابة البند يدويًا في كل نموذج فيه قائمة «البند المخدوم/بند المقايسة» (للبنود المستحدثة أو غير المدرجة) */
+(function(){
+var cur=null;
+if(typeof openForm==='function'){var _of=openForm;openForm=function(type,t){cur=t||null;return _of.apply(this,arguments)}}
+function isBoqSel(s){var o=s.options&&s.options[0];return o&&o.value===''&&String(o.textContent).indexOf('غير مرتبط ببند')>=0}
+function lineIdx(el){var m=$('modal');if(!m)return -1;var ln=el.closest('.ln');if(!ln)return -1;return Array.prototype.indexOf.call(m.querySelectorAll('.ln'),ln)}
+function enhance(){var m=$('modal');if(!m)return;m.querySelectorAll('select').forEach(function(s){if(s.dataset.bf||!isBoqSel(s))return;if(s.id==='t_boq'&&$('t_boqtxt'))return;s.dataset.bf='1';
+  var i=document.createElement('input');i.type='text';i.className='boqtxt';i.placeholder='✎ أو اكتب البند يدويًا (غير موجود بالمقايسة)';i.style.marginTop='4px';
+  var k=lineIdx(s),pre='';if(cur){if(k>=0){var arr=cur.lines||cur.rows||[];pre=(arr[k]&&arr[k].boq_text)||''}else pre=cur.boq_text||''}i.value=pre;
+  var sync=function(){i.style.display=s.value?'none':''};i.addEventListener('input',function(){s.dataset.txt=i.value.trim()});s.addEventListener('change',sync);s.dataset.txt=pre;
+  s.insertAdjacentElement('afterend',i);sync();new MutationObserver(sync).observe(s,{childList:true})})}
+var q=0;new MutationObserver(function(){if(q)return;q=requestAnimationFrame(function(){q=0;enhance()})}).observe(document.body,{childList:true,subtree:true});
+var _st=saveTx;saveTx=function(o,e){var m=$('modal');if(m&&o&&m.contains(m.querySelector('select[data-bf]')||m)){var sels=Array.prototype.slice.call(m.querySelectorAll('select[data-bf]')),lns=m.querySelectorAll('.ln').length;
+  sels.forEach(function(s){var txt=s.value?'':(s.dataset.txt||'');var k=lineIdx(s);
+   if(k<0){if(!o.boq_id)o.boq_text=txt;if(!txt)delete o.boq_text}
+   else['lines','rows'].forEach(function(key){if(Array.isArray(o[key])&&o[key].length===lns&&o[key][k]&&!o[key][k].boq_id){if(txt)o[key][k].boq_text=txt;else delete o[key][k].boq_text}})})}
+ return _st.apply(this,arguments)};
+})();
 /* ===== أداء: تخزين مؤقت لحسابات تُعاد كثيرًا في كل رسم (TX / projTotals / retRelMap / accStats) ===== */
 /* يُمسح عند كل رسم وكل حفظ/حذف وتحميل، فلا تظهر أرقام قديمة؛ ويحمي من تكرار O(مشاريع × حركات) */
 (function(){var C={};function clr(){C={};window.perfV=(window.perfV||0)+1}window.perfClear=clr;window.perfV=0;
@@ -3529,7 +3547,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261209-0155';
+var BUILD='20261209-0211';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
