@@ -48,4 +48,13 @@ T('إضافة تلقائية للمورد المكتوب',await ev(()=>supEnsure
 // 7) دورة العميل بلا مستخلصات تعرض التحصيلات
 await ev(async()=>{const t={id:'r1',type:'revenue',project_id:'p1',amount:777,date:'2026-02-01',status:'approved'};S.txs.push(t);await dbSet('txs',t);go('ipcflow')});await pg.waitForTimeout(200);
 T('دورة العميل تعرض التحصيل',(await ev(()=>document.querySelector('#main').textContent.includes('777'))));
+// جرد Excel بتصنيف عنواني + خانة سريعة
+r=await ev(()=>stkParseAoa([['م','الصنف','الوحدة','الكمية','سعر الوحدة'],['','أعمال كهربائية','','',''],['1','كابل 3×2.5','م',100,12],['2','مفتاح','عدد',20,30],['','أعمال سباكة','','',''],['3','محبس','عدد',5,80]]).rows.map(x=>x.item+'|'+x.cat+'|'+x.qty).join());
+T('تحليل ملف الجرد مع التصنيف العنواني',r==='كابل 3×2.5|أعمال كهربائية|100,مفتاح|أعمال كهربائية|20,محبس|أعمال سباكة|5',r);
+await ev(async()=>{await stkPost(stkParseAoa([['الصنف','الوحدة','الكمية','السعر'],['كابل','م',100,12]]).rows.map(x=>Object.assign({kind:'open',date:'2026-01-01',cat:'كهرباء',amount:0},x)));go('stock')});await pg.waitForTimeout(200);
+T('الخانة السريعة ظاهرة',await ev(()=>!!document.querySelector('#sq_i')));
+await pg.fill('#sq_i','كابل');await pg.fill('#sq_q','30');await pg.selectOption('#sq_p','p2');await pg.click('[data-a=stkQuick][data-p="out|sq"]');await pg.waitForTimeout(400);
+r=await ev(()=>({q:stkCalc()['كابل'].qty,c:projTotals('p2').cost}));T('صرف سريع',r.q===70&&r.c>=270+360,r);
+await pg.fill('#sq_i','كابل');await pg.fill('#sq_q','5');await pg.click('[data-a=stkQuick][data-p="in|sq"]');await pg.waitForTimeout(400);
+T('إضافة سريعة',(await ev(()=>stkCalc()['كابل'].qty))===75);
 console.log('نجح',ok,'فشل',bad);await b.close();process.exit(bad?1:0)})();
