@@ -8,7 +8,7 @@ function hmIncomplete(){var o=[];S.projects.forEach(function(p){if(p.hold)o.push
  S.cfg.workers.forEach(function(w,i){if(w.auto&&!num(w.rate))o.push({t:'عامل',n:w.name,w:'اليومية/الأجر',a:'wEdit',id:String(i)})});return o}
 VIEWS.home=function(){var r=S.role,name=h(ROLE_NAMES[r]||''),body='';
  if(r==='admin'||r==='accountant'){
-  var liq=sum(S.accounts,function(a){return accStats(a).bal}),pend=pendingCount(),W=wkWeeks()[0],G=wgWeeks()[0],M=today().slice(0,7),mp=mpOf(M);
+  var liq=sum(S.accounts.filter(function(a){return!a.debt}),function(a){return accStats(a).bal}),pend=pendingCount(),W=wkWeeks()[0],G=wgWeeks()[0],M=today().slice(0,7),mp=mpOf(M);
   var cRem=W?sum(wkRows({week:W,scope:'week'}),function(x){return x.rem>0?x.rem:0}):0,wRem=G?sum(wgSheets({week:G}),function(x){return x.rem}):0;
   var neg=S.accounts.filter(function(a){return accStats(a).bal<0}),miss=S.txs.filter(function(t){return t.status==='pending'&&t.imp_missing&&t.imp_missing.length}).length;
   var al=[],inc=hmIncomplete();wkAlerts(W).forEach(function(x){al.push('⚠ '+x)});if(inc.length)al.push('<b>'+inc.length+' سجل مُسجَّل تلقائيًا من المصروفات الأسبوعية يحتاج استكمال بياناته:</b>');inc.slice(0,12).forEach(function(x){al.push('• '+x.t+' <a data-a="'+x.a+'" '+'data-p="'+h(x.id)+'"'+' style="cursor:pointer;text-decoration:underline">'+h(x.n)+'</a> — ينقص: '+x.w)});if(inc.length>12)al.push('… و'+(inc.length-12)+' آخرين');if(neg.length)al.push('رصيد سالب في: '+neg.map(function(a){return h(a.name)}).join('، '));if(miss)al.push(miss+' حركة مستوردة ناقصة البيانات');if(!mp)al.push('لم يُنشأ كشف مرتبات شهر '+M);else if(mp.mst==='approved')al.push('مرتبات '+M+' معتمدة وبانتظار الصرف');
