@@ -5,6 +5,7 @@ function hlNorm(s){return String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,
 function hlAll(){var o=[],T=today(),tomorrow=new Date(Date.now()+864e5*2).toISOString().slice(0,10);
  function A(sev,area,what,why,right,act,p,lbl){o.push({sev:sev,area:area,what:what,why:why,right:right,act:act||'',p:p||'',lbl:lbl||'فتح'})}
 
+ if(typeof acDupGroups==='function')acDupGroups().forEach(function(L){A(1,'حسابات مكررة','يوجد '+L.length+' حسابات بنفس الاسم «'+L[0].name+'»','تتوزع الحركات والأرصدة بينها فلا يطابق أيٌّ منها الواقع','ادمجها في حساب واحد (تُنقل كل حركاتها ورصيدها الافتتاحي)','accMerge',L[0].name,'دمج')});
  S.projects.forEach(function(p){if(/^[-+]?[\d.,\s٠-٩]+$/.test(String(p.name||'').trim())){var n=S.txs.filter(function(t){return t.project_id===p.id}).length;A(1,'مشروع باسم رقم','المشروع «'+p.name+'» اسمه رقم فقط ('+n+' حركة) — غالبًا سطر «باقي/إجمالي» من شيت قُرئ كمشروع','يظهر في قوائم المشاريع ويُحمَّل عليه مصروف أو إيراد وهمي فتختل أرباح المشاريع','انقل حركاته إلى مشروعها الصحيح من «تصحيح مشروع الحركات» ثم احذف هذا المشروع. وإن كان الرقم باقي عهدة فلا يُسجَّل شيئًا (هو رصيد العهدة المحسوب)','fixproj','','تصحيح')}});var live=S.txs.filter(function(t){return t.status!=='cancelled'&&t.status!=='rejected'});
  var pids={};S.projects.forEach(function(p){pids[p.id]=1});
  live.forEach(function(t){var nm=describe(t),amt=sumTx(t);if(t.type==='stock')return;
