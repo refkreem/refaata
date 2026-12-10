@@ -1,0 +1,16 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext()).newPage();
+pg.on('pageerror',e=>{bad++;console.log('ERR',e.message)});await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+process.cwd()+'/index.html');await pg.waitForFunction(()=>window.S&&S.db);
+const r=await pg.evaluate(async()=>{S.user='a';S.role='admin';window.toast=()=>{};
+S.projects=[{id:'m',name:'عيادة د معتز المنيل',value:6e5}];S.accounts=[{id:'c1',name:'عهدة',cust:1,opening:0},{id:'b',name:'بنك',kind:'bank',opening:0}];
+S.txs=[{id:'old',type:'transfer',date:'2026-12-03',from:'b',to:'c1',amount:100000,custody:true,status:'approved'}];perfClear();
+ciLoadRows([['م','تاريخ','بيان','الموقع','بند','المنصرف','العهدة'],[1,'2026-12-03','من حساب عيادة د معتز المنيل','عيادة د معتز المنيل','','',100000],[2,'2026-12-08','من حساب عيادة د معتز المنيل','عيادة د معتز المنيل','','',59000]]);
+S.ci.acc='c1';const dupBtn=S.ci.rows[0].dup&&S.ci.rows[0].dupType==='transfer';
+go('custimp');const hasBtn=document.body.textContent.includes('حوّل القيد القديم');
+await ACT.ciConv(0);await ACT.ciGo();
+go('revenues');const txt=document.querySelector('#main').textContent;
+const I=projIpc('m');return{dupBtn,hasBtn,adv:I.advColl,pt:projTotals('m').revenue,hdr:txt.includes('دفعات مقدمة')&&txt.includes('إجمالي المحصّل'),bal:accStats(S.accounts[0]).bal,bank:accStats(S.accounts[1]).bal}});
+console.log(JSON.stringify(r));
+T('زر التحويل',r.dupBtn&&r.hasBtn,r);T('الدفعتان تظهران',r.adv===159000&&r.pt===159000,r);T('أعمدة الجدول',r.hdr,r);T('رصيد العهدة',r.bal===159000,r);T('البنك لم يُخصم بعد التحويل',r.bank===0,r);
+console.log('نجح',ok,'فشل',bad);await b.close();process.exit(bad?1:0)})();
