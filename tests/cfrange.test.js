@@ -1,0 +1,12 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext({viewport:{width:1300,height:900}})).newPage();
+pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});
+await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+process.cwd()+'/index.html');await pg.waitForFunction(()=>window.S&&S.db);
+const r=await pg.evaluate(()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.cfg.contractors=[{id:'k',name:'مقاول',open:0}];S.projects=[{id:'p',name:'م',value:1e6,boq:[]}];
+S.txs=[{id:'s1',type:'sub',party_id:'k',project_id:'p',date:'2026-09-10',net:1000,paid:0,gross:1000,status:'approved'},{id:'s2',type:'sub',party_id:'k',project_id:'p',date:'2026-11-10',net:500,paid:100,gross:500,status:'approved'},{id:'y1',type:'payment',kind:'contractor',party_id:'k',project_id:'p',date:'2026-10-05',amount:300,status:'approved'}];perfClear();
+S.cfile='k';S.cfF='2026-10-01';S.cfT='2026-11-30';go('confile');const t=document.querySelector('#main').textContent;
+return{rows:[...document.querySelectorAll('#main tr')].filter(r=>/2026-\d\d-\d\d/.test(r.textContent)).length,prev:t.includes('رصيد سابق'),pr:[contractorLedger('k','',null,'2026-09-30').owed,contractorLedger('k','','2026-10-01','2026-11-30').net,contractorLedger('k','',null,'2026-11-30').owed]}});
+T('الفلتر يعرض حركات الفترة فقط (دفعة + مستخلص)',r.rows===2,r);T('الكشف ظاهر',r.prev,r);T('رصيد سابق 1000 وصافي الفترة 500 ورصيد النهاية 1100',r.pr.join()==='1000,500,1100',r.pr);
+await pg.evaluate(()=>{ACT.cfRange('all')});T('كل المدة',await pg.evaluate(()=>[...document.querySelectorAll('#main tr')].filter(r=>/2026-\d\d-\d\d/.test(r.textContent)).length===3));
+console.log('نجح',ok,'فشل',bad);await b.close();process.exit(bad?1:0)})();
