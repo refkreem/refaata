@@ -1,0 +1,10 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext()).newPage();
+pg.on('pageerror',e=>{bad++;console.log('ERR',e.message)});await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+process.cwd()+'/index.html');await pg.waitForFunction(()=>window.S&&S.db);
+const r=await pg.evaluate(()=>{S.user='a';S.role='admin';S.projects=[{id:'n',name:'-124506',value:0}];S.txs=[];
+const A=hlAll().filter(x=>x.area==='مشروع باسم رقم').length;
+const L=ledParse([['التاريخ','نوع المستند','رقم المستند','المشروع','بنود الأعمال','الوحدة','الكمية','تفاصيل البند','المبلغ المنصرف'],['2026-12-03','مصروف','1','عمارة','','','','x',100],['باقي محمد عصام','','','-124506','','','','','']]);
+return{A,n:L.rows.length}});
+T('فحص المشروع الرقمي',r.A===1,r);T('تجاهل سطر باقي',r.n===1,r);
+console.log('نجح',ok,'فشل',bad);await b.close();process.exit(bad?1:0)})();

@@ -12,7 +12,7 @@ function ledParse(rows,label){rows=(rows||[]).map(function(r){return Array.isArr
  if(ix.proj==null)return{err:'وجدت عمود التاريخ لكن لا أجد عمود «المشروع» (أو المبنى/الموقع/العملية) في صف العناوين.',peek:[rows[hi].slice(0,10).map(function(x){return String(x||'')}).join(' | ')]};
  if(ix.amt==null&&ix.cert==null)return{err:'لا أجد عمود «المبلغ المنصرف» ولا «قيمة الدفعات المستخلصات».',peek:[rows[hi].slice(0,10).map(function(x){return String(x||'')}).join(' | ')]};
  var out=[],i;for(i=hi+1;i<rows.length;i++){var r=rows[i],g=function(k){return ix[k]==null?'':String(r[ix[k]]==null?'':r[ix[k]]).trim()},n=function(k){return num(String(g(k)).replace(/[,،٬\s]/g,''))};
-  if(!r.some(function(x){return String(x==null?'':x).trim()}))continue;var amt=n('amt'),cert=n('cert');
+  if(!r.some(function(x){return String(x==null?'':x).trim()}))continue;var amt=n('amt'),cert=n('cert');var allT=qxNorm(r.map(function(x){return x==null?'':x}).join(' ')),pj0=g('proj');if(/(^|\s)(الاجمال|ماقبل|باقي\s)/.test(allT.slice(0,60))&&!ledDate(ix.date!=null?r[ix.date]:''))continue;if(/^[-+]?[\d.,\s٠-٩]+$/.test(pj0))continue;
   out.push({line:i+1,sheet:label||'',date:ledDate(ix.date!=null?r[ix.date]:''),doc:g('doc'),no:g('no'),proj:g('proj'),band:g('band'),unit:g('unit'),qty:n('qty'),det:g('det'),cert:cert,amt:amt})}
  return{rows:out,cols:Object.keys(ix).length}}
 /* ملف Excel كامل: يقرأ كل الصفحات التي لها عناوين ويجمعها (الشيت المجمّع قد يكون صفحة لكل شهر) */
