@@ -1,0 +1,13 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext()).newPage();
+pg.on('pageerror',e=>{bad++;console.log('ERR',e.message)});await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+process.cwd()+'/index.html');await pg.waitForFunction(()=>window.S&&S.db);
+const r=await pg.evaluate(async()=>{S.user='a';S.role='admin';window.toast=()=>{};
+S.projects=[{id:'w',name:'واجهات مبانى شريف مختار و المطبخ و المنيل قصر العينى بكلية الطب',value:1e6}];
+S.accounts=[{id:'c1',name:'عهدة',cust:1,opening:0}];S.txs=[];
+ciLoadRows([['م','تاريخ','بيان','الموقع','بند','المنصرف','العهدة'],[1,'2026-12-03','من حساب عيادة  د معتز  ( المنيل )','عيادة  د معتز  ( المنيل )','','',100000],[2,'2026-12-08','من حساب عيادة  د معتز  ( المنيل )','عيادة  د معتز  ( المنيل )','','',59000]]);
+S.ci.acc='c1';const k=S.ci.rows.map(r=>[r.kind,r.proj,r.newName]);go('custimp');
+await ACT.ciGo();return{k,P:S.projects.map(p=>p.name),rev:S.txs.filter(t=>t.type==='revenue').map(t=>t.project_id)}});
+console.log(JSON.stringify(r));
+T('لم يُطابق المشروع الخطأ',r.k[0][1]==='__new'&&r.k[0][2].includes('معتز'),r.k);T('أُنشئ مشروع واحد',r.P.length===2,r.P);T('الإيرادان على المشروع الجديد',r.rev.length===2&&r.rev[0]===r.rev[1]&&r.rev[0]!=='w',r.rev);
+console.log('نجح',ok,'فشل',bad);await b.close();process.exit(bad?1:0)})();
