@@ -2167,6 +2167,29 @@ VIEWS.quick=function(){var v=S.qx.v,k=S.qx.kind,req=S.qx.mode==='req',accs=qxAcc
  return pg('تسجيل سريع من الموقع','',mode+tabs+(ed?'<div class="hint w">✏️ تعديل قيد بتاريخ '+ed.date+' — <button class="btn sm" data-a="qxCancel">إلغاء التعديل</button></div>':'')+chips+qxCtx(k,v)+'<div class="card">'+f+'<div class="hint">'+(req?'<b>طلب للمكتب:</b> لا يُصرف شيء من العهدة. المكتب يراجع الأصناف والكميات والأسعار ثم يعتمد ويصرف (نقدًا أو شيكًا أو تحويلًا) أو يعتمد آجلًا للمورد.':'<b>صرف من العهدة:</b> يُسجَّل معلّقًا ولا يؤثر على رصيد العهدة ولا تكلفة المشروع إلا بعد اعتماد المكتب.')+' يمكنك تعديله أو حذفه ما دام معلّقًا.</div><div class="flt"><button class="btn p qx-send" data-a="qxSend">'+(ed?'حفظ التعديل':(req?'إرسال الطلب للمكتب':'تسجيل'))+'</button></div></div><div class="card"><h3>قيودي وطلباتي</h3>'+fb+tbl([{h:'التاريخ'},{h:'النوع'},{h:'المشروع'},{h:'البيان'},{h:'المبلغ',n:1},{h:'الحالة'},{h:''}],mine,{empty:'لا توجد قيود في هذا العرض'})+'</div>')};
 document.addEventListener('input',function(ev){var e=ev.target;if(!e.closest||!e.closest('#qx_lines'))return;var L=qxLines();document.querySelectorAll('#qx_lines .qxl').forEach(function(r,i){var t=r.querySelector('.qt');if(t)t.textContent=fmt(num(L[i].qty)*num(L[i].price))});var g=$('qx_gt');if(g)g.textContent=fmt(qxTot(L))});
 document.addEventListener('change',function(ev){var i=ev.target.id;if(i==='qx_proj'||i==='qx_con'||i==='qx_sup'||i==='qx_wrk'){qxSync();render()}else if(i==='qx_ph')ACT.qxPhoto()});
+
+/* ===== السطر الذكي: اكتب السطر كما في شيت العهدة (بيان + مبلغ) فيُخمَّن النوع والمقاول/العامل/المورد ويُملأ النموذج للمراجعة والحفظ ===== */
+function qxNorm(s){return String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
+function qxFindName(txt,names){var t=qxNorm(txt),best='',bl=0;names.forEach(function(n){var k=qxNorm(n);if(k.length>=3&&t.indexOf(k)>=0&&k.length>bl){best=n;bl=k.length}});return best}
+function qxGuess(text,amt){var t=qxNorm(text),r={kind:'exp',cat:'مصروفات موقع',why:''};
+ var wn={};cwWorkerNames(today()).forEach(function(n){wn[n]=1});(S.cfg.workers||[]).forEach(function(n){wn[typeof n==='string'?n:n&&n.name]=1});S.txs.forEach(function(x){if((x.type==='adv'&&x.kind==='worker'&&x.party)||(x.type==='labor'&&0))wn[x.party]=1});var w=qxFindName(text,Object.keys(wn).filter(Boolean)),c=qxFindName(text,(S.cfg.contractors||[]).map(function(x){return x.name})),sp=qxFindName(text,S.cfg.suppliers||[]);
+ if(/سلف/.test(t)){r.kind='adv';r.wrk=w;r.why='كلمة «سلفة»'}
+ else if(/اكرام|بقشيش|حلوان/.test(t)){r.kind='exp';r.cat='إكراميات';r.why='إكرامية'}
+ else if(/دفعه|دفعة|حساب|مستخلص|مقاول|مصنعي/.test(t)&&c){r.kind='con';r.con=((S.cfg.contractors||[]).filter(function(x){return x.name===c})[0]||{}).id;r.why='دفعة للمقاول «'+c+'»'}
+ else if(w&&/عامل|يوميه|اجر|دفعه|دفعة|سلف/.test(t)){r.kind='adv';r.wrk=w;r.why='دفعة/سلفة للعامل «'+w+'»'}
+ else if(sp||/شراء|اشتري|توريد|فاتوره|فاتورة|عدد|كيس|طن|متر|لتر/.test(t)){r.kind='buy';r.sup=sp;r.why=sp?'توريد من «'+sp+'»':'عملية شراء'}
+ else if(/نقل|مواصلات|انتقال|توك|سياره/.test(t)){r.cat='نقل وانتقالات';r.why='نقل'}
+ else if(/وقود|بنزين|سولار/.test(t)){r.cat='وقود';r.why='وقود'}
+ else if(/اكل|اعاشه|ضيافه|شاي|فطار|غدا/.test(t)){r.cat='إعاشة وضيافة';r.why='إعاشة'}
+ return r}
+ACT.qxSmart=function(){var t=String(($('qs_t')||{}).value||'').trim(),a=num(($('qs_a')||{}).value);if(!t){toast('اكتب البيان');return}if(!(a>0)){toast('اكتب المبلغ');return}
+ qxSync();var g=qxGuess(t,a),v=S.qx.v;S.qx.kind=g.kind;S.qx.mode='cust';S.qx.photos=[];S.qx.edit='';
+ if(g.kind==='buy'||g.kind==='con'){S.qx.lines=[{item:t,unit:'',qty:1,price:a}];S.qx.v=Object.assign(v,{desc:g.kind==='con'?t:'',sup:g.sup||(g.kind==='buy'?t.slice(0,30):''),con:g.con||'',cat:v.cat||''})}
+ else{S.qx.lines=[{}];S.qx.v=Object.assign(v,{amt:a,desc:t,cat:g.cat,wrk:g.wrk||'',sup:''})}
+ S.qxWhy='خمّنتُ النوع: '+(QX_N[g.kind]||g.kind)+(g.why?' ('+g.why+')':'')+' — غيّر النوع من الأزرار أدناه إن لزم، ثم راجع واحفظ.';render()};
+(function(){var _q=VIEWS.quick;VIEWS.quick=function(){var o=_q.apply(this,arguments);var w=S.qxWhy?'<div class="hint g" style="margin-bottom:8px">'+h(S.qxWhy)+'</div>':'';S.qxWhy='';
+ var card='<div class="card" style="margin-bottom:10px;border:2px solid var(--pri,#0b6fa4)"><h3 style="margin:0 0 6px">✍ السطر الذكي — اكتب كما في شيت العهدة</h3><div class="flt" style="align-items:flex-end"><label style="flex:2 1 220px">البيان<input id="qs_t" placeholder="مثال: سلفة احمد  /  اكرامية حارس  /  دفعة المقاول محمود  /  شراء سلك كهرباء من الصافي"></label><label>المبلغ<input id="qs_a" type="number" step="any" inputmode="decimal" style="max-width:120px"></label><button class="btn p" data-a="qxSmart">🔍 صنّف وجهّز</button></div><small class="mut">يخمّن النوع (سلفة / إكرامية / دفعة مقاول / مشتريات / مصروف) واسم العامل أو المقاول أو المورد من قوائمك، ثم يملأ النموذج لتراجعه وتحفظه.</small></div>';
+ return typeof o==='string'?o.replace(/(<div class="qx-tabs">)/,w+card+'$1'):o}})();
 /* ===== لوحة المدير: أين نحن في كل مشروع (تكلفة مقابل ميزانية مقابل إنجاز) + السيولة ===== */
 function mgProj(p){var T=projTotals(p.id),bv=projBoqValue(p),bud=sum(p.boq||[],boqBudget),ev=sum(p.boq||[],function(b){var u=itemUse(p.id,b.id);return Math.min(effQty(b),(u.progQty||u.subQty))*num(b.price)}),
  B=expCost(p)||bud,prog=bv?ev/bv*100:null,cp=B?T.cost/B*100:null,V=pval(p),
@@ -3548,8 +3571,8 @@ function hlAll(){var o=[],T=today(),tomorrow=new Date(Date.now()+864e5*2).toISOS
   if(t.type==='expense'&&!t.project_id&&amt>0&&!t.category)A(1,'تصنيف','مصروف عام بلا تصنيف: «'+nm+'»','لن يظهر في تحليل المصروفات العامة حسب البند','اختر التصنيف (إيجار، مرتبات إدارية…)','txEdit',t.id,'تعديل');
   if(t.type==='purchase'&&t.to_stock&&!(t.lines||[]).some(function(l){return l.item&&num(l.qty)>0}))A(2,'مخزن','فاتورة «للمخزن» بلا أصناف بكميات','لن تدخل أي كمية المخزن رغم أنها لا تُحمَّل على مشروع — فتضيع التكلفة من الحسابين','أضف الأصناف والكميات أو اختر المشروع','txEdit',t.id,'تعديل')});
  /* مكررات محتملة */
- var seen={};live.forEach(function(t){if(['expense','purchase','payment','revenue'].indexOf(t.type)<0)return;var k=[t.type,t.date,t.project_id||'',num(sumTx(t)),hlNorm(t.desc||t.supplier||t.party||t.category||'')].join('|');if(!(sumTx(t)>0))return;(seen[k]=seen[k]||[]).push(t)});
- Object.keys(seen).forEach(function(k){var L=seen[k];if(L.length>1)A(2,'مكرر','احتمال تكرار: '+L.length+' حركات متطابقة — «'+describe(L[0])+'» '+fmt(sumTx(L[0]))+' بتاريخ '+L[0].date,'التكرار يضاعف التكلفة أو الإيراد ويقلّل الربح (أو يرفعه) بلا حقيقة','إن كانت مكررة بالخطأ احذف الزائد؛ وإن كانت حقيقية فتجاهل','healthDup',L.slice(1).map(function(x){return x.id}).join(','),'حذف الزائد')});
+ var seen={};live.forEach(function(t){if(['expense','purchase','payment','revenue'].indexOf(t.type)<0)return;var k=[t.type,t.date,t.project_id||'',num(sumTx(t)),hlNorm(t.desc||t.supplier||t.party||t.category||'')].join('|');if(!(sumTx(t)>0))return;if(t.type==='expense'&&(t.site||t.src==='quick'||t.unclassified)&&sumTx(t)<1000)return;(seen[k]=seen[k]||[]).push(t)});
+ Object.keys(seen).forEach(function(k){var L=seen[k];if(L.length>1)A(1,'مكرر','احتمال تكرار: '+L.length+' حركات متطابقة — «'+describe(L[0])+'» '+fmt(sumTx(L[0]))+' بتاريخ '+L[0].date,'التكرار يضاعف التكلفة أو الإيراد ويقلّل الربح (أو يرفعه) بلا حقيقة','إن كانت مكررة بالخطأ احذف الزائد؛ وإن كانت حقيقية فتجاهل','healthDup',L.slice(1).map(function(x){return x.id}).join(','),'حذف الزائد')});
  /* خزائن */
  S.accounts.forEach(function(a){var b=accStats(a).bal;if(b<-0.5)A(3,'خزائن','رصيد «'+a.name+'» سالب '+fmt(b),'لا يمكن أن يكون في الخزينة أقل من صفر: يعني حركة وارد ناقصة أو مصروف زائد أو رصيد افتتاحي خاطئ','راجع الرصيد الافتتاحي وسجّل التحويل/الإيداع الناقص','go','accounts','الحسابات')});
  /* موردون */
@@ -3559,18 +3582,20 @@ function hlAll(){var o=[],T=today(),tomorrow=new Date(Date.now()+864e5*2).toISOS
  S.projects.forEach(function(p){var T0=projTotals(p.id),v=num(p.value);
   if(T0.cost>0&&!v&&!(p.boq||[]).length)A(2,'مشاريع','«'+p.name+'» عليها تكاليف '+fmt(T0.cost)+' بلا قيمة عقد ولا مقايسة','لا يمكن حساب الربح ولا نسبة الصرف ولا إنذار تجاوز الميزانية','اكتب قيمة العقد أو استورد المقايسة من «بيانات المشاريع»','go','projdata','بيانات المشاريع');
   if(v>0&&T0.cost>v)A(3,'مشاريع','«'+p.name+'» التكلفة '+fmt(T0.cost)+' تجاوزت قيمة العقد '+fmt(v),'المشروع في خسارة فعلية '+fmt(T0.cost-v)+' حتى قبل اكتمال الأعمال','راجع التكاليف المسجلة (مكرر؟ مصروف لمشروع آخر؟) وأوامر التغيير الموافق عليها','go','costctl','التحكم بالتكلفة');
-  (p.boq||[]).forEach(function(b){var u=itemUse(p.id,b.id).total,bud=num(b.qty)*num(b.price)*(num(b.cost_pct)||0.8);if(bud>0&&u>bud*1.2&&u>1000)A(2,'مشاريع','بند «'+(b.name||'')+'» في «'+p.name+'» صُرف عليه '+fmt(u)+' والمقدّر '+fmt(bud),'تجاوز 20% عن التقدير يأكل هامش الربح لهذا البند','راجع المصروفات المربوطة بالبند أو عدّل السعر','go','costs','التكاليف')})});
+  var ov=[];(p.boq||[]).forEach(function(b){var u=itemUse(p.id,b.id).total,bud=num(b.qty)*num(b.price)*(num(b.cost_pct)||0.8);if(bud>0&&u>bud*1.2&&u>1000)ov.push({n:b.name||'',u:u,bud:bud})});if(ov.length){ov.sort(function(x,y){return(y.u-y.bud)-(x.u-x.bud)});A(2,'مشاريع','«'+p.name+'»: '+ov.length+' بند تجاوز التقدير بأكثر من 20% — أكبرها «'+ov[0].n+'» صُرف '+fmt(ov[0].u)+' والمقدّر '+fmt(ov[0].bud),'التجاوز يأكل هامش ربح هذه البنود، وقد يكون سببه أن المقدَّر قديم أو أن المصروف رُبط ببند خاطئ','افتح التكاليف وراجع الأكبر تجاوزًا: صحّح ربط المصروف أو سعر البند','go','costs','التكاليف')}});
  /* مخزن */
  if(typeof stkCalc==='function'){var C=stkCalc();Object.keys(C).forEach(function(n){var it=C[n];if(it.qty<-1e-9)A(3,'مخزن','الصنف «'+n+'» رصيده سالب '+fmt(it.qty),'صُرف أكثر من الموجود: إما رصيد افتتاحي أو استلام ناقص، وتكلفة الصرف محسوبة بسعر غير مؤكد','سجّل الاستلام/الرصيد الافتتاحي الناقص أو صحّح كمية الصرف','go','stock','المخزن');else if(it.qty>0&&!(it.avg>0))A(1,'مخزن','الصنف «'+n+'» بلا سعر تكلفة','صرفه على مشروع سيُحمّله بتكلفة صفر فيظهر الربح أعلى من الحقيقة','اكتب سعر الوحدة من «＋ استلام / إضافة»','go','stock','المخزن')})}
  /* إيراد/مستخلص */
  S.projects.forEach(function(p){var rv=projTotals(p.id).revenue;if(num(p.value)>0&&rv>num(p.value)*1.001+1)A(2,'إيرادات','تحصيلات «'+p.name+'» '+fmt(rv)+' أكبر من قيمة العقد '+fmt(p.value),'إما أن العقد زادت قيمته بأوامر تغيير لم تُسجَّل أو أن هناك تحصيلًا مكررًا','سجّل أمر التغيير أو راجع التحصيلات','go','revenues','الإيرادات')});
- return o.sort(function(a,b){return b.sev-a.sev})}
-function hlCount(){try{return hlAll().filter(function(x){return x.sev>=3}).length}catch(e){return 0}}
-VIEWS.health=function(){var L=hlAll(),f=S.hlf||'',cats={};L.forEach(function(x){cats[x.area]=(cats[x.area]||0)+1});var V=f?L.filter(function(x){return x.area===f}):L,SEV={3:['خطأ يؤثر على الأرقام','bad'],2:['يحتاج مراجعة','w'],1:['تحسين']};
+ var mu=(S.cfg.hlMute||[]);o.forEach(function(x){x.muted=mu.indexOf(x.area)>=0});return o.sort(function(a,b){return b.sev-a.sev})}
+function hlCount(){try{return hlAll().filter(function(x){return x.sev>=3&&!x.muted}).length}catch(e){return 0}}
+VIEWS.health=function(){var AL=hlAll(),muted=AL.filter(function(x){return x.muted}),L=AL.filter(function(x){return!x.muted}),f=S.hlf||'',cats={};L.forEach(function(x){cats[x.area]=(cats[x.area]||0)+1});var V=f?L.filter(function(x){return x.area===f}):L,SEV={3:['خطأ يؤثر على الأرقام','bad'],2:['يحتاج مراجعة','w'],1:['تحسين']};
  var head=L.length?'<div class="hint '+(L.some(function(x){return x.sev>=3})?'w':'g')+'">وُجد <b>'+L.length+'</b> ملاحظة. لكل ملاحظة ثلاثة أسطر: <b>الخطأ</b> ← <b>لماذا يضر</b> ← <b>الصحيح</b>، وزر يفتح الحركة لتصحيحها فورًا.</div>':'<div class="hint g">✔ لا توجد ملاحظات: الحركات مترابطة والأرصدة منطقية.</div>';
  var fl='<div class="flt noprint"><a class="btn sm'+(f?'':' p')+'" data-a="hlF" data-p="">الكل ('+L.length+')</a>'+Object.keys(cats).map(function(k){return'<a class="btn sm'+(f===k?' p':'')+'" data-a="hlF" data-p="'+h(k)+'">'+h(k)+' ('+cats[k]+')</a>'}).join('')+'</div>';
  var cards=V.slice(0,150).map(function(x){var s=SEV[x.sev];return'<div class="card" style="margin-bottom:8px;border-inline-start:5px solid '+(x.sev>=3?'#c0392b':x.sev===2?'#e0a100':'#2e8b57')+'"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="tag '+(s[1]||'')+'">'+s[0]+' — '+h(x.area)+'</span>'+(x.act?'<button class="btn sm p" data-a="'+x.act+'" data-p="'+h(x.p)+'">'+x.lbl+'</button>':'')+'</div><div style="margin-top:6px">❌ <b>الخطأ:</b> '+h(x.what)+'</div><div class="mut" style="margin-top:3px">⚠ <b>لماذا يضر:</b> '+h(x.why)+'</div><div style="margin-top:3px;color:var(--ok,#1e7e4f)">✔ <b>الصحيح:</b> '+h(x.right)+'</div></div>'}).join('');
- return pg('سلامة النظام','',head+fl+cards+(V.length>150?'<div class="hint">يظهر أول 150 — صحّح ثم أعد الفتح.</div>':''))};
+ return pg('سلامة النظام','',head+fl+cards+(V.length>150?'<div class="hint">يظهر أول 150 — صحّح ثم أعد الفتح.</div>':'')+(f&&L.length?'<div class="flt"><button class="btn sm" data-a="hlMute" data-p="'+h(f)+'">🔕 إخفاء ملاحظات «'+h(f)+'» (لا تهمني الآن)</button></div>':'')+((S.cfg.hlMute||[]).length?'<div class="hint" style="margin-top:10px">مخفي: '+(S.cfg.hlMute||[]).map(function(a){return h(a)+' <button class="btn sm" data-a="hlUnmute" data-p="'+h(a)+'">إظهار</button>'}).join(' — ')+' ('+muted.length+' ملاحظة)</div>':''))};
+ACT.hlMute=async function(a){S.cfg.hlMute=(S.cfg.hlMute||[]).concat([a]);S.hlf='';await saveCfg();render()};
+ACT.hlUnmute=async function(a){S.cfg.hlMute=(S.cfg.hlMute||[]).filter(function(x){return x!==a});await saveCfg();render()};
 ACT.hlF=function(p){S.hlf=p;render()};
 ACT.healthDup=async function(ids){var L=ids.split(',');if(!confirm('حذف '+L.length+' حركة مكررة؟'))return;if(await dbDelMany('txs',L)){S.txs=S.txs.filter(function(t){return L.indexOf(t.id)<0});if(window.perfClear)perfClear();toast('تم الحذف');render()}};
 ACT.go=ACT.go||function(v){go(v)};
@@ -3684,7 +3709,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261209-0454';
+var BUILD='20261210-0134';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}

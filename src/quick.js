@@ -102,3 +102,26 @@ VIEWS.quick=function(){var v=S.qx.v,k=S.qx.kind,req=S.qx.mode==='req',accs=qxAcc
  return pg('تسجيل سريع من الموقع','',mode+tabs+(ed?'<div class="hint w">✏️ تعديل قيد بتاريخ '+ed.date+' — <button class="btn sm" data-a="qxCancel">إلغاء التعديل</button></div>':'')+chips+qxCtx(k,v)+'<div class="card">'+f+'<div class="hint">'+(req?'<b>طلب للمكتب:</b> لا يُصرف شيء من العهدة. المكتب يراجع الأصناف والكميات والأسعار ثم يعتمد ويصرف (نقدًا أو شيكًا أو تحويلًا) أو يعتمد آجلًا للمورد.':'<b>صرف من العهدة:</b> يُسجَّل معلّقًا ولا يؤثر على رصيد العهدة ولا تكلفة المشروع إلا بعد اعتماد المكتب.')+' يمكنك تعديله أو حذفه ما دام معلّقًا.</div><div class="flt"><button class="btn p qx-send" data-a="qxSend">'+(ed?'حفظ التعديل':(req?'إرسال الطلب للمكتب':'تسجيل'))+'</button></div></div><div class="card"><h3>قيودي وطلباتي</h3>'+fb+tbl([{h:'التاريخ'},{h:'النوع'},{h:'المشروع'},{h:'البيان'},{h:'المبلغ',n:1},{h:'الحالة'},{h:''}],mine,{empty:'لا توجد قيود في هذا العرض'})+'</div>')};
 document.addEventListener('input',function(ev){var e=ev.target;if(!e.closest||!e.closest('#qx_lines'))return;var L=qxLines();document.querySelectorAll('#qx_lines .qxl').forEach(function(r,i){var t=r.querySelector('.qt');if(t)t.textContent=fmt(num(L[i].qty)*num(L[i].price))});var g=$('qx_gt');if(g)g.textContent=fmt(qxTot(L))});
 document.addEventListener('change',function(ev){var i=ev.target.id;if(i==='qx_proj'||i==='qx_con'||i==='qx_sup'||i==='qx_wrk'){qxSync();render()}else if(i==='qx_ph')ACT.qxPhoto()});
+
+/* ===== السطر الذكي: اكتب السطر كما في شيت العهدة (بيان + مبلغ) فيُخمَّن النوع والمقاول/العامل/المورد ويُملأ النموذج للمراجعة والحفظ ===== */
+function qxNorm(s){return String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
+function qxFindName(txt,names){var t=qxNorm(txt),best='',bl=0;names.forEach(function(n){var k=qxNorm(n);if(k.length>=3&&t.indexOf(k)>=0&&k.length>bl){best=n;bl=k.length}});return best}
+function qxGuess(text,amt){var t=qxNorm(text),r={kind:'exp',cat:'مصروفات موقع',why:''};
+ var wn={};cwWorkerNames(today()).forEach(function(n){wn[n]=1});(S.cfg.workers||[]).forEach(function(n){wn[typeof n==='string'?n:n&&n.name]=1});S.txs.forEach(function(x){if((x.type==='adv'&&x.kind==='worker'&&x.party)||(x.type==='labor'&&0))wn[x.party]=1});var w=qxFindName(text,Object.keys(wn).filter(Boolean)),c=qxFindName(text,(S.cfg.contractors||[]).map(function(x){return x.name})),sp=qxFindName(text,S.cfg.suppliers||[]);
+ if(/سلف/.test(t)){r.kind='adv';r.wrk=w;r.why='كلمة «سلفة»'}
+ else if(/اكرام|بقشيش|حلوان/.test(t)){r.kind='exp';r.cat='إكراميات';r.why='إكرامية'}
+ else if(/دفعه|دفعة|حساب|مستخلص|مقاول|مصنعي/.test(t)&&c){r.kind='con';r.con=((S.cfg.contractors||[]).filter(function(x){return x.name===c})[0]||{}).id;r.why='دفعة للمقاول «'+c+'»'}
+ else if(w&&/عامل|يوميه|اجر|دفعه|دفعة|سلف/.test(t)){r.kind='adv';r.wrk=w;r.why='دفعة/سلفة للعامل «'+w+'»'}
+ else if(sp||/شراء|اشتري|توريد|فاتوره|فاتورة|عدد|كيس|طن|متر|لتر/.test(t)){r.kind='buy';r.sup=sp;r.why=sp?'توريد من «'+sp+'»':'عملية شراء'}
+ else if(/نقل|مواصلات|انتقال|توك|سياره/.test(t)){r.cat='نقل وانتقالات';r.why='نقل'}
+ else if(/وقود|بنزين|سولار/.test(t)){r.cat='وقود';r.why='وقود'}
+ else if(/اكل|اعاشه|ضيافه|شاي|فطار|غدا/.test(t)){r.cat='إعاشة وضيافة';r.why='إعاشة'}
+ return r}
+ACT.qxSmart=function(){var t=String(($('qs_t')||{}).value||'').trim(),a=num(($('qs_a')||{}).value);if(!t){toast('اكتب البيان');return}if(!(a>0)){toast('اكتب المبلغ');return}
+ qxSync();var g=qxGuess(t,a),v=S.qx.v;S.qx.kind=g.kind;S.qx.mode='cust';S.qx.photos=[];S.qx.edit='';
+ if(g.kind==='buy'||g.kind==='con'){S.qx.lines=[{item:t,unit:'',qty:1,price:a}];S.qx.v=Object.assign(v,{desc:g.kind==='con'?t:'',sup:g.sup||(g.kind==='buy'?t.slice(0,30):''),con:g.con||'',cat:v.cat||''})}
+ else{S.qx.lines=[{}];S.qx.v=Object.assign(v,{amt:a,desc:t,cat:g.cat,wrk:g.wrk||'',sup:''})}
+ S.qxWhy='خمّنتُ النوع: '+(QX_N[g.kind]||g.kind)+(g.why?' ('+g.why+')':'')+' — غيّر النوع من الأزرار أدناه إن لزم، ثم راجع واحفظ.';render()};
+(function(){var _q=VIEWS.quick;VIEWS.quick=function(){var o=_q.apply(this,arguments);var w=S.qxWhy?'<div class="hint g" style="margin-bottom:8px">'+h(S.qxWhy)+'</div>':'';S.qxWhy='';
+ var card='<div class="card" style="margin-bottom:10px;border:2px solid var(--pri,#0b6fa4)"><h3 style="margin:0 0 6px">✍ السطر الذكي — اكتب كما في شيت العهدة</h3><div class="flt" style="align-items:flex-end"><label style="flex:2 1 220px">البيان<input id="qs_t" placeholder="مثال: سلفة احمد  /  اكرامية حارس  /  دفعة المقاول محمود  /  شراء سلك كهرباء من الصافي"></label><label>المبلغ<input id="qs_a" type="number" step="any" inputmode="decimal" style="max-width:120px"></label><button class="btn p" data-a="qxSmart">🔍 صنّف وجهّز</button></div><small class="mut">يخمّن النوع (سلفة / إكرامية / دفعة مقاول / مشتريات / مصروف) واسم العامل أو المقاول أو المورد من قوائمك، ثم يملأ النموذج لتراجعه وتحفظه.</small></div>';
+ return typeof o==='string'?o.replace(/(<div class="qx-tabs">)/,w+card+'$1'):o}})();

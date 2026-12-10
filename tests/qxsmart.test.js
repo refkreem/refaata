@@ -1,0 +1,11 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext({viewport:{width:1300,height:900}})).newPage();
+pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
+await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+process.cwd()+'/index.html');await pg.waitForFunction(()=>window.S&&S.db);
+const r=await pg.evaluate(async()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.accounts=[{id:'c1',name:'عهدة عصام',type:'cash',cust:1,open:1000}];S.cfg.contractors=[{id:'k1',name:'محمود النجار'}];S.cfg.suppliers=['الصافي'];S.projects=[{id:'p',name:'م',value:1,boq:[]}];S.txs=[{id:'w1',type:'adv',kind:'worker',party:'احمد علي',amount:10,date:'2026-12-01',status:'approved'}];go('quick');
+return['سلفة احمد علي','اكرامية حارس','دفعة المقاول محمود النجار','شراء سلك كهرباء من الصافي','نقل مخلفات'].map(t=>{const g=qxGuess(t,100);return g.kind+'|'+(g.cat||'')+'|'+(g.wrk||g.con||g.sup||'')})});
+T('سلفة عامل',r[0]==='adv|مصروفات موقع|احمد علي',r[0]);T('اكرامية',r[1]==='exp|إكراميات|',r[1]);T('دفعة مقاول',r[2]==='con|مصروفات موقع|k1',r[2]);T('شراء من مورد',r[3]==='buy|مصروفات موقع|الصافي',r[3]);T('نقل',r[4].startsWith('exp|نقل'),r[4]);
+await pg.fill('#qs_t','اكرامية حارس');await pg.fill('#qs_a','50');await pg.click('[data-a=qxSmart]');await pg.waitForTimeout(200);
+T('يملأ النموذج',await pg.evaluate(()=>S.qx.kind==='exp'&&S.qx.v.amt===50&&$('qx_amt').value==='50'));
+console.log('نجح',ok,'فشل',bad);await b.close();process.exit(bad?1:0)})();
