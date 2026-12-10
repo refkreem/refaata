@@ -2172,7 +2172,7 @@ document.addEventListener('input',function(ev){var e=ev.target;if(!e.closest||!e
 document.addEventListener('change',function(ev){var i=ev.target.id;if(i==='qx_proj'||i==='qx_con'||i==='qx_sup'||i==='qx_wrk'){qxSync();render()}else if(i==='qx_ph')ACT.qxPhoto()});
 
 /* ===== السطر الذكي: اكتب السطر كما في شيت العهدة (بيان + مبلغ) فيُخمَّن النوع والمقاول/العامل/المورد ويُملأ النموذج للمراجعة والحفظ ===== */
-function qxNorm(s){return String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
+function qxNorm(s){return String(s||'').replace(/ـ/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
 function qxFindName(txt,names){var t=qxNorm(txt),best='',bl=0;names.forEach(function(n){var k=qxNorm(n);if(k.length>=3&&t.indexOf(k)>=0&&k.length>bl){best=n;bl=k.length}});return best}
 function qxGuess(text,amt){var t=qxNorm(text),r={kind:'exp',cat:'مصروفات موقع',why:''};
  var wn={};cwWorkerNames(today()).forEach(function(n){wn[n]=1});(S.cfg.workers||[]).forEach(function(n){wn[typeof n==='string'?n:n&&n.name]=1});S.txs.forEach(function(x){if((x.type==='adv'&&x.kind==='worker'&&x.party)||(x.type==='labor'&&0))wn[x.party]=1});var w=qxFindName(text,Object.keys(wn).filter(Boolean)),c=qxFindName(text,(S.cfg.contractors||[]).map(function(x){return x.name})),sp=qxFindName(text,S.cfg.suppliers||[]);
@@ -3661,17 +3661,22 @@ function ciClassify(r){var txt=r.desc+' '+r.item,t=qxNorm(txt);r.why='';
  var g=qxGuess(txt,r.out),p2=ciProj(r.site)||ciProj(r.desc);if(p2)r.proj=p2.id;
  r.cat=g.cat;r.kind=g.kind;r.party=g.wrk||g.sup||'';if(g.kind==='con'){r.con=g.con||'';r.party=((S.cfg.contractors||[]).filter(function(x){return x.id===g.con})[0]||{}).name||''}
  if(/موظف|مرتب|راتب/.test(t)&&g.kind==='adv'){r.emp=1}
- if(g.kind==='con'&&!r.con){r.kind='exp';r.why='دفعة لمقاول غير مسجّل — صُنّفت مصروفًا؛ سجّل المقاول ثم أعد التصنيف'}
- else r.why=g.why||'مصروف موقع';
+ r.why=g.why||'مصروف موقع';
+ var sn=qxNorm(r.site);
+ if(/^مخزن/.test(sn)&&(r.kind==='buy'||r.kind==='exp')){r.kind='buy';r.stock=1;r.proj='';r.why='يدخل مخزن الشركة (بلا تكلفة على مشروع حتى يُصرف)'}
+ else if(/^(الشركه|الشركة|شركه|مكتب الشركه)$/.test(sn)){r.company=1;r.proj='';if(r.kind==='buy')r.kind='exp';r.why='مصروف شركة (غير محمّل على مشروع)'}
+ if(r.kind==='adv'&&!r.party){var m1=String(r.desc).match(/سلف[ةه]\s+(.+)$/);if(m1)r.party=m1[1].replace(/\s+/g,' ').trim()}
+ if(!r.con&&/مقاول(?!ا)/.test(t)&&r.kind!=='buy'){var m2=String(r.desc).match(/مقاول\s+(.+)$/);r.kind='con';r.con='';r.party=(m2?m2[1]:r.desc).replace(/\s+/g,' ').trim();r.why='دفعة لمقاول «'+r.party+'» — يُسجَّل مقاولًا جديدًا إن لم يكن موجودًا'}
  var generalTxt=/مكتب|اداره|ادارة|اكرام|بقشيش|عام|مصاريف نثريه|نثريات|شحن|اتصالات|كارت/.test(t);
- if(!r.proj&&r.kind==='exp'&&generalTxt){r.kind='gen';r.why=(g.why||'مصروف عام')+' — يوزَّع على المشاريع بنسبة قيمة كل مشروع'}
- else if(!r.proj&&(r.kind==='exp'||r.kind==='buy')){r.why+=' — لم أتعرف على المشروع من «الموقع»، اختره أو اتركه عامًا'}
+ if(!r.proj&&!r.company&&r.kind==='exp'&&generalTxt){r.kind='gen';r.why=(g.why||'مصروف عام')+' — يوزَّع على المشاريع بنسبة قيمة كل مشروع'}
+ else if(!r.proj&&!r.company&&!r.stock&&(r.kind==='exp'||r.kind==='buy')){r.why+=' — لم أتعرف على المشروع من «الموقع»، اختره أو اتركه عامًا'}
  return r}
 function ciParse(aoa){var hi=-1,col={};for(var i=0;i<Math.min(aoa.length,15);i++){var m={};aoa[i].forEach(function(c,j){var s=qxNorm(c);if(!s)return;if(/^تاريخ/.test(s))m.d=j;else if(/^بيان/.test(s))m.b=j;else if(/^الموقع/.test(s))m.s=j;else if(/^بند/.test(s))m.i=j;else if(/^المنصرف|^منصرف|^مصروف/.test(s))m.o=j;else if(/^العهد/.test(s))m.n=j;else if(/^ملاحظ/.test(s))m.m=j});if(m.d!=null&&m.b!=null&&(m.o!=null||m.n!=null)){hi=i;col=m;break}}
  if(hi<0)return{err:'لم أجد صف العناوين (تاريخ / بيان / المنصرف / العهدة)'};var who='';for(var k=0;k<hi;k++){aoa[k].forEach(function(c){var s=String(c==null?'':c).trim();if(s&&!/كشف|شركه|شركة|^من|^الي|^الى|\d{4}/.test(s)&&s.length>=5&&s.length<60)who=s})}
- var rows=[];for(var j=hi+1;j<aoa.length;j++){var a=aoa[j],d=ciDate(a[col.d]),desc=String(a[col.b]==null?'':a[col.b]).trim(),out=col.o!=null?ciNum(a[col.o]):0,inn=col.n!=null?ciNum(a[col.n]):0;if(!d&&!desc&&!out&&!inn)continue;if(!(out>0)&&!(inn>0))continue;if(!d){continue}
+ var rows=[],tot=null;for(var j=hi+1;j<aoa.length;j++){var a=aoa[j],d=ciDate(a[col.d]),desc=String(a[col.b]==null?'':a[col.b]).trim(),out=col.o!=null?ciNum(a[col.o]):0,inn=col.n!=null?ciNum(a[col.n]):0;if(!d&&/الاجمال/.test(qxNorm(desc))&&(out||inn)){tot={out:out,inn:inn};continue}if(!d&&!desc&&!out&&!inn)continue;if(!(out>0)&&!(inn>0))continue;if(!d){continue}
   rows.push(ciClassify({d:d,desc:desc,site:String(a[col.s]==null?'':a[col.s]).trim(),item:String(a[col.i]==null?'':a[col.i]).trim(),out:out,inn:inn,note:col.m!=null?String(a[col.m]||'').trim():'',skip:false}))}
- return{rows:rows,who:who,err:rows.length?'':'لا صفوف بمبالغ'}}
+ var ds=rows.map(function(r){return r.d}).sort();if(ds.length>4){var med=ds[Math.floor(ds.length/2)];rows.forEach(function(r){if(Math.abs((new Date(r.d)-new Date(med))/864e5)>20)r.why=(r.why||'')+' — ⚠ التاريخ بعيد عن باقي الشيت: راجعه'})}
+ return{rows:rows,tot:tot,who:who,err:rows.length?'':'لا صفوف بمبالغ'}}
 function ciPasteAoa(txt){return String(txt||'').split(/\r?\n/).filter(function(l){return l.trim()}).map(function(l){return l.split('\t')})}
 function ciKey(r,acc){return['cust',acc,r.d,qxNorm(r.desc),r.out||0,r.inn||0,qxNorm(r.item)].join('|')}
 var CI_OUT={exp:'مصروف',buy:'مشتريات',con:'دفعة مقاول',adv:'سلفة عامل',gen:'مصروف عام (يوزَّع)',unk:'؟'},CI_IN={open:'رصيد سابق',rev:'إيراد من مشروع',acc:'من حساب الشركة',unk:'؟ غير واضح'};
@@ -3687,18 +3692,22 @@ VIEWS.custimp=function(){var C=S.ci,cs=S.accounts.filter(function(a){return a.cu
   var tgt=r.kind==='acc'?'<select data-ci="'+i+'.src">'+accO(r.src)+'</select>':r.kind==='open'?'—':'<select data-ci="'+i+'.proj">'+projO(r.proj)+'</select>';
   var party=(r.kind==='adv'||r.kind==='con'||r.kind==='buy')?'<input data-ci="'+i+'.party" value="'+h(r.party||'')+'" list="ci_dl" placeholder="'+(r.kind==='con'?'المقاول':r.kind==='buy'?'المورد':'العامل')+'" style="width:110px">':'';
   return{cls:r.skip?'mut':(r.kind==='unk'?'rwarn':''),c:['<input type="checkbox" data-cik="'+i+'"'+(r.skip?'':' checked')+'>',r.d,h(r.desc)+(r.site?'<br><small class="mut">'+h(r.site)+'</small>':''),ink?'<b class="good">+'+fmt(r.inn)+'</b>':'<b>'+fmt(r.out)+'</b>',kSel,tgt+' '+party,'<small class="mut">'+h(r.why||'')+'</small>']}});
+ var sites={};C.rows.forEach(function(r){if(!r.skip&&!r.proj&&!r.stock&&!r.company&&r.site&&r.out>0&&r.kind!=='adv')sites[r.site]=(sites[r.site]||0)+1});
+ var sk=Object.keys(sites),map=sk.length?'<div class="card" style="border:2px solid #d9a400"><h3>🔗 ربط المواقع بالمشاريع ('+sk.length+' موقع غير معروف)</h3><div class="hint">اختر مشروع كل موقع مرة واحدة فيُطبَّق على كل صفوفه ويُحفظ للشيتات القادمة. اتركه فارغًا إن لم تعرفه. «🏢 مصروف شركة» لا يُحمَّل على مشروع.</div>'+sk.map(function(k,i){return'<div class="flt"><b style="flex:2 1 260px">'+h(k.replace(/\s+/g,' ').slice(0,110))+'</b> <small>('+sites[k]+' صف)</small> <select data-cisite="'+i+'">'+projOpts('','— اختر المشروع —')+'<option value="__co">🏢 مصروف شركة</option></select></div>'}).join('')+'</div>':'';C.siteList=sk;
  var dl=dlist('ci_dl',[].concat((S.cfg.workers||[]).map(function(w){return typeof w==='string'?w:w&&w.name}),(S.cfg.contractors||[]).map(function(c){return c.name}),S.cfg.suppliers||[]).filter(Boolean));
- return pg('تحميل شيت العهدة','<button class="btn p noprint" data-a="ciGo">✔ حمّل '+C.rows.filter(function(r){return!r.skip}).length+' صف</button>',head+up+'<div class="card"><div class="flt noprint">'+accSel+' <span>المسؤول بالشيت: <b>'+h(C.who||'—')+'</b></span> <span>عهدة داخلة: <b class="good">'+fmt(tI)+'</b></span> <span>منصرف: <b>'+fmt(tO)+'</b></span> <span>الصافي: <b>'+fmt(tI-tO)+'</b></span>'+(unk?' <b class="warn">⚠ '+unk+' صف مصدره غير واضح (يُحمَّل معلّقًا)</b>':'')+'</div>'+dl+
+ return pg('تحميل شيت العهدة','<button class="btn p noprint" data-a="ciGo">✔ حمّل '+C.rows.filter(function(r){return!r.skip}).length+' صف</button>',head+up+map+'<div class="card"><div class="flt noprint">'+accSel+' <span>المسؤول بالشيت: <b>'+h(C.who||'—')+'</b></span> <span>عهدة داخلة: <b class="good">'+fmt(tI)+'</b></span> <span>منصرف: <b>'+fmt(tO)+'</b></span> <span>الصافي: <b>'+fmt(tI-tO)+'</b></span>'+(C.tot?' <span class="mut">إجمالي الشيت المعلن: عهدة '+fmt(C.tot.inn)+' / منصرف '+fmt(C.tot.out)+((Math.abs(C.tot.inn-sum(C.rows,function(r){return r.inn}))<1&&Math.abs(C.tot.out-sum(C.rows,function(r){return r.out}))<1)?' ✔ مطابق':' ⚠ لا يطابق المحمّل (راجع الصفوف)')+'</span>':'')+(unk?' <b class="warn">⚠ '+unk+' صف مصدره غير واضح (يُحمَّل معلّقًا)</b>':'')+'</div>'+dl+
   tbl([{h:''},{h:'التاريخ'},{h:'البيان / الموقع'},{h:'المبلغ',n:1},{h:'التصنيف'},{h:'المشروع / الحساب / الجهة'},{h:'لماذا؟'}],rows,{empty:'—'})+
   '<div class="hint">❌ <b>الخطأ المحتمل:</b> مصروف عام بلا مشروع. ⚠ <b>لماذا يضر:</b> لا تظهر تكلفته في أي مشروع فيبدو الربح أعلى. ✔ <b>الصحيح:</b> «مصروف عام» يُوزَّع تلقائيًا على المشاريع بنسبة قيمة العقد، والمشتريات/الإيرادات بلا مشروع تُحمَّل معلّقة لتحدد مشروعها.</div></div>')};
-function ciLoadRows(aoa,msgSrc){var r=ciParse(aoa);if(r.err&&!r.rows){S.ci.msg=r.err;S.ci.bad=1;S.ci.rows=[]}else{S.ci.rows=r.rows;S.ci.who=r.who;S.ci.acc='';S.ci.bad=!r.rows.length;S.ci.msg=r.rows.length?'✔ قُرئ '+r.rows.length+' صف'+(r.who?' للمسؤول «'+r.who+'»':'')+' — راجع التصنيف ثم اضغط «حمّل».':r.err}render()}
+function ciLoadRows(aoa,msgSrc){var r=ciParse(aoa);if(r.err&&!r.rows){S.ci.msg=r.err;S.ci.bad=1;S.ci.rows=[]}else{S.ci.rows=r.rows;S.ci.who=r.who;S.ci.tot=r.tot;S.ci.acc='';S.ci.bad=!r.rows.length;S.ci.msg=r.rows.length?'✔ قُرئ '+r.rows.length+' صف'+(r.who?' للمسؤول «'+r.who+'»':'')+' — راجع التصنيف ثم اضغط «حمّل».':r.err}render()}
 ACT.ciPaste=function(){ciLoadRows(ciPasteAoa(v$('ci_t')))};
 document.addEventListener('change',function(ev){var t=ev.target;if(!t)return;if(t.id==='ci_f'){var f=t.files[0];if(!f)return;var fr=new FileReader();fr.onload=function(e){try{if(!window.XLSX){S.ci.msg='مكتبة Excel غير محملة — استخدم اللصق';S.ci.bad=1;render();return}var wb=XLSX.read(e.target.result,{type:'array'}),all=[];wb.SheetNames.forEach(function(n){var a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});if(!all.length||ciParse(a).rows&&ciParse(a).rows.length)all=a});ciLoadRows(all)}catch(x){S.ci.msg='تعذّرت القراءة: '+x.message;S.ci.bad=1;render()}};fr.readAsArrayBuffer(f)}
  else if(t.id==='ci_acc')S.ci.acc=t.value;
+ else if(t.dataset&&t.dataset.cisite!=null){var site=S.ci.siteList[+t.dataset.cisite],v=t.value;if(!v)return;S.cfg.siteMap=S.cfg.siteMap||{};S.ci.rows.forEach(function(r){if(r.site!==site)return;if(v==='__co'){r.company=1;r.proj='';if(r.kind==='buy')r.kind='exp';r.why='مصروف شركة (غير محمّل على مشروع)'}else{r.proj=v;if(r.kind==='gen')r.kind='exp';r.why=(r.why||'').replace(/ — (لم أتعرف|يوزَّع).*$/,'')+' — المشروع من ربط الموقع'}});if(v!=='__co')S.cfg.siteMap[qxNorm(site)]=v;S.ci.cfgCh=1;render()}
  else if(t.dataset&&t.dataset.cik!=null){S.ci.rows[+t.dataset.cik].skip=!t.checked;render()}
  else if(t.dataset&&t.dataset.ci){var q=t.dataset.ci.split('.'),r=S.ci.rows[+q[0]];if(!r)return;r[q[1]]=t.value;if(q[1]==='kind'&&(t.value==='exp'||t.value==='gen'))r.why='صُنِّف يدويًا';if(q[1]==='party'&&r.kind==='con'){var c=(S.cfg.contractors||[]).filter(function(x){return qxNorm(x.name)===qxNorm(t.value)})[0];r.con=c?c.id:''}render()}});
 function ciShares(){var P=S.projects.filter(function(p){return num(p.value)>0&&p.status!=='closed'&&p.status!=='done'}),tot=sum(P,function(p){return num(p.value)});return{P:P,tot:tot}}
 ACT.ciGo=async function(){var C=S.ci,acc=C.acc;if(!acc){toast('اختر العهدة');return}if(!isFin()){toast('للمحاسب أو المدير');return}var A=S.accounts.filter(function(a){return a.id===acc})[0],now=new Date().toISOString(),out=[],dup=0,skipN=0,note=[];
+ var newCon=[];function conId(r){if(r.con)return r.con;var n=qxNorm(r.party),c=(S.cfg.contractors||[]).concat(newCon).filter(function(x){return qxNorm(x.name)===n})[0];if(!c&&r.party){c={id:uid(),name:String(r.party).trim(),open:0,trade:''};newCon.push(c)}return c?c.id:''}
  var have={};S.txs.forEach(function(t){if(t.imp_key)have[t.imp_key]=1});var SH=ciShares();
  function mk(r,o,idx,miss){o.id=uid();o.by=S.user;o.at=now;o.updated=now;o.src='custimp';o.account_id=acc;o.date=r.d;o.imp_key=ciKey(r,acc)+(idx||'');miss=(miss||[]).filter(Boolean);if(miss.length){o.status='pending';o.imp_missing=miss}else o.status='approved';if(typeof closedBlock==='function'&&closedBlock(o.date)){skipN++;return}if(have[o.imp_key]){dup++;return}have[o.imp_key]=1;out.push(o)}
  for(var r of C.rows){if(r.skip)continue;var dsc=r.desc+(r.note?' — '+r.note:'');
@@ -3707,11 +3716,13 @@ ACT.ciGo=async function(){var C=S.ci,acc=C.acc;if(!acc){toast('اختر العه
    if(r.kind==='acc'){mk(r,{type:'transfer',from:r.src||'',to:acc,amount:r.inn,desc:'تمويل عهدة من '+aname(r.src)+': '+dsc,custody:true,src_kind:(S.accounts.filter(function(x){return x.id===r.src})[0]||{}).kind||''},'',[r.src?'':'حساب المصدر']);continue}
    mk(r,{type:'transfer',from:'',to:acc,amount:r.inn,desc:'تمويل عهدة (مصدر غير محدد): '+dsc,custody:true},'',['حساب المصدر']);continue}
   var amt=r2(r.out),base={pay_method:'نقدي',desc:dsc,project_id:r.proj||null};
-  if(r.kind==='buy'){mk(r,Object.assign(base,{type:'purchase',cat:r.cat||(S.cfg.pcats||[])[0]||'',supplier:(r.party||r.item||r.desc).slice(0,40),lines:[{item:r.item||r.desc,unit:'',qty:1,price:amt,boq_id:null}],total:amt,paid:amt,paid_set:true,vat:0,deal:'تمت بالكامل',boq_text:r.item||''}),'',[r.proj?'':'المشروع'])}
-  else if(r.kind==='con'){mk(r,Object.assign(base,{type:'payment',kind:'contractor',party_id:r.con,amount:amt,from_custody:1}),'',[r.con?'':'المقاول'])}
+  if(r.kind==='buy'){mk(r,Object.assign(base,{type:'purchase',cat:r.cat||(S.cfg.pcats||[])[0]||'',supplier:(r.party||'مشتريات نقدية (عهدة)').slice(0,40),to_stock:r.stock?true:false,lines:[{item:r.item||r.desc,unit:'',qty:1,price:amt,boq_id:null}],total:amt,paid:amt,paid_set:true,vat:0,deal:'تمت بالكامل',boq_text:r.item||''}),'',[(r.proj||r.stock)?'':'المشروع'])}
+  else if(r.kind==='con'){mk(r,Object.assign(base,{type:'payment',kind:'contractor',party_id:conId(r),amount:amt,from_custody:1}),'',[r.party?'':'المقاول'])}
   else if(r.kind==='adv'){mk(r,Object.assign(base,{type:'adv',kind:'worker',party:r.party||'',amount:amt,emp:r.emp?1:0,desc:(r.emp?'سلفة موظف — ':'سلفة — ')+dsc}),'',[r.party?'':'اسم العامل/الموظف'])}
   else if(r.kind==='gen'&&SH.tot>0){var left=amt;SH.P.forEach(function(p,i){var sh=i===SH.P.length-1?left:r2(amt*num(p.value)/SH.tot);left=r2(left-sh);if(sh>0)mk(r,{type:'expense',site:1,amount:sh,project_id:p.id,category:r.cat||'مصروفات عامة',desc:dsc+' — حصة '+Math.round(num(p.value)/SH.tot*1000)/10+'% من مصروف عام '+fmt(amt),alloc_gen:1,boq_text:r.item||''},'|'+p.id,[])})}
   else{mk(r,Object.assign(base,{type:'expense',site:1,amount:amt,category:r.cat||'مصروفات موقع',boq_text:r.item||'',unclassified:1}),'',[])}}
+ if(newCon.length){S.cfg.contractors=(S.cfg.contractors||[]).concat(newCon);note.push('سُجّل '+newCon.length+' مقاول جديد')}
+ if(S.ci.cfgCh||newCon.length){try{await saveCfg()}catch(e){}S.ci.cfgCh=0}
  if(!out.length&&!note.length){toast('لا جديد للتحميل'+(dup?' ('+dup+' مكرر)':''));return}
  if(out.length&&!await dbSetMany('txs',out)){toast('تعذّر الحفظ');return}
  out.forEach(function(t){S.txs.push(t);if(typeof ensureReg==='function')ensureReg(t)});if(window.perfClear)perfClear();var pn=out.filter(function(t){return t.status==='pending'}).length;
@@ -3841,7 +3852,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261210-2023';
+var BUILD='20261210-2027';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}

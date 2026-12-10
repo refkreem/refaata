@@ -104,7 +104,7 @@ document.addEventListener('input',function(ev){var e=ev.target;if(!e.closest||!e
 document.addEventListener('change',function(ev){var i=ev.target.id;if(i==='qx_proj'||i==='qx_con'||i==='qx_sup'||i==='qx_wrk'){qxSync();render()}else if(i==='qx_ph')ACT.qxPhoto()});
 
 /* ===== السطر الذكي: اكتب السطر كما في شيت العهدة (بيان + مبلغ) فيُخمَّن النوع والمقاول/العامل/المورد ويُملأ النموذج للمراجعة والحفظ ===== */
-function qxNorm(s){return String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
+function qxNorm(s){return String(s||'').replace(/ـ/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
 function qxFindName(txt,names){var t=qxNorm(txt),best='',bl=0;names.forEach(function(n){var k=qxNorm(n);if(k.length>=3&&t.indexOf(k)>=0&&k.length>bl){best=n;bl=k.length}});return best}
 function qxGuess(text,amt){var t=qxNorm(text),r={kind:'exp',cat:'مصروفات موقع',why:''};
  var wn={};cwWorkerNames(today()).forEach(function(n){wn[n]=1});(S.cfg.workers||[]).forEach(function(n){wn[typeof n==='string'?n:n&&n.name]=1});S.txs.forEach(function(x){if((x.type==='adv'&&x.kind==='worker'&&x.party)||(x.type==='labor'&&0))wn[x.party]=1});var w=qxFindName(text,Object.keys(wn).filter(Boolean)),c=qxFindName(text,(S.cfg.contractors||[]).map(function(x){return x.name})),sp=qxFindName(text,S.cfg.suppliers||[]);
