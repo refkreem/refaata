@@ -1,0 +1,13 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext({viewport:{width:1300,height:900}})).newPage();
+pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});
+await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+process.cwd()+'/index.html');await pg.waitForFunction(()=>window.S&&S.db);
+await pg.evaluate(()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.cfg.contractors=[{id:'k1',name:'مقاول أ'},{id:'k2',name:'مقاول ب'}];S.projects=[{id:'p',name:'مشروع',value:1e6,boq:[]}];
+S.txs=[{id:'a',type:'sub',party_id:'k1',project_id:'p',date:'2026-09-10',net:1000,paid:0,status:'approved'},{id:'b',type:'sub',party_id:'k2',project_id:'p',date:'2026-10-10',net:700,paid:0,status:'approved'},{id:'c',type:'sub',party_id:'k1',project_id:'p',date:'2026-11-10',net:500,paid:0,status:'approved'}];perfClear();S.lf={};go('subs')});
+const rows=()=>pg.evaluate(()=>[...document.querySelectorAll('.sm13 tbody tr')].map(r=>r.textContent).filter(t=>t.includes('مقاول')));
+T('بدون فلتر: مقاولان',(await rows()).length===2);
+await pg.selectOption('[data-f="subs.con"]','k1');await pg.waitForTimeout(150);T('اختيار المقاول',(await rows()).length===1);
+await pg.fill('[data-f="subs.from"]','2026-11-01');await pg.dispatchEvent('[data-f="subs.from"]','change');await pg.waitForTimeout(150);
+T('فترة نوفمبر: مقاول أ فقط بـ500',(await rows()).length===1&&(await rows())[0].includes('500'),await rows());
+console.log('نجح',ok,'فشل',bad);await b.close();process.exit(bad?1:0)})();
