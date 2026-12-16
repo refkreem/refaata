@@ -24,7 +24,8 @@ T('فلتر النوع «صرف من المخزن»',r.n===2&&r.sel,r);
 await ev(()=>{S.lf.exp={project:'p1'};render()});r=await ev(()=>expList().length);T('فلتر المشروع',r===1,r);
 // المدفوع صفر (لا حركة نقدية) والإجمالي صحيح
 await ev(()=>{S.lf.exp={type:'stock'};render()});
-r=await ev(()=>{const f=document.querySelector('#main tfoot')||document.querySelector('#main');return f.textContent});T('إجمالي التكلفة 600 يظهر',r.includes('600'),r.slice(-80));
+r=await ev(()=>{const f=document.querySelector('#main tfoot')||document.querySelector('#main');return f.textContent});T('إجمالي التكلفة والمدفوع 600 يظهران',(r.match(/600/g)||[]).length>=2&&(await ev(()=>document.querySelector('#main').textContent.includes('من المخزن (مسدَّد)'))),r.slice(-120));
+r=await ev(()=>({paid:expList().filter(t=>t.type==='stock').map(expPaid),cash:S.txs.filter(t=>t.type==='stock').every(t=>cashMoves(t).length===0)}));T('الصرف يُعامل كمسدَّد بلا أثر على الخزائن',r.paid.slice().sort().join()==='200,400'&&r.cash,r);
 // تعديل من القائمة يفتح نموذج الصرف
 await ev(()=>{const t=S.txs.find(x=>x.kind==='out');ACT.txEdit(t.id)});await pg.waitForTimeout(200);
 T('تعديل الصرف من المصروفات',await ev(()=>/تعديل صرف/.test(document.body.textContent)));
