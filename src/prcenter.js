@@ -5,7 +5,7 @@ function pcInRange(d,f){return(!f.from||d>=f.from)&&(!f.to||d<=f.to)}
 function pcWorkers(){var n=[];TX().forEach(function(t){if(t.type==='labor')(t.rows||[]).forEach(function(w){if(w.name&&n.indexOf(w.name)<0)n.push(w.name)})});return n.sort()}
 /* ملخص مالي لمشروع (يُستخدم أيضًا في ضبط التكلفة) */
 function pcProj(pid){var p=proj(pid),T=projTotals(pid),cash=0,cert=0,sub=0,mat=0,lab=0,dir=0,ind=0,items=0,fc=0;
- TX().forEach(function(t){if(t.project_id!==pid)return;cashMoves(t).forEach(function(m){if(m.amt<0)cash-=m.amt});var c=costOf(t);if(t.type==='sub')sub+=c;else if(t.type==='purchase')mat+=c;else if(t.type==='labor')lab+=c;else if(t.type==='expense'){if(t.boq_id)dir+=c;else ind+=c}if(t.type==='ipc')cert+=num(t.net)});
+ TX().forEach(function(t){if(t.project_id!==pid)return;cashMoves(t).forEach(function(m){if(m.amt<0)cash-=m.amt});var c=costOf(t);if(t.type==='sub')sub+=c;else if(t.type==='purchase'||t.type==='stock')mat+=c;else if(t.type==='labor')lab+=c;else if(t.type==='expense'){if(t.boq_id)dir+=c;else ind+=c}if(t.type==='ipc')cert+=num(t.net)});
  var nub=0;(p.boq||[]).forEach(function(b){var i=bcItem(pid,b);items+=i.tot;fc+=i.fc;if(i.unbud)nub++});var unlinked=Math.max(0,T.cost-items);fc+=unlinked;
  return{p:p,contract:pval(p),boq:projBoqValue(p),sub:sub,mat:mat,lab:lab,dir:dir,ind:ind,cost:T.cost,cash:r2(cash),liab:r2(Math.max(0,T.cost-cash)),cert:cert,coll:T.revenue,rem:r2(pval(p)-T.revenue),fc:r2(fc),nub:nub,profit:nub?null:r2(pval(p)-fc)}}
 var PC={
