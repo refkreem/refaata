@@ -2925,10 +2925,12 @@ ACT.boqTx=function(id){var p=proj(S.vp),b=p&&boqItem(p.id,id);if(!b)return;var R
   if(t.type==='purchase')(t.lines||[]).forEach(function(l){if(l.boq_id===id)R.push([t.date,'مشتريات',h((l.item||'')+(t.supplier?' — '+t.supplier:'')),fq(l.qty)+' '+h(l.unit||''),lineVal(l)])});
   else if(t.type==='sub')(t.lines||[]).forEach(function(l){if(l.boq_id===id){var q=num(l.qty)-num(l.qty_prev);R.push([t.date,'مقاول باطن',h((l.name||l.desc||'')+' — '+cname(t.party_id)),fq(q),q*num(l.price)])}});
   else if(t.type==='labor'){if(t.rows&&t.rows.length)t.rows.forEach(function(w){if((w.boq_id||t.boq_id)===id)R.push([t.date,'عمالة',h(w.name||''),'',num(w.total)])});else if(t.boq_id===id)R.push([t.date,'عمالة',h(t.desc||''),'',num(t.total)])}
-  else if(t.type==='expense'){if(t.boq_id===id)R.push([t.date,'مصروف',h((t.category||'')+(t.desc?' — '+t.desc:'')),'',num(t.amount)])}
+  else if(t.type==='expense'){if(t.boq_id===id)R.push([t.date,'مصروف',h((t.category||'')+(t.desc?' — '+t.desc:'')),'',num(t.amount),isFin()?'<button class="btn sm" data-a="boqUnlink" data-p="'+t.id+'|'+id+'" title="المصروف لا يخص هذا البند: يُفك ربطه ويُسجَّل غير مباشر على المشروع بنفس المبلغ والتاريخ والخزينة">فك الربط</button>':''])}
   else if(t.type==='progress'){if(t.boq_id===id)R.push([t.date,'إنجاز',h(t.desc||''),fq(t.qty)+' '+h(b.unit||''),null])}});
  R.sort(function(a,b){return a[0]<b[0]?-1:1});var tot=sum(R.filter(function(r){return r[4]!=null}),function(r){return r[4]});
- modal('حركات البند: '+h(b.name),'<div class="hint">قيمة البند '+fmt(boqValue(b))+' · ميزانيته '+fmt(boqBudget(b))+' · التكلفة الفعلية <b>'+fmt(tot)+'</b></div>'+tbl([{h:'التاريخ'},{h:'النوع'},{h:'البيان'},{h:'الكمية'},{h:'القيمة',n:1}],R.map(function(r){return[r[0],r[1],r[2],r[3],r[4]==null?'—':fmt(r[4])]}),{empty:'لا توجد حركات على هذا البند بعد',foot:['الإجمالي','','','',fmt(tot)]}),{wide:true})};
+ modal('حركات البند: '+h(b.name),'<div class="hint">قيمة البند '+fmt(boqValue(b))+' · ميزانيته '+fmt(boqBudget(b))+' · التكلفة الفعلية <b>'+fmt(tot)+'</b></div>'+tbl([{h:'التاريخ'},{h:'النوع'},{h:'البيان'},{h:'الكمية'},{h:'القيمة',n:1},{h:''}],R.map(function(r){return[r[0],r[1],r[2],r[3],r[4]==null?'—':fmt(r[4]),r[5]||'']}),{empty:'لا توجد حركات على هذا البند بعد',foot:['الإجمالي','','','',fmt(tot),'']}),{wide:true})};
+/* فك ربط مصروف من بند المقايسة: يبقى على المشروع كمصروف غير مباشر، بلا تغيير في المبلغ أو التاريخ أو الخزينة */
+ACT.boqUnlink=async function(x){var a=String(x||'').split('|'),t=S.txs.filter(function(q){return q.id===a[0]})[0];if(!t||t.type!=='expense'||!isFin())return;var old=t.boq_id;t.boq_id=null;t.indirect=1;t.unclassified=0;t.updated=new Date().toISOString();if(!await dbSet('txs',t)){t.boq_id=old;delete t.indirect;return}if(typeof perfClear==='function')perfClear();toast('فُك ربط المصروف: ربطه ببند لا يخصه كان يضخّم تكلفة البند ← صار غير مباشر على المشروع بنفس المبلغ');closeModal();if(a[1])ACT.boqTx(a[1]);render()};
 /* ---- كميات إضافية معتمدة (بنود تزيد عن العقد) + ميزانيات البنود الكبيرة ---- */
 function bvOver(p,b){var u=itemUse(p.id,b.id),pq=u.progQty||u.subQty;return Math.max(0,r2(pq-effQty(b)))}
 (function(){var _r=bvRow;bvRow=function(p,b){var r=_r(p,b),ov=bvOver(p,b);r.ov=ov;if(ov>0.0001){r.st='w';r.cls='rwarn';r.msg='كمية منفذة تتجاوز العقد (+'+fq(ov)+') — اعتمدها'}else if(num(b.xqty)>0&&r.st==='g')r.msg='سليم (+'+fq(b.xqty)+' إضافية معتمدة)';return r}})();
@@ -3962,7 +3964,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261217-0144';
+var BUILD='20261217-0208';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
