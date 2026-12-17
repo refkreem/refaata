@@ -3613,7 +3613,7 @@ function hlAll(){var o=[],T=today(),tomorrow=new Date(Date.now()+864e5*2).toISOS
   if(!(amt>0)&&['expense','purchase','revenue','payment','sub','adv'].indexOf(t.type)>=0)A(2,'مبالغ','«'+nm+'» مبلغها صفر أو سالب','حركة بلا قيمة تزيد الزحام ولا تغيّر أي رصيد','احذفها أو اكتب المبلغ الصحيح','txEdit',t.id,'تعديل');
   if(t.date&&t.date>tomorrow)A(2,'تواريخ','«'+nm+'» بتاريخ مستقبلي '+t.date,'تدخل في تقارير فترة لم تحدث بعد وتُربك الأسبوع الجاري','صحّح التاريخ إلى يوم حدوثها الفعلي','txEdit',t.id,'تعديل');
   if(!t.date||!/^\d{4}-\d{2}-\d{2}$/.test(t.date))A(3,'تواريخ','حركة بلا تاريخ صحيح: «'+nm+'»','لا تظهر في أي تقرير فترة أو كشف حساب','اكتب تاريخها','txEdit',t.id,'تعديل');
-  if(['expense','purchase','revenue','payment','adv'].indexOf(t.type)>=0&&paidTx(t)>0&&!t.account_id&&t.pay_method!=='آجل'&&!t.payroll_id&&!(t.type==='purchase'&&t.to_stock&&!num(t.paid)))A(2,'خزائن','«'+nm+'» ('+fmt(paidTx(t))+') بلا حساب خزينة/بنك','أرصدة الخزائن والبنوك لا تعكس هذه الحركة فيظهر رصيد أعلى أو أقل من الحقيقة','اختر الحساب الذي خرج منه (أو دخل إليه) المبلغ','txEdit',t.id,'تعديل');
+  if(['expense','purchase','revenue','payment','adv'].indexOf(t.type)>=0&&paidTx(t)>0&&!t.account_id&&!t.no_acct&&t.pay_method!=='آجل'&&!t.payroll_id&&!(t.type==='purchase'&&t.to_stock&&!num(t.paid)))A(2,'خزائن','«'+nm+'» ('+fmt(paidTx(t))+') بلا حساب خزينة/بنك','أرصدة الخزائن والبنوك لا تعكس هذه الحركة فيظهر رصيد أعلى أو أقل من الحقيقة','اختر الحساب الذي خرج منه (أو دخل إليه) المبلغ','txEdit',t.id,'تعديل');
   if(t.type==='expense'&&!t.project_id&&amt>0&&!t.category)A(1,'تصنيف','مصروف عام بلا تصنيف: «'+nm+'»','لن يظهر في تحليل المصروفات العامة حسب البند','اختر التصنيف (إيجار، مرتبات إدارية…)','txEdit',t.id,'تعديل');
   if(t.type==='purchase'&&t.to_stock&&!(t.lines||[]).some(function(l){return l.item&&num(l.qty)>0}))A(2,'مخزن','فاتورة «للمخزن» بلا أصناف بكميات','لن تدخل أي كمية المخزن رغم أنها لا تُحمَّل على مشروع — فتضيع التكلفة من الحسابين','أضف الأصناف والكميات أو اختر المشروع','txEdit',t.id,'تعديل')});
  /* مكررات محتملة */
@@ -3639,12 +3639,24 @@ VIEWS.health=function(){var AL=hlAll(),muted=AL.filter(function(x){return x.mute
  var head=L.length?'<div class="hint '+(L.some(function(x){return x.sev>=3})?'w':'g')+'">وُجد <b>'+L.length+'</b> ملاحظة. لكل ملاحظة ثلاثة أسطر: <b>الخطأ</b> ← <b>لماذا يضر</b> ← <b>الصحيح</b>، وزر يفتح الحركة لتصحيحها فورًا.</div>':'<div class="hint g">✔ لا توجد ملاحظات: الحركات مترابطة والأرصدة منطقية.</div>';
  var fl='<div class="flt noprint"><a class="btn sm'+(f?'':' p')+'" data-a="hlF" data-p="">الكل ('+L.length+')</a>'+Object.keys(cats).map(function(k){return'<a class="btn sm'+(f===k?' p':'')+'" data-a="hlF" data-p="'+h(k)+'">'+h(k)+' ('+cats[k]+')</a>'}).join('')+'</div>';
  var cards=V.slice(0,150).map(function(x){var s=SEV[x.sev];return'<div class="card" style="margin-bottom:8px;border-inline-start:5px solid '+(x.sev>=3?'#c0392b':x.sev===2?'#e0a100':'#2e8b57')+'"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="tag '+(s[1]||'')+'">'+s[0]+' — '+h(x.area)+'</span>'+(x.act?'<button class="btn sm p" data-a="'+x.act+'" data-p="'+h(x.p)+'">'+x.lbl+'</button>':'')+'</div><div style="margin-top:6px">❌ <b>الخطأ:</b> '+h(x.what)+'</div><div class="mut" style="margin-top:3px">⚠ <b>لماذا يضر:</b> '+h(x.why)+'</div><div style="margin-top:3px;color:var(--ok,#1e7e4f)">✔ <b>الصحيح:</b> '+h(x.right)+'</div></div>'}).join('');
- return pg('سلامة النظام','',head+fl+cards+(V.length>150?'<div class="hint">يظهر أول 150 — صحّح ثم أعد الفتح.</div>':'')+(f&&L.length?'<div class="flt"><button class="btn sm" data-a="hlMute" data-p="'+h(f)+'">🔕 إخفاء ملاحظات «'+h(f)+'» (لا تهمني الآن)</button></div>':'')+((S.cfg.hlMute||[]).length?'<div class="hint" style="margin-top:10px">مخفي: '+(S.cfg.hlMute||[]).map(function(a){return h(a)+' <button class="btn sm" data-a="hlUnmute" data-p="'+h(a)+'">إظهار</button>'}).join(' — ')+' ('+muted.length+' ملاحظة)</div>':''))};
+ return pg('سلامة النظام','',head+fl+hlBulkBar(f,V)+cards+(V.length>150?'<div class="hint">يظهر أول 150 — صحّح ثم أعد الفتح.</div>':'')+(f&&L.length?'<div class="flt"><button class="btn sm" data-a="hlMute" data-p="'+h(f)+'">🔕 إخفاء ملاحظات «'+h(f)+'» (لا تهمني الآن)</button></div>':'')+((S.cfg.hlMute||[]).length?'<div class="hint" style="margin-top:10px">مخفي: '+(S.cfg.hlMute||[]).map(function(a){return h(a)+' <button class="btn sm" data-a="hlUnmute" data-p="'+h(a)+'">إظهار</button>'}).join(' — ')+' ('+muted.length+' ملاحظة)</div>':''))};
 ACT.hlMute=async function(a){S.cfg.hlMute=(S.cfg.hlMute||[]).concat([a]);S.hlf='';await saveCfg();render()};
 ACT.hlUnmute=async function(a){S.cfg.hlMute=(S.cfg.hlMute||[]).filter(function(x){return x!==a});await saveCfg();render()};
 ACT.hlF=function(p){S.hlf=p;render()};
 ACT.healthDup=async function(ids){var L=ids.split(',');if(!confirm('حذف '+L.length+' حركة مكررة؟'))return;if(await dbDelMany('txs',L)){S.txs=S.txs.filter(function(t){return L.indexOf(t.id)<0});if(window.perfClear)perfClear();toast('تم الحذف');render()}};
 ACT.go=ACT.go||function(v){go(v)};
+
+/* إصلاح جماعي لـ«بلا حساب خزينة»: اختياري تمامًا — اختر حسابًا أو اعتبرها بلا خزينة، ويمكن حصره في مشروع */
+function hlBulkItems(){var pj=($('hb_p')||{}).value||'';var ids=hlAll().filter(function(x){return!x.muted&&x.area==='خزائن'&&x.act==='txEdit'}).map(function(x){return x.p});var set={};ids.forEach(function(i){set[i]=1});return S.txs.filter(function(t){return set[t.id]&&(!pj||t.project_id===pj)})}
+function hlBulkBar(f,V){if(f!=='خزائن'||!V.length||!isFin())return'';return'<div class="card noprint" style="margin-bottom:10px;border:2px solid var(--pri,#0b6fa4)"><h3 style="margin:0 0 6px">إصلاح جماعي لـ«بلا حساب خزينة» ('+V.length+')</h3><div class="hint" style="margin-bottom:8px">كل الخانات اختيارية. اختر المشروع لحصر التعيين فيه (أو اتركه فارغًا للكل)، ثم إما حسابًا يُنسب إليه الصرف، أو «بلا خزينة» إن كان الصرف من عهدة أو لا يُراد ربطه بحساب.</div><div class="flt" style="align-items:flex-end"><label>المشروع (اختياري)<select id="hb_p">'+projOpts('','كل المشاريع')+'</select></label><label>الحساب<select id="hb_a">'+accOpts('','— بلا اختيار —')+'</select></label><button class="btn p" data-a="hlBulk" data-p="acc">تعيين الحساب</button><button class="btn" data-a="hlBulk" data-p="none">اعتبرها بلا خزينة</button></div></div>'}
+ACT.hlBulk=async function(mode){var L=hlBulkItems(),acc=($('hb_a')||{}).value||'';if(!L.length){toast('لا حركات مطابقة');return}
+ if(mode==='acc'&&!acc){toast('اختر الحساب أولًا (أو استخدم «اعتبرها بلا خزينة»)');return}
+ var tot=sum(L,function(t){return paidTx(t)}),nm=mode==='acc'?aname(acc):'';
+ var msg=mode==='acc'?'❌ الخطأ: '+L.length+' حركة (إجمالي '+fmt(tot)+') بلا حساب.\n⚠ لماذا يضر: رصيد الخزائن لا يعكسها.\n✔ الصحيح: ستُنسب كلها إلى «'+nm+'» ويُخصم إجماليها من رصيده. متابعة؟':'❌ الخطأ: '+L.length+' حركة (إجمالي '+fmt(tot)+') بلا حساب.\n⚠ لماذا: لا تنقص أي خزينة بها.\n✔ الصحيح: ستُعتبر مسدَّدة بلا خزينة ولن تظهر هذه الملاحظة لها، ولا يتغير أي رصيد. متابعة؟';
+ if(!confirm(msg))return;var cl=typeof closedBlock==='function',skip=0,A=[];
+ L.forEach(function(t){if(cl&&closedBlock(t.date)){skip++;return}if(mode==='acc'){t.account_id=acc;delete t.no_acct}else t.no_acct=1;A.push(t)});
+ if(A.length&&!await dbSetMany('txs',A)){toast('تعذّر الحفظ');return}
+ if(window.perfClear)perfClear();toast('تم لـ'+A.length+' حركة'+(skip?' — '+skip+' في فترة مقفلة لم تُمس':''));render()};
 /* ===== حسابات العمال حسب المشروع + كشوف عمال بلا مشروع/معلّقة: ربطها بمشروعها دفعة واحدة ===== */
 MENU.push(['wkproj','👷','العمال حسب المشروع','fin','العمالة والرواتب']);
 (function(){var h5=HUBS.filter(function(x){return x.id==='h5'})[0];if(h5)h5.v.unshift('wkproj');HUB_SHORT.wkproj='العمال حسب المشروع'})();
@@ -3984,7 +3996,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261217-0245';
+var BUILD='20261217-0300';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
