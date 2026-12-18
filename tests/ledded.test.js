@@ -1,0 +1,27 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+/* عنوان التاريخ ضائع (400) + استقطاع يُضم للمستخلص + مرتجع لا يُعدّ إيرادًا + تاريخ بشرطتين */
+const H='400\tنوع المستند\tرقم المستند\tالمشروع\tبنود الاعمال\tالوحده\tالكميه\tتفاصيل البند\tقيمه الدفعات\tالمبلغ المنصرف\n';
+const P='مبنى س';
+const TSV=H+
+`01/09/2026\tالخزينة\t\t${P}\tمصاريف ادارية\t\t\tكهرباء\t\t1000\n`+
+`02/09/2026\tالخزينة\t\t${P}\tمصاريف ادارية\t\t\tمياه\t\t500\n`+
+`27/09/2026\tبنك فيصل\t\t${P}\tدفعات أخرى\t\t\tمستخلص 1\t1000000\t\n`+
+`27/09/2026\tالأستقطاعات\t\t${P}\tتامينات وضرائب\t\t\tاستقطاعات منهم 200.000 تأمين نهائي\t\t300000\n`+
+`12/11/2026\tعهدة محمد عصام\t\t${P}\tمرتجعات\t\t\tمرتجع للمبات\t2870\t\n`+
+`19//09/2026\tمخزن المساحة\t\t${P}\tاعمال الكهرباء\t\t3\tحامل\t\t1050\n`;
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext()).newPage();
+pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
+await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForFunction(()=>window.S&&S.db);
+const ev=(f,a)=>pg.evaluate(f,a);
+await ev(()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.accounts=[{id:'bk',name:'بنك فيصل',kind:'bank',opening:0}];S.txs=[];S.cfg.contractors=[];S.projects=[{id:'p1',name:'مبنى س',value:5e6,boq:[]}]});
+await ev(()=>go('ledimp'));await pg.fill('#led_ta',TSV);await pg.click('[data-a=ledRead]');await pg.waitForTimeout(200);
+const r=await ev(()=>({n:(S.led.rows||[]).length,err:S.led.err}));T('قرأ الملف رغم أن عنوان التاريخ رقم 400',r.n===6,r);
+await ev(()=>{S.led.dm['بنك فيصل'].acc='bk'});await pg.click('[data-a=ledGo]');await pg.waitForTimeout(500);
+const o=await ev(()=>{const rv=S.txs.filter(t=>t.type==='revenue');return{n:S.txs.length,rv:rv.map(t=>[t.amount,(t.wh||[]).map(w=>w.k+':'+w.amt).join()]),cost:Math.round(projTotals('p1').cost),bank:accStats(S.accounts[0]).bal,store:S.txs.filter(t=>t.date==='2026-09-19').length}});
+T('الاستقطاع ضُمّ للمستخلص: الإجمالي 1,300,000',o.rv.length===1&&o.rv[0][0]===1300000,o.rv);
+T('التقسيم: محتجز 200,000 + ضريبة 100,000',o.rv[0][1]==='ret:200000,tax:100000',o.rv);
+T('الاستقطاع والمرتجع ليسا تكلفة: التكلفة = 1000+500+1050',o.cost===2550,o.cost);
+T('البنك يستلم الصافي 1,000,000 فقط',o.bank===1000000,o.bank);
+T('تاريخ بشرطتين 19//09 قُرئ',o.store===1,o);
+console.log('نجح',ok,'فشل',bad);await b.close()})();
