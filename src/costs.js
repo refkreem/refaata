@@ -3,10 +3,11 @@ var IND_KEYS=[['تأمين','التأمينات'],['ضريب','الضرائب'],
 function indKey(cat){cat=String(cat||'');for(var i=0;i<IND_KEYS.length;i++)if(cat.indexOf(IND_KEYS[i][0])>=0)return IND_KEYS[i][1];return null}
 /* تفكيك كل حركة تكلفة إلى ذرّات (سطر = تاريخ/نوع/بند/قيمة) مجموعها = costOf */
 function costAtoms(f){f=f||{};var out=[];TX().forEach(function(t){if(f.project&&t.project_id!==f.project)return;if(f.from&&t.date<f.from)return;if(f.to&&t.date>f.to)return;var tot=costOf(t);if(!tot&&t.type!=='labor')return;var A=[];
- function add(g,s,d,b,v,w){A.push({t:t,date:t.date,group:g,sub:s||'',desc:d||'',project_id:t.project_id||null,boq_id:b||null,amount:r2(num(v)),who:w||''})}
- if(t.type==='purchase'){(t.lines||[]).forEach(function(l){add('مشتريات',t.cat||'',(l.item||'')+(t.supplier?' — '+t.supplier:''),l.boq_id,lineVal(l),t.supplier)})}
- else if(t.type==='sub'){(t.lines||[]).forEach(function(l){var v=(num(l.qty)-num(l.qty_prev))*num(l.price);add('مقاولو باطن',cname(t.party_id),(l.name||'')+' — '+cname(t.party_id),l.boq_id,v,cname(t.party_id))})}
- else if(t.type==='labor'){if(t.rows&&t.rows.length)t.rows.forEach(function(w){add('عمالة',w.work||'',w.name+(w.work?' — '+w.work:''),w.boq_id||t.boq_id,w.total,w.name)});else add('عمالة','','أجور عمالة',t.boq_id,t.total)}
+ function add(g,s,d,b,v,w,ref){A.push({t:t,date:t.date,group:g,sub:s||'',desc:d||'',project_id:t.project_id||null,boq_id:b||null,amount:r2(num(v)),who:w||'',ref:ref||{}})}
+ if(t.type==='purchase'){(t.lines||[]).forEach(function(l,i){add('مشتريات',t.cat||'',(l.item||'')+(t.supplier?' — '+t.supplier:''),l.boq_id,lineVal(l),t.supplier,{i:i})})}
+ else if(t.type==='stock'){if(t.kind==='out')add('مشتريات','صرف من المخزن',t.item||'',t.boq_id,tot,t.item)}
+ else if(t.type==='sub'){(t.lines||[]).forEach(function(l,i){var v=(num(l.qty)-num(l.qty_prev))*num(l.price);add('مقاولو باطن',cname(t.party_id),(l.name||'')+' — '+cname(t.party_id),l.boq_id,v,cname(t.party_id),{i:i})})}
+ else if(t.type==='labor'){if(t.rows&&t.rows.length)t.rows.forEach(function(w,i){add('عمالة',w.work||'',w.name+(w.work?' — '+w.work:''),w.boq_id||t.boq_id,w.total,w.name,{i:i})});else add('عمالة','','أجور عمالة',t.boq_id,t.total)}
  else if(t.type==='expense'){var pay=!!t.payroll_id;add(pay?'رواتب':'مصروفات غير مباشرة',t.category||'',(t.desc||t.category||''),t.boq_id,t.amount)}
  var s=sum(A,function(a){return a.amount});if(Math.abs(s-tot)>0.5)add(A.length?A[0].group:'أخرى','فرق غير موزع على سطور','',null,tot-s);
  A.forEach(function(a){out.push(a)})});return out}
