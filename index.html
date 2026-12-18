@@ -273,7 +273,7 @@ function cname(id){var c=S.cfg.contractors.filter(function(x){return x.id===id})
 function boqItem(pid,bid){var p=proj(pid);if(!p)return null;return p.boq.filter(function(b){return b.id===bid})[0]||null}
 function boqLabel(b){return(b.code?b.code+' - ':'')+b.name}
 function lineVal(l){return num(l.qty)*num(l.price)}
-function costOf(t){switch(t.type){case'purchase':return t.to_stock?0:num(t.total)-num(t.vat);case'stock':return t.kind==='out'?num(t.amount):0;case'sub':return num(t.gross)-num(t.prior_paid);case'labor':return num(t.total);case'expense':return t.project_id&&!isVatSettle(t)?num(t.amount):0}return 0}
+function costOf(t){switch(t.type){case'purchase':return t.to_stock?0:num(t.total)-num(t.vat);case'stock':return t.kind==='out'?num(t.amount):0;case'sub':return num(t.gross)-num(t.prior_paid);case'labor':return num(t.total);case'expense':return t.project_id&&!isVatSettle(t)&&!t.refund?num(t.amount):0}return 0}
 function cashMoves(t){var m=[];function o(a,v){if(num(v)&&a)m.push({acc:a,amt:-num(v)})}
  if(t.type==='adv'&&t.kind==='repay'){if(t.account_id&&num(t.amount))m.push({acc:t.account_id,amt:num(t.amount)});return m}
  switch(t.type){case'purchase':o(t.account_id,t.paid);break;case'sub':o(t.account_id,t.paid);break;case'labor':o(t.account_id,t.net);break;case'expense':o(t.account_id,num(t.amount)-num(t.liab)-num(t.advrec));break;case'adv':case'payment':o(t.account_id,t.amount);break;
@@ -848,7 +848,7 @@ function costAtoms(f){f=f||{};var out=[];TX().forEach(function(t){if(f.project&&
  else if(t.type==='stock'){if(t.kind==='out')add('مشتريات','صرف من المخزن',t.item||'',t.boq_id,tot,t.item)}
  else if(t.type==='sub'){(t.lines||[]).forEach(function(l,i){var v=(num(l.qty)-num(l.qty_prev))*num(l.price);add('مقاولو باطن',cname(t.party_id),(l.name||'')+' — '+cname(t.party_id),l.boq_id,v,cname(t.party_id),{i:i})})}
  else if(t.type==='labor'){if(t.rows&&t.rows.length)t.rows.forEach(function(w,i){add('عمالة',w.work||'',w.name+(w.work?' — '+w.work:''),w.boq_id||t.boq_id,w.total,w.name,{i:i})});else add('عمالة','','أجور عمالة',t.boq_id,t.total)}
- else if(t.type==='expense'){var pay=!!t.payroll_id;add(pay?'رواتب':'مصروفات غير مباشرة',t.category||'',(t.desc||t.category||''),t.boq_id,t.amount)}
+ else if(t.type==='expense'){if(t.refund)return;var pay=!!t.payroll_id;add(pay?'رواتب':'مصروفات غير مباشرة',t.category||'',(t.desc||t.category||''),t.boq_id,t.amount)}
  var s=sum(A,function(a){return a.amount});if(Math.abs(s-tot)>0.5)add(A.length?A[0].group:'أخرى','فرق غير موزع على سطور','',null,tot-s);
  A.forEach(function(a){out.push(a)})});return out}
 function costFilterState(){var f=S.lf.costs=S.lf.costs||{};return f}
@@ -1487,7 +1487,7 @@ function jeLines(t,rm){var L=[];function P(a,x,p,w){x=r2(x);if(!x)return;L.push(
  case'purchase':{var tot=num(t.total),v=num(t.vat),pd=num(t.paid);P('5101',tot-v);P('1402',v);P(cash,-pd);P('2101',-(tot-pd),undefined,t.supplier);break}
  case'sub':{if(t.hist)cash='3101';var work=costOf(t),net=num(t.net),pd2=num(t.paid),ad=num(t.adv_recov);P('5102',work);P(cash,-pd2);P('2102',-(net-pd2),undefined,cname(t.party_id));P('1301',-ad,undefined,cname(t.party_id));P('2103',-(work-net-ad),undefined,cname(t.party_id));break}
  case'labor':{var tl=num(t.total),nt=num(t.net),av=num(t.adv);P('5103',tl);P(cash,-nt);P('1302',-av);P('2104',-(tl-nt-av));break}
- case'expense':{var cat=t.category||'أخرى';if(t.payroll_id)P(t.project_id?'5104':'6101',a);else if(isVatSettle(t))P('2301',a);else P((t.project_id?'D:':'X:')+cat,a);var lb=num(t.liab),ar=num(t.advrec);P(cash,-(a-lb-ar));if(lb)P('2103',-lb);if(ar)P('1302',-ar);break}
+ case'expense':{var cat=t.category||'أخرى';if(t.payroll_id)P(t.project_id?'5104':'6101',a);else if(isVatSettle(t))P('2301',a);else if(t.refund)P('1305',a);else P((t.project_id?'D:':'X:')+cat,a);var lb=num(t.liab),ar=num(t.advrec);P(cash,-(a-lb-ar));if(lb)P('2103',-lb);if(ar)P('1302',-ar);break}
  case'adv':P(t.kind==='worker'?'1302':'1301',a,undefined,t.party||cname(t.party_id));P(cash,-a);break;
  case'payment':P(t.kind==='supplier'?'2101':'2102',a,undefined,t.party||cname(t.party_id));P(cash,-a);break;
  case'revenue':{var w=whOf(t),vo=num(t.vat_out),rel=(rm||retRelMap())[t.id]||0;P(cash,a-w.sum);WH_TYPES.forEach(function(x){if(w[x.k])P(x.a,w[x.k])});if(rel)P('1305',-rel);P('4101',-(a-rel-vo));P('2301',-vo);break}
@@ -3258,7 +3258,7 @@ ACT.ledGo=async function(){var L=S.led;if(!L.rows||L.busy)return;L.busy=true;try
    var cobj=S.cfg.contractors.filter(function(c){return c.id===cid})[0]||{},gen=false;if(!bid){bid=ledMainItem(p,r.band+' '+r.det+' '+(cobj.trade||''))||null;gen=!!bid}
    var q=r.qty>0?r.qty:1;t=Object.assign(base,{boq_general:gen?1:0,type:'sub',quick:true,party_id:cid,no:'',lines:[{boq_id:bid,name:bid?'':txt,unit:r.unit,qty:q,qty_prev:0,price:r2(amt/q)}],gross:amt,prior_paid:0,adv_recov:0,other_ded:0,prev_disb:0,tax_pct:0,tax_amt:0,ret_pct:0,ret_amt:0,pct_paid:100,net:amt,paid:amt,paid_set:true,desc:r.det})}
   else if(d.kind==='sup'){var q2=r.qty>0?r.qty:1;t=Object.assign(base,{type:'purchase',cat:boqTrade(r.band)||'مواد',supplier:ledSupName(r.det),invoice:r.no||'',deal:'تمت بالكامل',lines:[{item:txt,unit:r.unit,qty:q2,price:r2(amt/q2),boq_id:bid}],total:amt,paid:amt,paid_set:true,desc:r.det})}
-  else{var bond=/ت[اأ]مين/.test(boqNorm(r.det))&&!r.band;t=Object.assign(base,{type:'expense',category:co?ledCoCat(r):bond?'تأمين ابتدائي (مسترد)':d.kind==='lab'?'أجور عمالة':'مصروفات موقع',amount:amt,desc:r.det||r.band,boq_id:bond?null:bid,indirect:(bond||!r.band)?1:0,supplier:''});if(bond)t.imp_missing=['راجع: تأمين مسترد وليس تكلفة'];if(d.kind==='lab'&&S.cfg.ecats.indexOf('أجور عمالة')<0){S.cfg.ecats.push('أجور عمالة');cfgCh=true}}
+  else{var bond=/ت[اأ]مين/.test(boqNorm(r.det))&&!r.band,rf=!co&&/ت[اأ]مين\s*ابتدائ/.test(boqNorm(r.det));t=Object.assign(base,{type:'expense',refund:rf?1:0,category:co?ledCoCat(r):(bond||rf)?'تأمين ابتدائي (مسترد)':d.kind==='lab'?'أجور عمالة':'مصروفات موقع',amount:amt,desc:r.det||r.band,boq_id:(bond||rf)?null:bid,indirect:(bond||rf||!r.band)?1:0,supplier:''});if(bond)t.imp_missing=['راجع: تأمين مسترد وليس تكلفة'];if(d.kind==='lab'&&S.cfg.ecats.indexOf('أجور عمالة')<0){S.cfg.ecats.push('أجور عمالة');cfgCh=true}}
   var key=['L',r.date,r.doc,r.no,r.proj,amt,String(r.det).slice(0,40)].join('|'),o=seen[key]=(seen[key]||0)+1;key+='|'+o;if(have[key]){dup++;return}
   t.imp_key=key;t.imp_batch='سجل مجمّع '+r.date.slice(0,7);t.id=uid();t.by=S.user;t.at=new Date().toISOString();t.src='import';t.status=isFin()?'approved':'pending';t.updated=t.at;S.txs.push(t);buf.push(t);have[key]=1;made++;if(ensureReg(t))cfgCh=true});
  if(!await dbSetMany('txs',buf)){S.txs=S.txs.filter(function(x){return buf.indexOf(x)<0});L.done='<b>تعذّر الحفظ</b> — لم يُحمَّل شيء، تحقق من الاتصال وأعد المحاولة';render();return}
@@ -4056,7 +4056,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261218-0216';
+var BUILD='20261218-0225';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}

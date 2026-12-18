@@ -9,6 +9,7 @@ const TSV=H+
 `27/09/2026\tبنك فيصل\t\t${P}\tدفعات أخرى\t\t\tمستخلص 1\t1000000\t\n`+
 `27/09/2026\tالأستقطاعات\t\t${P}\tتامينات وضرائب\t\t\tاستقطاعات منهم 200.000 تأمين نهائي\t\t300000\n`+
 `12/11/2026\tعهدة محمد عصام\t\t${P}\tمرتجعات\t\t\tمرتجع للمبات\t2870\t\n`+
+`05/09/2026\tالخزينة\t\t${P}\tتامينات وضرائب\t\t\tتامين ابتدائى مبنى آخر (2)\t\t200000\n`+
 `19//09/2026\tمخزن المساحة\t\t${P}\tاعمال الكهرباء\t\t3\tحامل\t\t1050\n`;
 (async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext()).newPage();
 pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
@@ -16,12 +17,12 @@ await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('
 const ev=(f,a)=>pg.evaluate(f,a);
 await ev(()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.accounts=[{id:'bk',name:'بنك فيصل',kind:'bank',opening:0}];S.txs=[];S.cfg.contractors=[];S.projects=[{id:'p1',name:'مبنى س',value:5e6,boq:[]}]});
 await ev(()=>go('ledimp'));await pg.fill('#led_ta',TSV);await pg.click('[data-a=ledRead]');await pg.waitForTimeout(200);
-const r=await ev(()=>({n:(S.led.rows||[]).length,err:S.led.err}));T('قرأ الملف رغم أن عنوان التاريخ رقم 400',r.n===6,r);
+const r=await ev(()=>({n:(S.led.rows||[]).length,err:S.led.err}));T('قرأ الملف رغم أن عنوان التاريخ رقم 400',r.n===7,r);
 await ev(()=>{S.led.dm['بنك فيصل'].acc='bk'});await pg.click('[data-a=ledGo]');await pg.waitForTimeout(500);
-const o=await ev(()=>{const rv=S.txs.filter(t=>t.type==='revenue');return{n:S.txs.length,rv:rv.map(t=>[t.amount,(t.wh||[]).map(w=>w.k+':'+w.amt).join()]),cost:Math.round(projTotals('p1').cost),bank:accStats(S.accounts[0]).bal,store:S.txs.filter(t=>t.date==='2026-09-19').length}});
+const o=await ev(()=>{const rv=S.txs.filter(t=>t.type==='revenue');return{n:S.txs.length,rv:rv.map(t=>[t.amount,(t.wh||[]).map(w=>w.k+':'+w.amt).join()]),cost:Math.round(projTotals('p1').cost),bank:accStats(S.accounts[0]).bal,store:S.txs.filter(t=>t.date==='2026-09-19').length,ref:S.txs.filter(t=>t.refund).length,atoms:Math.round(costAtoms({project:'p1'}).reduce((a,x)=>a+x.amount,0))}});
 T('الاستقطاع ضُمّ للمستخلص: الإجمالي 1,300,000',o.rv.length===1&&o.rv[0][0]===1300000,o.rv);
 T('التقسيم: محتجز 200,000 + ضريبة 100,000',o.rv[0][1]==='ret:200000,tax:100000',o.rv);
-T('الاستقطاع والمرتجع ليسا تكلفة: التكلفة = 1000+500+1050',o.cost===2550,o.cost);
+T('الاستقطاع والمرتجع ليسا تكلفة: التكلفة = 1000+500+1050',o.cost===2550,o.cost);T('التأمين الابتدائي مسترد لا تكلفة ومخصوم من الخزينة',o.ref===1&&o.atoms===2550,o);
 T('البنك يستلم الصافي 1,000,000 فقط',o.bank===1000000,o.bank);
 T('تاريخ بشرطتين 19//09 قُرئ',o.store===1,o);
 console.log('نجح',ok,'فشل',bad);await b.close()})();
