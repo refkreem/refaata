@@ -31,4 +31,11 @@ const mv=await ev(()=>({a:S.txs.filter(t=>t.project_id==='p2').length,b:S.txs.fi
 T('نقل السجل للمشروع الآخر بلا تغيير مبالغ',mv.b===0&&mv.a===5&&mv.cost===2550&&mv.rv===1300000,mv);
 const mt=await ev(()=>{S.cfg.siteMap={};S.projects=[{id:'w',name:'صيانة وترميم مبني العميد كلية الطب',boq:[]},{id:'x',name:'صيانة وترميم مبنى 1 و 2 - مدينة رعاية الطالبات',boq:[]}];return ledMatchProj('مبنى العميد كلية طب القصر العينى2026.')});
 T('اسم المحاسب يطابق مشروع العميد القائم تلقائيًا',mt==='w',mt);
+/* تحميل أول على مشروع جديد ثم إعادة التحميل بعد وجود المشروع القائم: يجب أن تنتقل الحركات لا أن تُهمل كمكررة */
+await ev(()=>{S.txs=[];S.projects=[{id:'old',name:'مبنى س',value:1,boq:[]}];S.cfg.siteMap={};S.led.map={'مبنى س':'old'}});
+await ev(()=>go('ledimp'));await pg.fill('#led_ta',TSV);await pg.click('[data-a=ledRead]');await pg.waitForTimeout(200);await ev(()=>{S.led.map={'مبنى س':'old'};S.led.dm['بنك فيصل'].acc='bk'});await pg.click('[data-a=ledGo]');await pg.waitForTimeout(400);
+await ev(()=>{S.projects.push({id:'good',name:'صيانة وترميم مبنى س الكبير',value:0,boq:[]})});
+await ev(()=>go('ledimp'));await pg.fill('#led_ta',TSV);await pg.click('[data-a=ledRead]');await pg.waitForTimeout(200);await ev(()=>{S.led.map={'مبنى س':'good'};S.led.dm['بنك فيصل'].acc='bk'});await pg.click('[data-a=ledGo]');await pg.waitForTimeout(500);
+const rl=await ev(()=>({good:S.txs.filter(t=>t.project_id==='good').length,old:S.txs.filter(t=>t.project_id==='old').length,all:S.txs.length,rev:projTotals('good').revenue,msg:S.led.done&&S.led.done.replace(/<[^>]*>/g,'').slice(0,160)}));
+T('إعادة التحميل تنقل الحركات للمشروع الصحيح بلا تكرار',rl.good===5&&rl.old===0&&rl.all===5&&rl.rev===1300000,rl);
 console.log('نجح',ok,'فشل',bad);await b.close()})();
