@@ -18,4 +18,7 @@ T('نوع الإيراد يأخذ 41xx جديدًا',r.ok&&/^41\d\d$/.test(r.cod
 // 5) حذف: غير مستخدم يُحذف، المستخدم يُمنع
 const d=await pg.evaluate(async()=>{S.cm.tab='rev';window.confirm=()=>true;await ACT.cmDel('أعمال إضافية');var still=S.cfg.rcats.indexOf('أعمال إضافية')>=0;S.cm.tab='exp';await ACT.cmDel('عمولات');return{still:still,gone:S.cfg.ecats.indexOf('عمولات')<0}});
 T('المستخدم لا يُحذف',d.still,d);T('غير المستخدم يُحذف',d.gone,d);
+// 6) ربط أنواع المستندات يتفوق على التخمين
+const m=await pg.evaluate(async()=>{var g0=ledKindDefault('الرواتب و الاجور');docMapSet('مشتريات',{kind:'sup',acc:'k',cat:'رسوم تراخيص'});docMapSet('الرواتب و الاجور',{kind:'exp'});await ACT.ledSaveDm();var a=docMapGet('مشتريات  '),b=docMapGet('الرواتب و الاجور');S.cm.tab='doc';var html=VIEWS.cats();var okAdd=/مشتريات/.test(html);return{g0:g0,a:a,b:b,okAdd:okAdd}});
+T('الربط المحفوظ يُقرأ',m.a&&m.a.kind==='sup'&&m.a.cat==='رسوم تراخيص'&&m.b.kind==='exp',m);T('الصفحة تعرض الربط',m.okAdd,m);
 console.log('نجح',ok,'فشل',bad);await b.close()})();
