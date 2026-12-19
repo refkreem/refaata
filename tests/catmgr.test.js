@@ -1,0 +1,21 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext()).newPage();
+pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
+await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForFunction(()=>window.S&&S.db);
+await pg.evaluate(()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.accounts=[{id:'k',name:'خزينة',kind:'cash',opening:0}];S.projects=[{id:'p1',name:'م',value:1e6,boq:[]}];S.txs=[];window.saveCfg=async()=>{}});
+// 1) شاشة تُعرض بالتبويبين
+const h=await pg.evaluate(()=>{S.cm.tab='exp';return VIEWS.cats()});T('الشاشة تُرسم',/تصنيفات الإيرادات والمصروفات/.test(h)&&/الخطأ/.test(h),h.length);
+// 2) مصروف جديد بالاسم فقط ← حسابات تلقائية
+const a=await pg.evaluate(async()=>{var ok=await cmSave('exp','رسوم تراخيص',{},false);return{ok:ok,l:S.cfg.ecats.indexOf('رسوم تراخيص')>=0,d:S.cfg.coaMap['D:رسوم تراخيص'],x:S.cfg.coaMap['X:رسوم تراخيص']}});
+T('مصروف بالاسم فقط يُنشئ 52xx و62xx',a.ok&&a.l&&/^52/.test(a.d)&&/^62/.test(a.x),a);
+// 3) كود يدوي صحيح ومرفوض
+const c=await pg.evaluate(async()=>{var r1=await cmSave('exp','عمولات',{d:'5250',x:'6250'},false);var r2=await cmSave('exp','عمولات2',{d:'5250'},false);var r3=await cmSave('exp','س',{d:'1234'},false);return{r1:r1,r2:r2,r3:r3,d:S.cfg.coaMap['D:عمولات']}});
+T('كود يدوي يُقبل',c.r1&&c.d==='5250',c);T('كود مكرر مرفوض',!c.r2,c);T('كود خارج النطاق مرفوض',!c.r3,c);
+// 4) نوع إيراد جديد ← حساب 41xx تلقائي، والقيد يذهب إليه
+const r=await pg.evaluate(async()=>{var ok=await cmSave('rev','أعمال إضافية',{},false);var code=S.cfg.rcatAcc['أعمال إضافية'];S.txs=[{id:'r1',type:'revenue',status:'approved',project_id:'p1',date:'2026-10-01',amount:1000,kind:'أعمال إضافية',account_id:'k'},{id:'r2',type:'revenue',status:'approved',project_id:'p1',date:'2026-10-02',amount:500,kind:'مستخلص جاري',account_id:'k'}];perfClear();var L=coaTree('');var f=function(c){var n=L.filter(function(x){return x.code===c})[0];return n?n.bal:null};return{ok:ok,code:code,bal:f(code),b4101:f('4101')}});
+T('نوع الإيراد يأخذ 41xx جديدًا',r.ok&&/^41\d\d$/.test(r.code),r);T('الإيراد قُيّد على حسابه',r.bal===1000,r);T('غير المصنّف بقي على 4101',r.b4101===500,r);
+// 5) حذف: غير مستخدم يُحذف، المستخدم يُمنع
+const d=await pg.evaluate(async()=>{S.cm.tab='rev';window.confirm=()=>true;await ACT.cmDel('أعمال إضافية');var still=S.cfg.rcats.indexOf('أعمال إضافية')>=0;S.cm.tab='exp';await ACT.cmDel('عمولات');return{still:still,gone:S.cfg.ecats.indexOf('عمولات')<0}});
+T('المستخدم لا يُحذف',d.still,d);T('غير المستخدم يُحذف',d.gone,d);
+console.log('نجح',ok,'فشل',bad);await b.close()})();
