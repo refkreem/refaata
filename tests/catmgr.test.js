@@ -21,4 +21,7 @@ T('المستخدم لا يُحذف',d.still,d);T('غير المستخدم يُ�
 // 6) ربط أنواع المستندات يتفوق على التخمين
 const m=await pg.evaluate(async()=>{var g0=ledKindDefault('الرواتب و الاجور');docMapSet('مشتريات',{kind:'sup',acc:'k',cat:'رسوم تراخيص'});docMapSet('الرواتب و الاجور',{kind:'exp'});await ACT.ledSaveDm();var a=docMapGet('مشتريات  '),b=docMapGet('الرواتب و الاجور');S.cm.tab='doc';var html=VIEWS.cats();var okAdd=/مشتريات/.test(html);return{g0:g0,a:a,b:b,okAdd:okAdd}});
 T('الربط المحفوظ يُقرأ',m.a&&m.a.kind==='sup'&&m.a.cat==='رسوم تراخيص'&&m.b.kind==='exp',m);T('الصفحة تعرض الربط',m.okAdd,m);
+// 7) قائمة التسجيل كـ تحوي التصنيفات وتقبل الجديد
+const k=await pg.evaluate(async()=>{S.cfg.ecats=(S.cfg.ecats||[]).concat(['رسوم تراخيص']);var o=ledKindOpts({kind:'exp',cat:'رسوم تراخيص'});var d={kind:'lab'};ledKindSet(d,'c:رسوم تراخيص');var e={kind:'exp',cat:'x'};ledKindSet(e,'sup');return{has:o.indexOf('value="c:رسوم تراخيص" selected')>=0,newOpt:o.indexOf('__new')>=0,d:d,e:e}});
+T('القائمة تعرض التصنيفات وخيار الجديد',k.has&&k.newOpt,k);T('اختيار تصنيف يجعله مصروفًا به',k.d.kind==='exp'&&k.d.cat==='رسوم تراخيص',k);T('العودة لنوع أساسي تمسح التصنيف',k.e.kind==='sup'&&!k.e.cat,k);
 console.log('نجح',ok,'فشل',bad);await b.close()})();

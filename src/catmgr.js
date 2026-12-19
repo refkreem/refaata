@@ -43,10 +43,10 @@ document.addEventListener('change',function(e){var t=e.target;if(t&&t.dataset&&t
 ACT.ledSaveDm=async function(){var n=0;Object.keys(S.led.dm||{}).forEach(function(k){if(String(k).trim()){docMapSet(k,S.led.dm[k]);n++}});await saveCfg();toast('حُفظ ربط '+n+' نوع مستند — يُستعمل تلقائيًا في التحميلات القادمة')};
 function docForm(key){var m=key?(S.cfg.docMap||{})[key]:null;
  modal(m?'تعديل ربط نوع مستند':'ربط نوع مستند جديد','<div class="fg">'+fld('اسم نوع المستند كما يظهر في ملف المحاسب (اكتبه بحرية)',inp('dm_n',m?m.n:'','text',m?'readonly':''),'full')+
-  fld('يُسجَّل كـ','<select id="dm_k">'+LED_KINDS.map(function(x){return'<option value="'+x[0]+'"'+((m?m.kind:'exp')===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>')+
+  fld('يُسجَّل كـ','<select id="dm_k">'+ledKindOpts(m||{kind:'exp'})+'</select>')+
   fld('الحساب (اختياري — فارغ = بدون تحريك رصيد)','<select id="dm_a"><option value="">بدون حساب</option>'+S.accounts.map(function(a){return'<option value="'+a.id+'"'+(m&&m.acc===a.id?' selected':'')+'>'+h(a.name)+'</option>'}).join('')+'</select>')+
-  fld('تصنيف المصروف (اختياري — اكتب أو اختر)',inp('dm_c',m?m.cat||'':'','text','list="dm_cl" placeholder="فارغ = حسب بند الملف"'),'full')+'<datalist id="dm_cl">'+(S.cfg.ecats||[]).map(function(c){return'<option value="'+h(c)+'">'}).join('')+'</datalist></div>',
-  {save:async function(){var n=String(v$('dm_n')||'').trim();if(!n){toast('اكتب اسم نوع المستند');return false}docMapSet(n,{kind:v$('dm_k'),acc:v$('dm_a'),cat:String(v$('dm_c')||'').trim()});await saveCfg();closeModal();render();toast('تم حفظ الربط');return false}})}
+  '</div>',
+  {save:async function(){var n=String(v$('dm_n')||'').trim();if(!n){toast('اكتب اسم نوع المستند');return false}var o={kind:'exp',acc:v$('dm_a'),cat:''};if(v$('dm_k')==='__new'){var nn=String(prompt('اسم التصنيف الجديد')||'').trim();if(!nn){toast('لم يُكتب اسم');return false}await catEnsure(nn);o.cat=nn}else ledKindSet(o,v$('dm_k'));docMapSet(n,o);await saveCfg();closeModal();render();toast('تم حفظ الربط');return false}})}
 ACT.dmAdd=function(){docForm('')};ACT.dmEdit=function(k){docForm(k)};
 ACT.dmDel=async function(k){if(!confirm('حذف هذا الربط؟\nالخطأ: ربط قديم ← لماذا: يفرض نوعًا لم يعد صحيحًا ← الصحيح: يُحذف فيعود التخمين بالكلمات (ويمكنك تغييره عند كل تحميل).'))return;delete S.cfg.docMap[k];await saveCfg();render();toast('حُذف الربط')};
 function cmDocView(){var dm=S.cfg.docMap||{},kn={};LED_KINDS.forEach(function(x){kn[x[0]]=x[1]});var an={};S.accounts.forEach(function(a){an[a.id]=a.name});
@@ -55,3 +55,10 @@ function cmDocView(){var dm=S.cfg.docMap||{},kn={};LED_KINDS.forEach(function(x)
   '<div class="tabs noprint" style="margin-bottom:10px"><button class="btn" data-a="cmTab" data-p="exp">المصروفات</button><button class="btn" data-a="cmTab" data-p="rev">الإيرادات</button><button class="btn p" data-a="cmTab" data-p="doc">أنواع مستندات السجل ('+rows.length+')</button></div>'+
   '<div class="hint"><b>الخطأ:</b> ترك البرنامج يخمّن نوع التسجيل من كلمات الاسم ← <b>لماذا يضر:</b> «الرواتب» قد تُسجَّل عمالة و«مشتريات» قد تُسجَّل نثرية فتتشوه التكلفة ← <b>الصحيح:</b> اكتب هنا مرة واحدة كيف يُسجَّل كل نوع مستند يستعمله المحاسب (نوع التسجيل + حساب + تصنيف، وكلها اختيارية)، فيُستعمل بدل التخمين في «استيراد سجل مصروفات مجمّع». ما لم تربطه يبقى تخمينه القديم قابلًا للتعديل عند التحميل، ويمكنك حفظ اختياراتك من هناك بزر «احفظ هذه الاختيارات».</div>'+
   tbl([{h:'نوع المستند في الملف'},{h:'يُسجَّل كـ'},{h:'الحساب'},{h:'التصنيف'},{h:''}],rows,{empty:'لا ربط محفوظ — أضف نوعًا، أو حمّل ملفًا واحفظ اختياراتك من خطوة «٣) أنواع المستندات»'}))}
+/* قائمة «التسجيل كـ»: الأنواع الأساسية + تصنيفات مصروفاتك + إضافة تصنيف جديد؛ اختيار تصنيف = مصروف بذلك التصنيف (وحسابه في الدليل) */
+function ledKindOpts(d){var cur=d.kind==='exp'&&d.cat?'c:'+d.cat:d.kind;
+ return LED_KINDS.map(function(x){return'<option value="'+x[0]+'"'+(cur===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+
+  '<optgroup label="مصروف بتصنيف محدد">'+(S.cfg.ecats||[]).map(function(c){return'<option value="c:'+h(c)+'"'+(cur==='c:'+c?' selected':'')+'>مصروف: '+h(c)+'</option>'}).join('')+'</optgroup><option value="__new">＋ تصنيف مصروف جديد…</option>'}
+function ledKindSet(d,val,key){if(val&&val.indexOf('c:')===0){d.kind='exp';d.cat=val.slice(2)}
+ else if(val==='__new'){var n=String(prompt('اسم تصنيف المصروف الجديد (يُربط بدليل الحسابات تلقائيًا)')||'').trim();if(n){catEnsure(n).then(function(){d.kind='exp';d.cat=n;toast('أُضيف التصنيف «'+n+'» وربط بدليل الحسابات');render()})}else render();return}
+ else{d.kind=val;d.cat=''}}
