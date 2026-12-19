@@ -38,4 +38,6 @@ await ev(()=>{S.projects.push({id:'good',name:'صيانة وترميم مبنى 
 await ev(()=>go('ledimp'));await pg.fill('#led_ta',TSV);await pg.click('[data-a=ledRead]');await pg.waitForTimeout(200);await ev(()=>{S.led.map={'مبنى س':'good'};S.led.dm['بنك فيصل'].acc='bk'});await pg.click('[data-a=ledGo]');await pg.waitForTimeout(500);
 const rl=await ev(()=>({good:S.txs.filter(t=>t.project_id==='good').length,old:S.txs.filter(t=>t.project_id==='old').length,all:S.txs.length,rev:projTotals('good').revenue,msg:S.led.done&&S.led.done.replace(/<[^>]*>/g,'').slice(0,160)}));
 T('إعادة التحميل تنقل الحركات للمشروع الصحيح بلا تكرار',rl.good===5&&rl.old===0&&rl.all===5&&rl.rev===1300000,rl);
+const mm=await ev(()=>{S.cfg.siteMap={};S.projects=[{id:'a',name:'صيانة وترميم مبني العميد كلية الطب',boq:[]},{id:'b',name:'واجهات مباني شريف مختار و المطبخ و المنيل قصر العيني بكلية الطب قصر عيني.2026',boq:[]},{id:'c',name:'مردم الدور الرابع كلية الطب هشام الساكت 2026',boq:[]},{id:'d',name:'صيانة وترميم مبنى 1 و 2 - مدينة رعاية الطالبات',boq:[]}];return[ledMatchProj('مبنى العميد كلية طب القصر العينى2026.'),ledMatchProj('واجهات مباني شريف مختار المنيل قصر العيني 2026')]});
+T('العميد يطابق مشروع العميد لا مشروع واجهات شريف مختار',mm[0]==='a'&&mm[1]==='b',mm);
 console.log('نجح',ok,'فشل',bad);await b.close()})();
