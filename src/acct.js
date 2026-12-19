@@ -28,6 +28,9 @@ function coaTable(){var M={};COA_DEFAULT.forEach(function(r){M[r[0]]={code:r[0],
  var off=S.cfg.coaOff||{};Object.keys(M).forEach(function(c){if(!M[c].p)M[c].p=coaParent(c,M);if(off[c])M[c].off=true});
  S.accounts.forEach(function(a,i){var c='11'+('0'+(i+1)).slice(-2);M['T:'+a.id]={code:c,n:(a.kind==='cash'?'خزينة — ':'بنك — ')+a.name,t:'A',g:false,k:c,p:'1100',auto:true}});
  return M}
+/* بند مصروف جديد: يُسجَّل في قائمة تصنيفات المصروفات ويُنشأ له حسابان في دليل الحسابات (تكلفة مباشرة 52xx إذا حُمّل على مشروع، ومصروف شركة 62xx إن لم يكن له مشروع)، فيظهر في شجرة الحسابات وتحليل التكاليف ويُقرأ كمصروف في النماذج والمحمّل */
+async function catEnsure(name){var n=String(name||'').trim().replace(/\s+/g,' ');if(!n)return'';S.cfg.ecats=S.cfg.ecats||[];if(S.cfg.ecats.indexOf(n)<0)S.cfg.ecats.push(n);coaDynCode('D:'+n);coaDynCode('X:'+n);await saveCfg();return n}
+document.addEventListener('change',async function(e){var s=e.target;if(!s||s.tagName!=='SELECT'||s.value!=='__new'||!/^(t_cat|qx_cat)$/.test(s.id||''))return;var nm=prompt('اسم بند المصروف الجديد (يُنشأ تلقائيًا في دليل الحسابات والتكاليف):','');var n=nm?await catEnsure(nm):'';if(!n){s.selectedIndex=0;return}var o=[].filter.call(s.options,function(x){return x.value===n})[0];if(!o){o=document.createElement('option');o.value=o.textContent=n;s.insertBefore(o,s.querySelector('option[value=__new]'))}s.value=n;toast('أُضيف البند «'+n+'» — حساب تكلفة '+S.cfg.coaMap['D:'+n]+' / مصروف شركة '+S.cfg.coaMap['X:'+n])},true);
 function acctInfo(a,M){M=M||coaTable();if(M[a])return M[a];var c=String(a).slice(2);if(a.indexOf('D:')===0){var d=coaDynCode(a);return{code:d,n:'تكلفة مباشرة — '+c,t:'C',k:d,p:'5200',auto:true}}if(a.indexOf('X:')===0){var x=coaDynCode(a);return{code:x,n:c,t:'X',k:x,p:'6200',auto:true}}if(a.indexOf('T:')===0)return{code:'1190',n:'حساب محذوف ('+c+')',t:'A',k:'1190',p:'1100',auto:true};return{code:a,n:a,t:'A',k:a}}
 function cashAcc(id){return id&&acc(id)?'T:'+id:'1199'}
 var _rm=null;
