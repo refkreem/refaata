@@ -35,6 +35,10 @@ function acctInfo(a,M){M=M||coaTable();if(M[a])return M[a];var c=String(a).slice
 function cashAcc(id){return id&&acc(id)?'T:'+id:'1199'}
 var _rm=null;
 function retRelMap(){var held={},map={};by(TX().filter(function(t){return t.type==='revenue'&&t.project_id}),function(t){return t.date+(t.at||'')}).forEach(function(t){var w=whOf(t);if(w.ret){held[t.project_id]=(held[t.project_id]||0)+w.ret}if(t.kind==='محتجز / ضمان أعمال'&&(held[t.project_id]||0)>0){var r=Math.min(held[t.project_id],num(t.amount));map[t.id]=r;held[t.project_id]-=r}});return map}
+/* استقطاعات العميل غير المستردة (ضرائب، تأمينات اجتماعية، دمغة…) تُحمَّل تكلفة على المشروع؛ المحتجز (ret) يبقى أصلًا مستردًا. يُضبط من «التصنيفات ← الإيرادات» */
+var WH_COST_DEF={tax:1,ins:1,oth:1};
+function whCostKeys(){var c=S.cfg.whCost||WH_COST_DEF;return['vat','tax','ins','oth'].filter(function(k){return c[k]})}
+function whCostOf(t){var w=whOf(t),s=0;whCostKeys().forEach(function(k){s+=w[k]||0});return r2(s)}
 function whOf(t){var o={sum:0,list:[]};(t.wh||[]).forEach(function(w){var v=num(w.amt);if(!v)return;o[w.k]=(o[w.k]||0)+v;o.sum+=v;o.list.push(w)});return o}
 function revNet(t){return num(t.amount)-whOf(t).sum}
 function revOf(t,rm){return num(t.amount)-((rm||retRelMap())[t.id]||0)}
@@ -46,7 +50,7 @@ function jeLines(t,rm){var L=[];function P(a,x,p,w){x=r2(x);if(!x)return;L.push(
  case'expense':{var cat=t.category||'أخرى';if(t.payroll_id)P(t.project_id?'5104':'6101',a);else if(isVatSettle(t))P('2301',a);else if(t.refund)P('1305',a);else P((t.project_id?'D:':'X:')+cat,a);var lb=num(t.liab),ar=num(t.advrec);P(cash,-(a-lb-ar));if(lb)P('2103',-lb);if(ar)P('1302',-ar);break}
  case'adv':P(t.kind==='worker'?'1302':'1301',a,undefined,t.party||cname(t.party_id));P(cash,-a);break;
  case'payment':P(t.kind==='supplier'?'2101':'2102',a,undefined,t.party||cname(t.party_id));P(cash,-a);break;
- case'revenue':{var w=whOf(t),vo=num(t.vat_out),rel=(rm||retRelMap())[t.id]||0;P(cash,a-w.sum);WH_TYPES.forEach(function(x){if(w[x.k])P(x.a,w[x.k])});if(rel)P('1305',-rel);P((S.cfg.rcatAcc||{})[t.kind]||'4101',-(a-rel-vo));P('2301',-vo);break}
+ case'revenue':{var w=whOf(t),vo=num(t.vat_out),rel=(rm||retRelMap())[t.id]||0;P(cash,a-w.sum);var wck=whCostKeys();WH_TYPES.forEach(function(x){if(w[x.k])P(wck.indexOf(x.k)>=0?(t.project_id?'D:':'X:')+'استقطاعات غير مستردة من العميل':x.a,w[x.k])});if(rel)P('1305',-rel);P((S.cfg.rcatAcc||{})[t.kind]||'4101',-(a-rel-vo));P('2301',-vo);break}
  case'transfer':P(cashAcc(t.to),a,null);P(cashAcc(t.from),-a,null);break}
  return L}
 function openingLines(){var L=[],tot=0;function P(a,x,w){x=r2(x);if(!x)return;L.push({a:a,d:x>0?x:0,c:x<0?-x:0,p:null,w:w||''});tot+=x}

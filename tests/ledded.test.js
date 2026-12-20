@@ -22,13 +22,13 @@ await ev(()=>{S.led.dm['بنك فيصل'].acc='bk'});await pg.click('[data-a=led
 const o=await ev(()=>{const rv=S.txs.filter(t=>t.type==='revenue');return{n:S.txs.length,rv:rv.map(t=>[t.amount,(t.wh||[]).map(w=>w.k+':'+w.amt).join()]),cost:Math.round(projTotals('p1').cost),bank:accStats(S.accounts[0]).bal,store:S.txs.filter(t=>t.date==='2026-09-19').length,ref:S.txs.filter(t=>t.refund).length,atoms:Math.round(costAtoms({project:'p1'}).reduce((a,x)=>a+x.amount,0))}});
 T('الاستقطاع ضُمّ للمستخلص: الإجمالي 1,300,000',o.rv.length===1&&o.rv[0][0]===1300000,o.rv);
 T('التقسيم: محتجز 200,000 + ضريبة 100,000',o.rv[0][1]==='ret:200000,tax:100000',o.rv);
-T('الاستقطاع والمرتجع ليسا تكلفة: التكلفة = 1000+500+1050',o.cost===2550,o.cost);T('التأمين الابتدائي مسترد لا تكلفة ومخصوم من الخزينة',o.ref===1&&o.atoms===2550,o);
+T('المحتجز والمرتجع ليسا تكلفة، والضريبة المستقطعة تكلفة: 2550+100000',o.cost===102550,o.cost);T('التأمين الابتدائي مسترد لا تكلفة ومخصوم من الخزينة',o.ref===1&&o.atoms===102550,o);
 T('البنك يستلم الصافي 1,000,000 فقط',o.bank===1000000,o.bank);
 T('تاريخ بشرطتين 19//09 قُرئ',o.store===1,o);
 await ev(()=>{S.projects.push({id:'p2',name:'صيانة وترميم مبنى س الكبير',value:0,boq:[]});S.ledMv={from:'p1',to:'p2'}});
 await pg.evaluate(()=>{window.confirm=()=>true});await pg.evaluate(()=>ACT.ledMove());await pg.waitForTimeout(300);
 const mv=await ev(()=>({a:S.txs.filter(t=>t.project_id==='p2').length,b:S.txs.filter(t=>t.project_id==='p1').length,rv:projTotals('p2').revenue,cost:Math.round(projTotals('p2').cost)}));
-T('نقل السجل للمشروع الآخر بلا تغيير مبالغ',mv.b===0&&mv.a===5&&mv.cost===2550&&mv.rv===1300000,mv);
+T('نقل السجل للمشروع الآخر بلا تغيير مبالغ',mv.b===0&&mv.a===5&&mv.cost===102550&&mv.rv===1300000,mv);
 const mt=await ev(()=>{S.cfg.siteMap={};S.projects=[{id:'w',name:'صيانة وترميم مبني العميد كلية الطب',boq:[]},{id:'x',name:'صيانة وترميم مبنى 1 و 2 - مدينة رعاية الطالبات',boq:[]}];return ledMatchProj('مبنى العميد كلية طب القصر العينى2026.')});
 T('اسم المحاسب يطابق مشروع العميد القائم تلقائيًا',mt==='w',mt);
 /* تحميل أول على مشروع جديد ثم إعادة التحميل بعد وجود المشروع القائم: يجب أن تنتقل الحركات لا أن تُهمل كمكررة */

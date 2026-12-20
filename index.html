@@ -273,7 +273,7 @@ function cname(id){var c=S.cfg.contractors.filter(function(x){return x.id===id})
 function boqItem(pid,bid){var p=proj(pid);if(!p)return null;return p.boq.filter(function(b){return b.id===bid})[0]||null}
 function boqLabel(b){return(b.code?b.code+' - ':'')+b.name}
 function lineVal(l){return num(l.qty)*num(l.price)}
-function costOf(t){switch(t.type){case'purchase':return t.to_stock?0:num(t.total)-num(t.vat);case'stock':return t.kind==='out'?num(t.amount):0;case'sub':return num(t.gross)-num(t.prior_paid);case'labor':return num(t.total);case'expense':return t.project_id&&!isVatSettle(t)&&!t.refund?num(t.amount):0}return 0}
+function costOf(t){switch(t.type){case'purchase':return t.to_stock?0:num(t.total)-num(t.vat);case'stock':return t.kind==='out'?num(t.amount):0;case'sub':return num(t.gross)-num(t.prior_paid);case'labor':return num(t.total);case'expense':return t.project_id&&!isVatSettle(t)&&!t.refund?num(t.amount):0;case'revenue':return t.project_id&&typeof whCostOf==='function'?whCostOf(t):0}return 0}
 function cashMoves(t){var m=[];function o(a,v){if(num(v)&&a)m.push({acc:a,amt:-num(v)})}
  if(t.type==='adv'&&t.kind==='repay'){if(t.account_id&&num(t.amount))m.push({acc:t.account_id,amt:num(t.amount)});return m}
  switch(t.type){case'purchase':o(t.account_id,t.paid);break;case'sub':o(t.account_id,t.paid);break;case'labor':o(t.account_id,t.net);break;case'expense':o(t.account_id,num(t.amount)-num(t.liab)-num(t.advrec));break;case'adv':case'payment':o(t.account_id,t.amount);break;
@@ -850,6 +850,7 @@ function costAtoms(f){f=f||{};var out=[];TX().forEach(function(t){if(f.project&&
  else if(t.type==='stock'){if(t.kind==='out')add('مشتريات','صرف من المخزن',t.item||'',t.boq_id,tot,t.item)}
  else if(t.type==='sub'){(t.lines||[]).forEach(function(l,i){var v=(num(l.qty)-num(l.qty_prev))*num(l.price);add('مقاولو باطن',cname(t.party_id),(l.name||'')+' — '+cname(t.party_id),l.boq_id,v,cname(t.party_id),{i:i})})}
  else if(t.type==='labor'){if(t.rows&&t.rows.length)t.rows.forEach(function(w,i){add('عمالة',w.work||'',w.name+(w.work?' — '+w.work:''),w.boq_id||t.boq_id,w.total,w.name,{i:i})});else add('عمالة','','أجور عمالة',t.boq_id,t.total)}
+ else if(t.type==='revenue'){add('مصروفات غير مباشرة','استقطاعات غير مستردة (ضرائب وتأمينات)','استقطاعات من المستخلص'+(t.ref?' '+t.ref:''),null,tot)}
  else if(t.type==='expense'){if(t.refund)return;var pay=!!t.payroll_id;add(pay?'رواتب':'مصروفات غير مباشرة',t.category||'',(t.desc||t.category||''),t.boq_id,t.amount)}
  var s=sum(A,function(a){return a.amount});if(Math.abs(s-tot)>0.5)add(A.length?A[0].group:'أخرى','فرق غير موزع على سطور','',null,tot-s);
  A.forEach(function(a){out.push(a)})});return out}
@@ -1484,6 +1485,10 @@ function acctInfo(a,M){M=M||coaTable();if(M[a])return M[a];var c=String(a).slice
 function cashAcc(id){return id&&acc(id)?'T:'+id:'1199'}
 var _rm=null;
 function retRelMap(){var held={},map={};by(TX().filter(function(t){return t.type==='revenue'&&t.project_id}),function(t){return t.date+(t.at||'')}).forEach(function(t){var w=whOf(t);if(w.ret){held[t.project_id]=(held[t.project_id]||0)+w.ret}if(t.kind==='محتجز / ضمان أعمال'&&(held[t.project_id]||0)>0){var r=Math.min(held[t.project_id],num(t.amount));map[t.id]=r;held[t.project_id]-=r}});return map}
+/* استقطاعات العميل غير المستردة (ضرائب، تأمينات اجتماعية، دمغة…) تُحمَّل تكلفة على المشروع؛ المحتجز (ret) يبقى أصلًا مستردًا. يُضبط من «التصنيفات ← الإيرادات» */
+var WH_COST_DEF={tax:1,ins:1,oth:1};
+function whCostKeys(){var c=S.cfg.whCost||WH_COST_DEF;return['vat','tax','ins','oth'].filter(function(k){return c[k]})}
+function whCostOf(t){var w=whOf(t),s=0;whCostKeys().forEach(function(k){s+=w[k]||0});return r2(s)}
 function whOf(t){var o={sum:0,list:[]};(t.wh||[]).forEach(function(w){var v=num(w.amt);if(!v)return;o[w.k]=(o[w.k]||0)+v;o.sum+=v;o.list.push(w)});return o}
 function revNet(t){return num(t.amount)-whOf(t).sum}
 function revOf(t,rm){return num(t.amount)-((rm||retRelMap())[t.id]||0)}
@@ -1495,7 +1500,7 @@ function jeLines(t,rm){var L=[];function P(a,x,p,w){x=r2(x);if(!x)return;L.push(
  case'expense':{var cat=t.category||'أخرى';if(t.payroll_id)P(t.project_id?'5104':'6101',a);else if(isVatSettle(t))P('2301',a);else if(t.refund)P('1305',a);else P((t.project_id?'D:':'X:')+cat,a);var lb=num(t.liab),ar=num(t.advrec);P(cash,-(a-lb-ar));if(lb)P('2103',-lb);if(ar)P('1302',-ar);break}
  case'adv':P(t.kind==='worker'?'1302':'1301',a,undefined,t.party||cname(t.party_id));P(cash,-a);break;
  case'payment':P(t.kind==='supplier'?'2101':'2102',a,undefined,t.party||cname(t.party_id));P(cash,-a);break;
- case'revenue':{var w=whOf(t),vo=num(t.vat_out),rel=(rm||retRelMap())[t.id]||0;P(cash,a-w.sum);WH_TYPES.forEach(function(x){if(w[x.k])P(x.a,w[x.k])});if(rel)P('1305',-rel);P((S.cfg.rcatAcc||{})[t.kind]||'4101',-(a-rel-vo));P('2301',-vo);break}
+ case'revenue':{var w=whOf(t),vo=num(t.vat_out),rel=(rm||retRelMap())[t.id]||0;P(cash,a-w.sum);var wck=whCostKeys();WH_TYPES.forEach(function(x){if(w[x.k])P(wck.indexOf(x.k)>=0?(t.project_id?'D:':'X:')+'استقطاعات غير مستردة من العميل':x.a,w[x.k])});if(rel)P('1305',-rel);P((S.cfg.rcatAcc||{})[t.kind]||'4101',-(a-rel-vo));P('2301',-vo);break}
  case'transfer':P(cashAcc(t.to),a,null);P(cashAcc(t.from),-a,null);break}
  return L}
 function openingLines(){var L=[],tot=0;function P(a,x,w){x=r2(x);if(!x)return;L.push({a:a,d:x>0?x:0,c:x<0?-x:0,p:null,w:w||''});tot+=x}
@@ -4000,7 +4005,7 @@ VIEWS.cats=function(){if(!isFin())return pg('تصنيفات الإيرادات �
   '<div class="tabs noprint" style="margin-bottom:10px"><button class="btn'+(tab==='exp'?' p':'')+'" data-a="cmTab" data-p="exp">المصروفات ('+(S.cfg.ecats||[]).length+')</button><button class="btn'+(tab==='rev'?' p':'')+'" data-a="cmTab" data-p="rev">الإيرادات ('+(S.cfg.rcats||[]).length+')</button><button class="btn" data-a="cmTab" data-p="doc">أنواع مستندات السجل ('+Object.keys(S.cfg.docMap||{}).length+')</button></div>'+
   '<div class="hint"><b>الخطأ:</b> تصنيف يُكتب في النموذج بلا حساب في الدليل ← <b>لماذا يضر:</b> يضيع من ميزان المراجعة وتحليل التكاليف ويُجمع في بند «أخرى» ← <b>الصحيح:</b> كل تصنيف هنا له حسابه في الدليل (تلقائي أو بكود تكتبه)، فيُقرأ فورًا كمصروف أو إيراد في النماذج والمحمّلات وتقارير التكلفة. التصنيف الذي عليه حركات لا يُحذف.</div>'+
   '<div class="flt noprint"><input data-f="cm.q" placeholder="ابحث في التصنيفات" value="'+h(S.cm.q||'')+'"></div>'+
-  tbl([{h:'التصنيف'},{h:'حساب الدليل'},{h:'الحركات',n:1},{h:'الإجمالي',n:1},{h:'أثره'},{h:''}],rows,{empty:'لا توجد تصنيفات — اضغط «＋ تصنيف جديد»'})+
+  (tab==='rev'?cmWhCard():'')+tbl([{h:'التصنيف'},{h:'حساب الدليل'},{h:'الحركات',n:1},{h:'الإجمالي',n:1},{h:'أثره'},{h:''}],rows,{empty:'لا توجد تصنيفات — اضغط «＋ تصنيف جديد»'})+
   '<div class="hint" style="margin-top:8px">الشجرة الكاملة بالأرصدة في «المحاسبة ← دليل الحسابات».</div>')};
 ACT.cmTab=function(t){S.cm.tab=t==='rev'?'rev':t==='doc'?'doc':'exp';render()};ACT.cmAdd=function(){cmForm(S.cm.tab,null)};ACT.cmEdit=function(n){cmForm(S.cm.tab,n)};
 ACT.cmDel=async function(n){var tab=S.cm.tab;if(cmUse(tab,n,true).c){toast('عليه حركات — لا يُحذف');return}if(!confirm('حذف التصنيف «'+n+'»؟\nالخطأ: تصنيف غير مستخدم ← لماذا: يزحم القوائم ← الصحيح: يُحذف ولا يمس أي حركة.'))return;var k=tab==='exp'?'ecats':'rcats';S.cfg[k]=(S.cfg[k]||[]).filter(function(x){return x!==n});if(S.cfg.rcatAcc)delete S.cfg.rcatAcc[n];await saveCfg();render();toast('حُذف التصنيف')};
@@ -4032,6 +4037,11 @@ function ledKindOpts(d){var cur=d.kind==='exp'&&d.cat?'c:'+d.cat:d.kind;
 function ledKindSet(d,val,key){if(val&&val.indexOf('c:')===0){d.kind='exp';d.cat=val.slice(2)}
  else if(val==='__new'){var n=String(prompt('اسم تصنيف المصروف الجديد (يُربط بدليل الحسابات تلقائيًا)')||'').trim();if(n){catEnsure(n).then(function(){d.kind='exp';d.cat=n;toast('أُضيف التصنيف «'+n+'» وربط بدليل الحسابات');render()})}else render();return}
  else{d.kind=val;d.cat=''}}
+/* استقطاعات العميل: أيها يُحمَّل تكلفة على المشروع وأيها أصل مسترد */
+function cmWhCard(){var c=S.cfg.whCost||WH_COST_DEF;return'<div class="card"><h3>استقطاعات العميل من المستخلص: تكلفة أم مسترد؟</h3><div class="hint"><b>الخطأ:</b> اعتبار كل الاستقطاعات مستردة ← <b>لماذا يضر:</b> الضرائب والتأمينات المخصومة لا ترجع فتظهر ربحية المشروع أعلى من الحقيقة ← <b>الصحيح:</b> المحتجز (ضمان الأعمال) أصل مسترد دائمًا، وما تعلّمه هنا يُحمَّل تكلفة على المشروع (حساب «استقطاعات غير مستردة من العميل» ضمن التكاليف غير المباشرة).</div><div class="flt">'+
+ WH_TYPES.filter(function(x){return x.k!=='ret'}).map(function(x){return'<label><input type="checkbox" data-wck="'+x.k+'"'+(c[x.k]?' checked':'')+'> '+h(x.n)+' ← تكلفة</label>'}).join(' ')+'</div></div>'}
+ACT.whCostSet=async function(k){S.cfg.whCost=Object.assign({},S.cfg.whCost||WH_COST_DEF);S.cfg.whCost[k]=S.cfg.whCost[k]?0:1;await saveCfg();if(typeof perfClear==='function')perfClear();render();toast(S.cfg.whCost[k]?'يُحمَّل كتكلفة على المشروع':'يُعتبر أصلًا مستردًا')};
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.wck)ACT.whCostSet(t.dataset.wck)});
 /* ===== البحث الذكي: كل خانة بحث في التطبيق تقترح الأسماء من أول حرف، وتفلتر الجدول أثناء الكتابة ===== */
 /* الأسماء من: المقاولون، العمال، الموردون، العملاء، الموظفون، المشاريع، أصناف المخزن. الاقتراح اختياري: الكتابة الحرة تبقى كما هي. */
 (function(){
@@ -4138,7 +4148,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261220-0121';
+var BUILD='20261220-0129';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
