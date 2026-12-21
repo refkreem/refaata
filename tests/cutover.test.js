@@ -16,7 +16,7 @@ let ok = 0, bad = 0; const T = (n, c, x) => { if (c) { ok++; console.log('  ✔'
   T('رصيد افتتاحي لسلسلة المقاول = 1500 وآخر تاريخ 20-11', base && base.base === 1500 && base.last === '2026-11-20', base);
   // سجل جديد بعد وجود أسبوعي: يُتجاهل ما بعد بداية الأسبوعي
   await ev(() => { S.txs.push({ id: 'w1', type: 'expense', date: '2026-11-25', project_id: 'p2', amount: 50, category: 'x', status: 'approved', imp_batch: '2026-11-19→2026-11-25', imp_key: 'wk1' }); });
-  await ev(async () => { S.led = { rows: [{ date: '2026-11-24', doc: 'م', no: '', proj: 'آخر', band: '', unit: '', qty: 0, det: 'ق', cert: 0, amt: 70 }, { date: '2026-11-26', doc: 'م', no: '', proj: 'آخر', band: '', unit: '', qty: 0, det: 'ب', cert: 0, amt: 80 }], map: { 'آخر': 'p2' }, dm: { 'م': { kind: 'exp', acc: '' } } }; await ACT.ledGo() });
+  await ev(async () => { S.led = { rows: [{ date: '2026-11-24', doc: 'عهدة محمد', no: '', proj: 'آخر', band: '', unit: '', qty: 0, det: 'ق', cert: 0, amt: 70 }, { date: '2026-11-26', doc: 'عهدة محمد', no: '', proj: 'آخر', band: '', unit: '', qty: 0, det: 'ب', cert: 0, amt: 80 }], map: { 'آخر': 'p2' }, dm: { 'عهدة محمد': { kind: 'exp', acc: '' } } }; await ACT.ledGo() });
   const c = await ev(() => S.txs.filter(t => t.project_id === 'p2' && /سجل/.test(t.imp_batch || '')).map(t => t.date));
   T('صف السجل قبل بداية الأسبوعي يدخل وبعده يُتجاهل', c.length === 1 && c[0] === '2026-11-24', c);
   // رفض الحذف من قاعدة البيانات (permission-denied): حذف منطقي وليس فشلًا صامتًا
