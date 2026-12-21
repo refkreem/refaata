@@ -5,7 +5,7 @@ function expBoqText(t){return expBoqNames(t).join('، ')}
 function expBoqCell(t){var n=expBoqNames(t),ed=(t.type==='expense'||t.type==='stock')&&t.project_id&&!t.refund&&typeof isFin==='function'&&isFin();
  var txt=n.length?h(n.join('، ')):(t.project_id?'<span class="mut">—</span>':'<span class="mut">مصروف شركة</span>');
  var linked=!!(t.boq_id&&boqItem(t.project_id,t.boq_id));
- return ed?'<button class="btn sm noprint'+(n.length?'':' p')+'" data-a="expBoq" data-p="'+h(t.id)+'" title="ربط أو تغيير أو إضافة بند">'+(n.length?'✎ ':'＋ ')+(n.length?txt:'ربط بند')+'</button>'+(n.length&&!linked?'<br><small class="mut">مكتوب يدويًا</small>':''):txt}
+ return ed?'<button class="btn sm noprint'+(n.length?'':' p')+'" style="white-space:normal;text-align:right;max-width:220px" data-a="expBoq" data-p="'+h(t.id)+'" title="ربط أو تغيير أو إضافة بند">'+(n.length?'✎ ':'＋ ')+(n.length?txt:'ربط بند')+'</button>'+(n.length&&!linked?'<br><small class="mut">مكتوب يدويًا</small>':''):txt}
 function expBoqOpts(pid,sel){var p=proj(pid);return'<option value="">— بلا بند —</option>'+((p&&p.boq)||[]).map(function(b){return'<option value="'+h(b.id)+'"'+(b.id===sel?' selected':'')+'>'+h(boqLabel(b))+'</option>'}).join('')+'<option value="__new">＋ بند جديد في المقايسة…</option>'}
 ACT.expBoq=function(id){var t=S.txs.filter(function(x){return x.id===id})[0];if(!t||!t.project_id)return;var pid=t.project_id,p=proj(pid);
  var cur=t.boq_id&&boqItem(pid,t.boq_id)?t.boq_id:'';

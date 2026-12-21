@@ -37,6 +37,13 @@ let P = 0, F = 0; const T = (n, c, x) => { if (c) { P++; console.log('✓', n) }
   const it2 = await ev(() => cnItem('p1', proj('p1').boq[0]).N.map(n => n.sev + ':' + n.err));
   T('تكلفة 166,000 > سقف 143,000 + 15% ⇒ حرج', it2.some(x => x.startsWith('3:')), it2);
   T('لا رمل ولا أسمنت على البند ⇒ ملاحظة خامات', it2.some(x => x.includes('خامات')), it2);
+  // المقاول الذكي: لا تنبيه «الإنجاز 0%» لكل بند في مشروع لا يسجّل الإنجاز، ورقم «بلا بند» = رقم البانر
+  const sm = await ev(() => { S.projects[0].boq[0].budget = 1000; const it = smItems('p1', smTradeShare()); const n = it.reduce((a, x) => a + x.N.filter(m => /الإنجاز|إنجاز مسجّل/.test(m.err)).length, 0); return { hp: smHasProg('p1'), n, u: smUnlinked('p1').amt, b: sum(ngSlots().filter(x => x.pid === 'p1'), x => x.amt) } });
+  T('مشروع بلا إنجاز مسجّل ⇒ لا تنبيهات إنجاز لكل بند', sm.hp === false && sm.n === 0, sm);
+  T('«تكلفة بلا بند» في المقاول الذكي = رقم البانر', Math.abs(sm.u - sm.b) < 0.01, sm);
+  await ev(() => { go('smart'); S.lf.sm = { p: 'p1' }; render() });
+  T('شاشة المقاول الذكي تشرح غياب الإنجاز مرة واحدة', await ev(() => document.querySelector('#main').textContent.includes('لا يوجد إنجاز مسجّل')));
+  T('زر من المقاول الذكي إلى أسعار التكلفة', await ev(() => document.querySelector('#main').innerHTML.includes("go('costnorms')")));
   // الشاشة
   await ev(() => go('costnorms')); await pg.waitForTimeout(150);
   T('الشاشة في تبويبات المالية', await ev(() => HUBS.filter(h => h.id === 'h7')[0].v.indexOf('costnorms') >= 0));
