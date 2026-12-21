@@ -36,4 +36,7 @@ T('الفلتر بالتصنيف يعمل',x.l.length===1&&x.l[0]==='e2',x);T('�
 // 11) شيت المصروفات: نوع | تصنيف/حساب | جهة منفصلة
 const y=await pg.evaluate(()=>{S.cfg.coaMap=S.cfg.coaMap||{};S.cfg.coaMap['D:ضيافة']='5299';var t={id:'e9',type:'expense',status:'approved',project_id:'p1',boq_id:null,indirect:1,date:'2026-10-03',amount:900,category:'ضيافة',supplier:'السويدي',desc:'ضيافة زيارة',account_id:'k'};S.txs=[t,{id:'e8',type:'expense',status:'approved',project_id:null,date:'2026-10-04',amount:50,category:'ضيافة',account_id:'k'}];S.lf.exp={};var html=expListHtml();return{k:expTypeLabel(t),c:expCat(t),code:expAccCode(t),pt:partyOf(t),d:expDesc(t),k2:expTypeLabel(S.txs[1]),hasCol:html.indexOf('التصنيف / الحساب')>=0,cat:html.indexOf('5299')>=0}});
 T('النوع: غير مباشر والتصنيف منفصل والجهة السويدي',y.k==='مصروف غير مباشر'&&y.c==='ضيافة'&&y.pt==='السويدي'&&y.d==='ضيافة زيارة',y);T('بلا مشروع = مصروف شركة',y.k2==='مصروف شركة',y);T('العمود الجديد وكود الحساب يظهران',y.hasCol&&y.cat&&y.code==='5299',y);
+// 12) بحث التصنيف / الحساب
+const z=await pg.evaluate(()=>{S.lf.exp={cat:'ضيا'};var a=expList().length;S.lf.exp={cat:'5299'};var b=expList().length;S.lf.exp={cat:'غيرموجود'};var c=expList().length;S.lf.exp={};return{a:a,b:b,c:c}});
+T('البحث بالتصنيف والكود',z.a===2&&z.b===1&&z.c===0,z);
 console.log('نجح',ok,'فشل',bad);await b.close()})();
