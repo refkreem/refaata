@@ -28,22 +28,30 @@ function coaTable(){var M={};COA_DEFAULT.forEach(function(r){M[r[0]]={code:r[0],
  var off=S.cfg.coaOff||{};Object.keys(M).forEach(function(c){if(!M[c].p)M[c].p=coaParent(c,M);if(off[c])M[c].off=true});
  S.accounts.forEach(function(a,i){var c='11'+('0'+(i+1)).slice(-2);M['T:'+a.id]={code:c,n:(a.kind==='cash'?'خزينة — ':'بنك — ')+a.name,t:'A',g:false,k:c,p:'1100',auto:true}});
  return M}
+/* بند مصروف جديد: يُسجَّل في قائمة تصنيفات المصروفات ويُنشأ له حسابان في دليل الحسابات (تكلفة مباشرة 52xx إذا حُمّل على مشروع، ومصروف شركة 62xx إن لم يكن له مشروع)، فيظهر في شجرة الحسابات وتحليل التكاليف ويُقرأ كمصروف في النماذج والمحمّل */
+async function catEnsure(name){var n=String(name||'').trim().replace(/\s+/g,' ');if(!n)return'';S.cfg.ecats=S.cfg.ecats||[];if(S.cfg.ecats.indexOf(n)<0)S.cfg.ecats.push(n);coaDynCode('D:'+n);coaDynCode('X:'+n);await saveCfg();return n}
+document.addEventListener('change',async function(e){var s=e.target;if(!s||s.tagName!=='SELECT'||s.value!=='__new'||!/^(t_cat|qx_cat)$/.test(s.id||''))return;var nm=prompt('اسم بند المصروف الجديد (يُنشأ تلقائيًا في دليل الحسابات والتكاليف):','');var n=nm?await catEnsure(nm):'';if(!n){s.selectedIndex=0;return}var o=[].filter.call(s.options,function(x){return x.value===n})[0];if(!o){o=document.createElement('option');o.value=o.textContent=n;s.insertBefore(o,s.querySelector('option[value=__new]'))}s.value=n;toast('أُضيف البند «'+n+'» — حساب تكلفة '+S.cfg.coaMap['D:'+n]+' / مصروف شركة '+S.cfg.coaMap['X:'+n])},true);
 function acctInfo(a,M){M=M||coaTable();if(M[a])return M[a];var c=String(a).slice(2);if(a.indexOf('D:')===0){var d=coaDynCode(a);return{code:d,n:'تكلفة مباشرة — '+c,t:'C',k:d,p:'5200',auto:true}}if(a.indexOf('X:')===0){var x=coaDynCode(a);return{code:x,n:c,t:'X',k:x,p:'6200',auto:true}}if(a.indexOf('T:')===0)return{code:'1190',n:'حساب محذوف ('+c+')',t:'A',k:'1190',p:'1100',auto:true};return{code:a,n:a,t:'A',k:a}}
 function cashAcc(id){return id&&acc(id)?'T:'+id:'1199'}
 var _rm=null;
 function retRelMap(){var held={},map={};by(TX().filter(function(t){return t.type==='revenue'&&t.project_id}),function(t){return t.date+(t.at||'')}).forEach(function(t){var w=whOf(t);if(w.ret){held[t.project_id]=(held[t.project_id]||0)+w.ret}if(t.kind==='محتجز / ضمان أعمال'&&(held[t.project_id]||0)>0){var r=Math.min(held[t.project_id],num(t.amount));map[t.id]=r;held[t.project_id]-=r}});return map}
+/* استقطاعات العميل غير المستردة (ضرائب، تأمينات اجتماعية، دمغة…) تُحمَّل تكلفة على المشروع؛ المحتجز (ret) يبقى أصلًا مستردًا. يُضبط من «التصنيفات ← الإيرادات» */
+var WH_COST_DEF={tax:1,ins:1,oth:1};
+function whCostKeys(){var c=S.cfg.whCost||WH_COST_DEF;return['vat','tax','ins','oth'].filter(function(k){return c[k]})}
+function whCostOf(t){var w=whOf(t),s=0;whCostKeys().forEach(function(k){s+=w[k]||0});return r2(s)}
 function whOf(t){var o={sum:0,list:[]};(t.wh||[]).forEach(function(w){var v=num(w.amt);if(!v)return;o[w.k]=(o[w.k]||0)+v;o.sum+=v;o.list.push(w)});return o}
 function revNet(t){return num(t.amount)-whOf(t).sum}
 function revOf(t,rm){return num(t.amount)-((rm||retRelMap())[t.id]||0)}
 function jeLines(t,rm){var L=[];function P(a,x,p,w){x=r2(x);if(!x)return;L.push({a:a,d:x>0?x:0,c:x<0?-x:0,p:p===undefined?(t.project_id||null):p,w:w||''})}var cash=cashAcc(t.account_id),a=num(t.amount);
  switch(t.type){
- case'purchase':{var tot=num(t.total),v=num(t.vat),pd=num(t.paid);P('5101',tot-v);P('1402',v);P(cash,-pd);P('2101',-(tot-pd),undefined,t.supplier);break}
+ case'stock':{if(t.kind==='out'){var sa=num(t.amount);P('5101',sa);P('1601',-sa)}break}
+ case'purchase':{var tot=num(t.total),v=num(t.vat),pd=num(t.paid);P(t.to_stock?'1601':'5101',tot-v);P('1402',v);P(cash,-pd);P('2101',-(tot-pd),undefined,t.supplier);break}
  case'sub':{if(t.hist)cash='3101';var work=costOf(t),net=num(t.net),pd2=num(t.paid),ad=num(t.adv_recov);P('5102',work);P(cash,-pd2);P('2102',-(net-pd2),undefined,cname(t.party_id));P('1301',-ad,undefined,cname(t.party_id));P('2103',-(work-net-ad),undefined,cname(t.party_id));break}
  case'labor':{var tl=num(t.total),nt=num(t.net),av=num(t.adv);P('5103',tl);P(cash,-nt);P('1302',-av);P('2104',-(tl-nt-av));break}
- case'expense':{var cat=t.category||'أخرى';if(t.payroll_id)P(t.project_id?'5104':'6101',a);else if(isVatSettle(t))P('2301',a);else P((t.project_id?'D:':'X:')+cat,a);var lb=num(t.liab),ar=num(t.advrec);P(cash,-(a-lb-ar));if(lb)P('2103',-lb);if(ar)P('1302',-ar);break}
+ case'expense':{var cat=t.category||'أخرى';if(t.payroll_id)P(t.project_id?'5104':'6101',a);else if(isVatSettle(t))P('2301',a);else if(t.refund)P('1305',a);else P((t.project_id?'D:':'X:')+cat,a);var lb=num(t.liab),ar=num(t.advrec);P(cash,-(a-lb-ar));if(lb)P('2103',-lb);if(ar)P('1302',-ar);break}
  case'adv':P(t.kind==='worker'?'1302':'1301',a,undefined,t.party||cname(t.party_id));P(cash,-a);break;
  case'payment':P(t.kind==='supplier'?'2101':'2102',a,undefined,t.party||cname(t.party_id));P(cash,-a);break;
- case'revenue':{var w=whOf(t),vo=num(t.vat_out),rel=(rm||retRelMap())[t.id]||0;P(cash,a-w.sum);WH_TYPES.forEach(function(x){if(w[x.k])P(x.a,w[x.k])});if(rel)P('1305',-rel);P('4101',-(a-rel-vo));P('2301',-vo);break}
+ case'revenue':{var w=whOf(t),vo=num(t.vat_out),rel=(rm||retRelMap())[t.id]||0;P(cash,a-w.sum);var wck=whCostKeys();WH_TYPES.forEach(function(x){if(w[x.k])P(wck.indexOf(x.k)>=0?(t.project_id?'D:':'X:')+'استقطاعات غير مستردة من العميل':x.a,w[x.k])});if(rel)P('1305',-rel);P((S.cfg.rcatAcc||{})[t.kind]||'4101',-(a-rel-vo));P('2301',-vo);break}
  case'transfer':P(cashAcc(t.to),a,null);P(cashAcc(t.from),-a,null);break}
  return L}
 function openingLines(){var L=[],tot=0;function P(a,x,w){x=r2(x);if(!x)return;L.push({a:a,d:x>0?x:0,c:x<0?-x:0,p:null,w:w||''});tot+=x}

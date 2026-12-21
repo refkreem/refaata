@@ -1,0 +1,15 @@
+const { chromium } = require('playwright');
+let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.stringify(x))}};
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext()).newPage();
+pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.type()==='prompt'?d.accept('رسوم تراخيص'):d.accept());
+await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForFunction(()=>window.S&&S.db);
+await pg.evaluate(()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.accounts=[{id:'k',name:'خزينة',kind:'cash',opening:0}];S.projects=[{id:'p1',name:'م',value:1e6,boq:[]}];S.txs=[];window.saveCfg=async()=>{}});
+await pg.evaluate(()=>fExpense());await pg.waitForSelector('#t_cat');
+await pg.selectOption('#t_cat','__new');await pg.waitForTimeout(200);
+const r=await pg.evaluate(()=>({v:document.getElementById('t_cat').value,inList:S.cfg.ecats.indexOf('رسوم تراخيص')>=0,d:S.cfg.coaMap['D:رسوم تراخيص'],x:S.cfg.coaMap['X:رسوم تراخيص']}));
+T('اختير البند الجديد وأُضيف للقائمة',r.v==='رسوم تراخيص'&&r.inList,r);
+T('أُنشئ له حسابا تكلفة (52xx) ومصروف (62xx) في الدليل',/^52/.test(r.d)&&/^62/.test(r.x),r);
+const q=await pg.evaluate(()=>{S.txs=[{id:'e1',type:'expense',status:'approved',project_id:'p1',date:'2026-10-01',amount:700,category:'رسوم تراخيص',account_id:'k',paid:700,paid_set:true},{id:'e2',type:'expense',status:'approved',project_id:null,date:'2026-10-01',amount:300,category:'رسوم تراخيص',account_id:'k',paid:300,paid_set:true}];perfClear&&perfClear();var T0=projTotals('p1');var J=typeof coaTree==='function'?coaTree('').filter(x=>x.code===S.cfg.coaMap['D:رسوم تراخيص']||x.code===S.cfg.coaMap['X:رسوم تراخيص']).map(x=>x.code+':'+Math.abs(Math.round(x.bal||0))):[];return{cost:T0.cost,J:J}});
+T('تكلفة المشروع تقرأ البند الجديد',q.cost===700,q);
+T('يظهر في شجرة الحسابات برصيد',q.J.length>=1,q);
+console.log('نجح',ok,'فشل',bad);await b.close()})();
