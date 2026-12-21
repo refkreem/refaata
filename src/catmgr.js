@@ -67,3 +67,7 @@ function cmWhCard(){var c=S.cfg.whCost||WH_COST_DEF;return'<div class="card"><h3
  WH_TYPES.filter(function(x){return x.k!=='ret'}).map(function(x){return'<label><input type="checkbox" data-wck="'+x.k+'"'+(c[x.k]?' checked':'')+'> '+h(x.n)+' ← تكلفة</label>'}).join(' ')+'</div></div>'}
 ACT.whCostSet=async function(k){S.cfg.whCost=Object.assign({},S.cfg.whCost||WH_COST_DEF);S.cfg.whCost[k]=S.cfg.whCost[k]?0:1;await saveCfg();if(typeof perfClear==='function')perfClear();render();toast(S.cfg.whCost[k]?'يُحمَّل كتكلفة على المشروع':'يُعتبر أصلًا مستردًا')};
 document.addEventListener('change',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.wck)ACT.whCostSet(t.dataset.wck)});
+/* شيت المصروفات: فلتر «النوع» يضم تصنيفات المصروف ويقبل نوعًا جديدًا يدويًا (يُربط بدليل الحسابات) */
+document.addEventListener('change',async function(ev){var e=ev.target;if(!e||e.tagName!=='SELECT'||e.getAttribute('data-f')!=='exp.type'||e.value!=='__new')return;ev.stopImmediatePropagation();ev.stopPropagation();
+ var n=String(prompt('اسم النوع الجديد (يُضاف لتصنيفات المصروف ويُربط بدليل الحسابات تلقائيًا)')||'').trim();var f=S.lf.exp=S.lf.exp||{};
+ if(n){await catEnsure(n);f.type='c:'+n;toast('أُضيف النوع «'+n+'» وربط بدليل الحسابات — اختره عند تسجيل المصروف أو تعديله')}else f.type='';render()},true);
