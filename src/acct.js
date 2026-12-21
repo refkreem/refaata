@@ -44,7 +44,8 @@ function revNet(t){return num(t.amount)-whOf(t).sum}
 function revOf(t,rm){return num(t.amount)-((rm||retRelMap())[t.id]||0)}
 function jeLines(t,rm){var L=[];function P(a,x,p,w){x=r2(x);if(!x)return;L.push({a:a,d:x>0?x:0,c:x<0?-x:0,p:p===undefined?(t.project_id||null):p,w:w||''})}var cash=cashAcc(t.account_id),a=num(t.amount);
  switch(t.type){
- case'purchase':{var tot=num(t.total),v=num(t.vat),pd=num(t.paid);P('5101',tot-v);P('1402',v);P(cash,-pd);P('2101',-(tot-pd),undefined,t.supplier);break}
+ case'stock':{if(t.kind==='out'){var sa=num(t.amount);P('5101',sa);P('1601',-sa)}break}
+ case'purchase':{var tot=num(t.total),v=num(t.vat),pd=num(t.paid);P(t.to_stock?'1601':'5101',tot-v);P('1402',v);P(cash,-pd);P('2101',-(tot-pd),undefined,t.supplier);break}
  case'sub':{if(t.hist)cash='3101';var work=costOf(t),net=num(t.net),pd2=num(t.paid),ad=num(t.adv_recov);P('5102',work);P(cash,-pd2);P('2102',-(net-pd2),undefined,cname(t.party_id));P('1301',-ad,undefined,cname(t.party_id));P('2103',-(work-net-ad),undefined,cname(t.party_id));break}
  case'labor':{var tl=num(t.total),nt=num(t.net),av=num(t.adv);P('5103',tl);P(cash,-nt);P('1302',-av);P('2104',-(tl-nt-av));break}
  case'expense':{var cat=t.category||'أخرى';if(t.payroll_id)P(t.project_id?'5104':'6101',a);else if(isVatSettle(t))P('2301',a);else if(t.refund)P('1305',a);else P((t.project_id?'D:':'X:')+cat,a);var lb=num(t.liab),ar=num(t.advrec);P(cash,-(a-lb-ar));if(lb)P('2103',-lb);if(ar)P('1302',-ar);break}
