@@ -39,4 +39,15 @@ T('النوع: غير مباشر والتصنيف منفصل والجهة الس
 // 12) بحث التصنيف / الحساب
 const z=await pg.evaluate(()=>{S.lf.exp={cat:'ضيا'};var a=expList().length;S.lf.exp={cat:'5299'};var b=expList().length;S.lf.exp={cat:'غيرموجود'};var c=expList().length;S.lf.exp={};return{a:a,b:b,c:c}});
 T('البحث بالتصنيف والكود',z.a===2&&z.b===1&&z.c===0,z);
+// 13) عمود بند الأعمال: عرض + ربط + إضافة بند جديد + تعديل اسمه
+const q2=await pg.evaluate(async()=>{S.projects=[{id:'p1',name:'م',value:1e6,boq:[{id:'b1',code:'1',name:'أعمال دهانات',unit:'م2',qty:10,price:5}]}];S.txs=[{id:'x1',type:'expense',status:'approved',project_id:'p1',date:'2026-10-01',amount:500,category:'نقل',account_id:'k'},{id:'x2',type:'expense',status:'approved',project_id:'p1',boq_id:'b1',date:'2026-10-02',amount:100,category:'نقل',account_id:'k'},{id:'x3',type:'expense',status:'approved',project_id:null,date:'2026-10-03',amount:50,category:'نقل',account_id:'k'}];perfClear();S.lf.exp={};var h=expListHtml();var r={col:h.indexOf('بند الأعمال (المقايسة)')>=0,btn:h.indexOf('data-a="expBoq"')>=0,linked:expBoqText(S.txs[1]),none:expBoqText(S.txs[0])};
+ ACT.expBoq('x1');var m=document.getElementById('modal');r.modal=!!m&&!!document.getElementById('eb_s');
+ var sel=document.getElementById('eb_s');sel.value='__new';sel.dispatchEvent(new Event('change'));document.getElementById('eb_n').value='تركيب سيراميك';document.getElementById('eb_u').value='م2';
+ var sv=document.querySelector('#modal .btn.p, #modal button[data-save], #modal .save');r.hasSave=!!sv;return r});
+T('العمود والزر والبند المربوط',q2.col&&q2.btn&&q2.linked==='أعمال دهانات'&&q2.none==='',q2);T('نافذة الربط تُفتح',q2.modal&&q2.hasSave,q2);
+const q3=await pg.evaluate(async()=>{await S.modalSave();var x1=S.txs.filter(t=>t.id==='x1')[0],p=S.projects[0];var r={nb:p.boq.length,bid:x1.boq_id,nm:x1.boq_id&&boqItem('p1',x1.boq_id).name,txt:expBoqText(x1)};
+ ACT.expBoq('x2');var s=document.getElementById('eb_s');document.getElementById('eb_en').value='دهانات بلاستيك';await S.modalSave();r.ren=boqItem('p1','b1').name;
+ ACT.expBoq('x3');r.corp=document.getElementById('eb_s')===null;
+ ACT.expBoq('x1');var s2=document.getElementById('eb_s');s2.value='';s2.dispatchEvent(new Event('change'));document.getElementById('eb_t').value='غرفة التجارية';await S.modalSave();var y=S.txs.filter(t=>t.id==='x1')[0];r.manual=!y.boq_id&&y.boq_text;return r});
+T('إضافة بند جديد وربطه',q3.nb===2&&q3.nm==='تركيب سيراميك'&&q3.txt==='تركيب سيراميك',q3);T('تعديل اسم البند في المقايسة',q3.ren==='دهانات بلاستيك',q3);T('مصروف الشركة لا يُربط',q3.corp,q3);T('بند يدوي بدل المربوط',q3.manual==='غرفة التجارية',q3);
 console.log('نجح',ok,'فشل',bad);await b.close()})();
