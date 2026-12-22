@@ -35,7 +35,7 @@
    - boqInfo (تصنيف نص البند) مرة لكل نص لكل نسخة بيانات. (ذاكرة acAll/costAtoms/المقاول الذكي في أول الملف.) */
 (function(){window.dataV=window.dataV||0;var _pc=window.perfClear;window.perfClear=function(){window.dataV++;return _pc.apply(this,arguments)};
  ['dbSet','dbSetMany','dbDel','dbDelMany','saveCfg','loadAll'].forEach(function(n){var f=window[n]||eval(n);if(typeof f!=='function')return;var w=async function(){window.dataV++;try{return await f.apply(this,arguments)}finally{window.dataV++}};try{eval(n+'=w')}catch(e){}});
- if(typeof boqInfo==='function'){var _BI=boqInfo,BM=new Map(),bs='',bc=null;boqInfo=function(text){var s=window.dataV;if(s!==bs||bc!==S.cfg){BM=new Map();bs=s;bc=S.cfg}var k=String(text==null?'':text),r=BM.get(k);if(!r){r=_BI(k);BM.set(k,r)}return Object.assign({},r)};boqTrade=function(text){return boqInfo(text).cat}}
+ if(typeof boqInfo==='function'){var _BI=boqInfo,BM=new Map(),bs='',bc=null;boqInfo=function(text){var s=window.dataV;if(s!==bs||bc!==S.cfg){BM=new Map();bs=s;bc=S.cfg}var k=String(text==null?'':text),r=BM.get(k);if(!r){r=_BI(k);BM.set(k,r)}return Object.assign({},r)};boqTrade=function(text){return boqInfo(text).cat};if(typeof bcLearn==='function'){var _BL=bcLearn;bcLearn=function(){var r=_BL.apply(this,arguments);window.dataV++;return r}}}
 })();
 /* itemUse: فهرس واحد لكل رسم لكل (مشروع، بند) بدل المرور على كل الحركات لكل بند — نفس منطق core.js حرفيًا */
 (function(){if(typeof itemUse!=="function")return;var _IU=itemUse;window._IU0=_IU;var IX=null,iv=-1,it=null,itn=-1;

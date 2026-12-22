@@ -4570,7 +4570,7 @@ MENU.push(['expcls','🏷️','تصنيف المصروفات والإيرادا�
    - boqInfo (تصنيف نص البند) مرة لكل نص لكل نسخة بيانات. (ذاكرة acAll/costAtoms/المقاول الذكي في أول الملف.) */
 (function(){window.dataV=window.dataV||0;var _pc=window.perfClear;window.perfClear=function(){window.dataV++;return _pc.apply(this,arguments)};
  ['dbSet','dbSetMany','dbDel','dbDelMany','saveCfg','loadAll'].forEach(function(n){var f=window[n]||eval(n);if(typeof f!=='function')return;var w=async function(){window.dataV++;try{return await f.apply(this,arguments)}finally{window.dataV++}};try{eval(n+'=w')}catch(e){}});
- if(typeof boqInfo==='function'){var _BI=boqInfo,BM=new Map(),bs='',bc=null;boqInfo=function(text){var s=window.dataV;if(s!==bs||bc!==S.cfg){BM=new Map();bs=s;bc=S.cfg}var k=String(text==null?'':text),r=BM.get(k);if(!r){r=_BI(k);BM.set(k,r)}return Object.assign({},r)};boqTrade=function(text){return boqInfo(text).cat}}
+ if(typeof boqInfo==='function'){var _BI=boqInfo,BM=new Map(),bs='',bc=null;boqInfo=function(text){var s=window.dataV;if(s!==bs||bc!==S.cfg){BM=new Map();bs=s;bc=S.cfg}var k=String(text==null?'':text),r=BM.get(k);if(!r){r=_BI(k);BM.set(k,r)}return Object.assign({},r)};boqTrade=function(text){return boqInfo(text).cat};if(typeof bcLearn==='function'){var _BL=bcLearn;bcLearn=function(){var r=_BL.apply(this,arguments);window.dataV++;return r}}}
 })();
 /* itemUse: فهرس واحد لكل رسم لكل (مشروع، بند) بدل المرور على كل الحركات لكل بند — نفس منطق core.js حرفيًا */
 (function(){if(typeof itemUse!=="function")return;var _IU=itemUse;window._IU0=_IU;var IX=null,iv=-1,it=null,itn=-1;
@@ -4617,7 +4617,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261222-1723';
+var BUILD='20261222-1734';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
