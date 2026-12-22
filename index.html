@@ -3028,7 +3028,8 @@ ACT.ngOpen=function(){var L=ngSlots();if(!L.length){toast('كل الصرف مر�
 (function(){var _q=ACT.qxSend;if(!_q)return;ACT.qxSend=async function(){var d=S.qx&&S.qx.v||{},p=proj(d.proj),miss=false;if(p&&(p.boq||[]).length)miss=(S.qx.lines||[]).some(function(l){return!l.boq&&(l.item||l.qty||l.price)});await _q.apply(this,arguments);if(miss)toast('⚠ حُفظ بلا ربط ببند مقايسة — سيلاحقك تنبيه أحمر حتى تستكمله')}})();
 /* ===== استقطاعات المستخلص (جهات) + دورة المستخلص: فني ← مالي ← معتمد ← سداد الجهات بإثبات ← تحويل ===== */
 var IPC_STAGES=[['submitted','مُقدَّم'],['tech','مراجعة فنية'],['fin','مراجعة مالية'],['approved','معتمد'],['deds_paid','الجهات مسدَّدة'],['paid','تم التحويل']];
-function ipcDedDefaults(){var c=S.cfg.ipcDeds;if(c&&c.length)return c;return[{name:'تأمينات اجتماعية',pct:3.6,mode:'us',cat:'سداد تأمينات اجتماعية'},{name:'ضريبة خصم وإضافة',pct:1,mode:'client',cat:'سداد ضرائب (خصم وإضافة / أرباح)'},{name:'رسوم اتحاد المقاولين / النقابة',pct:0,mode:'us',cat:'رسوم الاتحاد المصري للمقاولين'}]}
+/* لا نسب افتراضية مفروضة: الصفوف جاهزة بأسمائها فقط، والنسبة تكتبها أنت إن خصمها العميل فعلًا */
+function ipcDedDefaults(){var c=S.cfg.ipcDeds;if(c&&c.length)return c;return[{name:'تأمينات اجتماعية',pct:'',mode:'us',cat:'سداد تأمينات اجتماعية'},{name:'ضريبة خصم وإضافة',pct:'',mode:'client',cat:'سداد ضرائب (خصم وإضافة / أرباح)'},{name:'رسوم اتحاد المقاولين / النقابة',pct:0,mode:'us',cat:'رسوم الاتحاد المصري للمقاولين'}]}
 var _dn=0;function ipcDedRow(d){var k='dd'+(_dn++);return'<div class="dd_row fg" id="'+k+'" style="grid-template-columns:2fr 1fr 1.3fr 1.6fr auto;align-items:end;margin-bottom:4px"><input class="dd_n" value="'+h(d.name||'')+'" placeholder="اسم الجهة"><input class="dd_p" type="number" step="any" value="'+(d.pct==null?'':d.pct)+'" placeholder="%"><input class="dd_a" type="number" step="any" value="'+(d.amt==null?'':d.amt)+'" placeholder="المبلغ"'+(d.amt!=null&&d.man?' data-man="1"':'')+'><select class="dd_m"><option value="us"'+(d.mode!=='client'?' selected':'')+'>يسددها المقاول للجهة</option><option value="client"'+(d.mode==='client'?' selected':'')+'>يخصمها العميل من التحويل</option></select><button class="rm" type="button" data-a="ipcDedRm" data-p="'+k+'">✕</button><input type="hidden" class="dd_c" value="'+h(d.cat||'')+'"><input type="hidden" class="dd_id" value="'+h(d.id||uid())+'"></div>'}
 function ipcDedInit(t){var box=$('i_deds');if(!box||box.dataset.init)return;box.dataset.init='1';var L=(t&&t.deds&&t.deds.length)?t.deds.map(function(d){return Object.assign({},d,{man:1})}):ipcDedDefaults();box.innerHTML=L.map(ipcDedRow).join('');
  box.addEventListener('input',function(e){if(e.target.classList.contains('dd_a'))e.target.dataset.man='1'})}
@@ -4310,12 +4311,16 @@ var EC_NAT={
  adv:{n:'سلفة (ليست تكلفة)',g:'ليس مصروفًا',a:'none',d:'ذمة على العامل/الموظف تُخصم من أجره'},
  conpay:{n:'دفعة لمقاول من العهدة',g:'مقاولو باطن',a:'item',d:'تكلفة فعلية — تُسجَّل على حساب المقاول حتى تُخصم من كشفه عند وصوله'},
  charge:{n:'يُخصم من مقاول',g:'ليس مصروفًا',a:'none',d:'دفعته الشركة نيابة عن مقاول، وهو ذمة عليه'},
+ tax:{n:'ضرائب وتأمينات غير مستردة',g:'مصروفات غير مباشرة',a:'ind',d:'قيمة مضافة، ضرائب فحص، مساهمة تكافلية، قوى عاملة — تكلفة على المشروع'},
+ pay:{n:'مرتبات محمّلة على المشروع',g:'رواتب',a:'ind',d:'نسبة من رواتب إدارة الموقع محمّلة داخليًا على المشروع'},
  bond:{n:'تأمين مسترد',g:'ليس مصروفًا',a:'none',d:'تأمين ابتدائي/نهائي يعود للشركة'}};
 var EC_ATT={item:'مباشر على البند',proj:'مباشر على المشروع (عام)',ind:'غير مباشر للموقع',co:'عمومي على الشركة',none:'لا يُحمَّل تكلفة'};
-var EC_NAT_ORDER=['mat','lab','si','daily','equip','trans','site','gift','admin','asset','adv','conpay','charge','bond'];
+var EC_NAT_ORDER=['mat','lab','si','daily','equip','trans','site','gift','tax','pay','admin','asset','adv','conpay','charge','bond'];
 /* القواعد بالترتيب: أول قاعدة تنطبق تفوز. النص مطبّع (أ=ا، ة=ه، ى=ي). */
 var EC_RULES=[
  ['bond',/تامين (ابتدائي|نهائي)|خطاب ضمان/],
+ ['pay',/(^| )(مرتبات|مرتب|راتب|رواتب)( |$)|نسبه? (من|تساوي?|تساوى) (ال)?راتب/],
+ ['tax',/ضريب|ضرائب|قيمه مضافه|مساهمه تكافليه|قوي? عامله|تامينات (اجتماعيه|وضرائب)|فحص ضريبي|استقطاع/],
  ['adv',/(^| )سلف/],
  ['charge',/يتم الخصم من|يخصم من|خصم من (حساب )?(ال)?مقاول|على حساب المقاول/],
  ['conpay',/من حساب مقاول|دفعه مقاول|دفعه من حساب (توريد )?نجف|باقي حساب النجف/],
@@ -4327,8 +4332,8 @@ var EC_RULES=[
  ['lab',/مصنعي|تركيب|فك|سحب كابلات|صيانه (لوحات|الكشافات|الغرفه)|عمل (صيانه|انار|معين)|قص وتقليم|تقليم|تقطيع (شجر|شجار|اشجار)|تقطيع جرانيت|دق حجر|جلي/],
  ['site',/صيانه (ال)?كمبيوتر|صيانه برمجه|صيانه ماكي?نه التصوير|كفر هارد|موس وكابلات/],
  ['asset',/لاب ?توب|كمبيوتر|طابعه|هارد|برويطه|كينبه|كنبه|توريد (عدد )?2? ?مكتب|ميزان|شنطه لاب|سجاده/],
- ['equip',/سقالات|هلتي|بنطه|الماظه|سطونات|اسطوانات|سلاح|ونش|كلارك|جامبو|ايجار عربيه|اجر ?عربيه|مهز|موتور الغاطس|شنيور|صاروخ|عده |عدد يدويه|ماكي?نه (صنفر|التصوير)|قلم ليزر|حجر ليزر|اليزر/],
- ['site',/بنزين|جاز|سولار|زيت|صيانه (ال)?عربيه|صيانه لعربيه|صينه|كاوتش|مخالفه|باركن|انتظار|مواصلات|موصلات|ضيافه|بوفيه|شاي|افطار|اتصالات|تصالات|شحن|كرت|تصوير|طباعه|حبار|حبر|ادوات مكتب|فلاش|نظافه|مقشه|امبوبه غاز|كارته|مصرفات م|مصروفات م\/|تموين سياره/],
+ ['equip',/سقالات|هلتي|بنطه|الماظه|سطونات|اسطوانات|سلاح|ونش|كلارك|جامبو|ايجار عربيه|اجر ?عربيه|مهز|موتور الغاطس|شنيور|صاروخ|(^| )عده( |$)|عدد يدويه|ماكي?نه (صنفر|التصوير)|قلم ليزر|حجر ليزر|اليزر/],
+ ['site',/مصاريف اداريه|مصروفات اداريه|بنزين|جاز|سولار|زيت|صيانه (ال)?عربيه|صيانه لعربيه|صينه|كاوتش|مخالفه|باركن|انتظار|مواصلات|موصلات|ضيافه|بوفيه|شاي|افطار|اتصالات|تصالات|شحن|كرت|تصوير|طباعه|حبار|حبر|ادوات مكتب|فلاش|نظافه|مقشه|امبوبه غاز|كارته|مصرفات م|مصروفات م\/|تموين سياره/],
  ['admin',/مكتب الشركه|رواتب اداري|ايجار مكتب/],
  ['mat',/خامات|توريد|سيراميك|سيرامك|بورسلين|جرانيت|رخام|اسمنت|رمل|جبس|طوب|دهان|معجون|سيلر|مواسير|ماسوره|خلاط|كابل|كبل|سلك|لوحه|لوحات|الوحه|الوحات|بواط|لمب|المبات|كشاف|سبوت|ليد|نجف|ابليك|جلوب|حربه|مفتاح|فيشه|خشب|بلطي|مسمار|مسامير|اكره|اكر |كالون|مفصله|ديليك|اديبوند|ادبيوند|دايبوند|المونيوم|عزل|خزان|موتور|شفاط|غرفه تفتيش|تره|صاج|فريون|باركيه|زجاج|حديد|سيليكون|لصق|حجر|انترلوك|فوم|كرسي|ستاير|غرف تفتيش|اغطيه|خرطوم|قورا|خلايه|خليه|زاويه|زاويا|زوايا|جلبه|كمون|تياش|فيشر|جنش|اكمن|قفيز|سوستة|سوسته|صامول|واصل|شبك|قرميط|بدره|عينات|اكسسوار|ورد|طبه|سلسله|قفل|ميداليه|درع|بوكس|تكييف|سباك|كهرب|نجار|نجاره|نجف/]];
 function ecNorm(t){return typeof boqNorm==='function'?boqNorm(t):String(t||'').toLowerCase().trim()}
@@ -4340,6 +4345,7 @@ function ecGuess(text,kind){var t=ecNorm(text),nat='',why='';
   if(nat==='si'||nat==='trans'||nat==='equip'||nat==='charge'||nat==='adv')return{nat:nat,why:why,conf:'high'};
   if(nat==='mat'&&!/اعمال|عمل |تركيب|نركيب|تكسير|بياض|بيض|دهان|نقاش|مصنعي|تاسيس|تشطيب|صيانه|تعديل|حمامات|جلي|فك|تخريم|مباني/.test(t))return{nat:'mat',why:'خامة ('+why+') داخل كشف مقاول',conf:'mid'};
   return{nat:'lab',why:nat==='mat'?'أعمال '+why:(why||'مستخلص مقاول'),conf:nat?'high':'mid'}}
+ if(kind==='pur'&&nat==='conpay'&&!/من حساب مقاول/.test(t))nat='mat';
  if(kind==='pur'){if(!nat||nat==='site'||nat==='lab'||nat==='daily'||nat==='gift')return{nat:'mat',why:'فاتورة مورد',conf:'mid'};return{nat:nat,why:why,conf:'high'}}
  if(!nat)return{nat:'site',why:'لم يُعرف — افتراضي',conf:'low'};
  return{nat:nat,why:why,conf:'high'}}
@@ -4581,7 +4587,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261222-0128';
+var BUILD='20261222-0150';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
