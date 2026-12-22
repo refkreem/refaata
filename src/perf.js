@@ -1,11 +1,16 @@
 /* ===== أداء: تخزين مؤقت لحسابات تُعاد كثيرًا في كل رسم (TX / projTotals / retRelMap / accStats) ===== */
 /* يُمسح عند كل رسم وكل حفظ/حذف وتحميل، فلا تظهر أرقام قديمة؛ ويحمي من تكرار O(مشاريع × حركات) */
-(function(){var C={};function clr(){C={};window.perfV=(window.perfV||0)+1}window.perfClear=clr;window.perfV=0;
+(function(){var C={},DV=0,M={};function clr(){C={};window.perfV=(window.perfV||0)+1}
+ /* ذاكرة ثقيلة تعيش بين الرسمات وتُمسح فقط عند تغيّر البيانات (حفظ/حذف/تحميل/perfClear) — لا عند كل رسم */
+ function dclr(){DV++;M={};clr()}window.perfClear=dclr;window.perfV=0;
+ function memo(n,keyf){var f=window[n]||(function(){try{return eval(n)}catch(e){}})();if(typeof f!=='function')return;var w=function(){var k=n+'|'+(keyf?keyf.apply(this,arguments):'')+'|'+(S.txs?S.txs.length:0)+'|'+(S.projects?S.projects.length:0)+'|'+(S.accounts?S.accounts.length:0);if(M.s!==S.txs||M.p!==S.projects){M={s:S.txs,p:S.projects}}if(Object.prototype.hasOwnProperty.call(M,k))return M[k];return M[k]=f.apply(this,arguments)};try{eval(n+'=w')}catch(e){}}
+ ['acAll','smTradeProfile','smTradeShare','hlAll','ngSlots'].forEach(function(n){memo(n)});memo('costAtoms',function(f){return JSON.stringify(f||{})});
+
  var _TX=TX;TX=function(){var k=S.txs;if(C.tx&&C.txs===k&&C.txn===k.length)return C.tx;C.txs=k;C.txn=k.length;return C.tx=_TX()};
  if(typeof retRelMap==='function'){var _R=retRelMap;retRelMap=function(){if(C.rm&&C.rmt===S.txs&&C.rmn===S.txs.length)return C.rm;C.rmt=S.txs;C.rmn=S.txs.length;return C.rm=_R()}}
  var _PT=projTotals;projTotals=function(pid){var c=C.pt||(C.pt={});if(!c[pid]||C.ptn!==S.txs.length||C.pts!==S.txs){if(C.pts!==S.txs||C.ptn!==S.txs.length){C.pt=c={};C.pts=S.txs;C.ptn=S.txs.length}c[pid]=_PT(pid)}return Object.assign({},c[pid])};
  if(typeof accStats==='function'){var _AS=accStats;accStats=function(a){var c=C.as||(C.as={}),k=a&&a.id,n=S.txs.length;if(C.asn!==n||C.ass!==S.txs){C.as=c={};C.asn=n;C.ass=S.txs}if(k&&c[k]&&c[k].o===num(a.opening))return Object.assign({},c[k].v);var v=_AS(a);if(k)c[k]={o:num(a.opening),v:v};return v}}
- ['dbSet','dbSetMany','dbDel','dbDelMany','saveCfg','loadAll'].forEach(function(n){var f=window[n]||eval(n);if(typeof f!=='function')return;var w=async function(){clr();try{return await f.apply(this,arguments)}finally{clr()}};try{eval(n+'=w')}catch(e){}});
+ ['dbSet','dbSetMany','dbDel','dbDelMany','saveCfg','loadAll'].forEach(function(n){var f=window[n]||eval(n);if(typeof f!=='function')return;var w=async function(){dclr();try{return await f.apply(this,arguments)}finally{dclr()}};try{eval(n+'=w')}catch(e){}});
  var _render=render;render=function(){clr();return _render.apply(this,arguments)};
 })();
 /* تنسيق الأرقام: مُنسِّق واحد مُعاد استخدامه (toLocaleString في كل خلية بطيء جدًا في الجداول الكبيرة) */
