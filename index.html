@@ -880,7 +880,7 @@ VIEWS.costs=function(){var M=costModel(),f=M.f,p=M.p;
  var itemCard='';var IR=costRowsByItem(M);
  if(IR){var tv=0,tb=0,td=0,ti=0,ta=0;var rws=IR.rows.map(function(r){tv+=r.val;tb+=r.bud;td+=r.dir;ti+=r.ind;ta+=r.all;var pc=pct(r.all,r.bud);return{a:'costItem',p:r.b.id,c:[h(boqLabel(r.b)),fmt(r.val),fmt(r.bud),fmt(r.pur),fmt(r.sub),fmt(r.lab),fmt(r.ind),'<b>'+fmt(r.all)+'</b>','<span class="'+(pc>100?'bad':pc>85?'warn':'')+'">'+pc+'%</span>',fmt(r.bud-r.all)],cls:(f.boq===r.b.id?'on':'')}});
   itemCard='<div class="card"><h3>التكلفة على مستوى بنود المقايسة — اضغط بندًا لعرض تفاصيله</h3>'+tbl([{h:'البند'},{h:'قيمة المقايسة',n:1},{h:'التكلفة المقدرة',n:1},{h:'مشتريات',n:1},{h:'مقاولو باطن',n:1},{h:'عمالة',n:1},{h:'غير مباشرة',n:1},{h:'إجمالي الفعلي',n:1},{h:'% من المقدر',n:1},{h:'المتبقي',n:1}],rws,{foot:rws.length?['الإجمالي',fmt(tv),fmt(tb),'','','',fmt(ti),fmt(ta),pct(ta,tb)+'%',fmt(tb-ta)]:null,empty:'لا توجد مقايسة'})+(Math.abs(IR.unlinked)>0.5?'<div class="hint w" style="margin-top:8px">تكاليف غير مرتبطة ببند: <b>'+fmt(IR.unlinked)+'</b> — راجع تقرير «فحص ترابط البيانات».</div>':'')+'</div>'}
- else{var PR=S.projects.map(function(x){var T=projTotals(x.id);return[h(x.name),fmt(pval(x)),fmt(expCost(x)),fmt(T.purchase),fmt(T.sub),fmt(T.labor),fmt(T.expense),'<b>'+fmt(T.cost)+'</b>',pct(T.cost,num(x.expected_cost))+'%']});itemCard='<div class="card"><h3>التكاليف حسب المشروع</h3>'+tbl([{h:'المشروع'},{h:'قيمة العقد',n:1},{h:'التكلفة المتوقعة',n:1},{h:'مشتريات',n:1},{h:'مقاولو باطن',n:1},{h:'عمالة (شاملة الرواتب)',n:1},{h:'مصروفات',n:1},{h:'الإجمالي',n:1},{h:'% من المتوقع',n:1}],PR,{empty:'لا توجد مشاريع'})+'<div class="hint" style="margin-top:8px">اختر مشروعًا من الفلتر لتحليل التكلفة على مستوى بنده.</div></div>'}
+ else{var PT={v:0,e:0,pu:0,su:0,la:0,ex:0,c:0,r:0};var PR=S.projects.map(function(x){var T=projTotals(x.id),rv=num(T.revenue),df=rv-T.cost;PT.v+=pval(x);PT.e+=expCost(x);PT.pu+=T.purchase;PT.su+=T.sub;PT.la+=T.labor;PT.ex+=T.expense;PT.c+=T.cost;PT.r+=rv;return{a:'costProj',p:x.id,c:[h(x.name),fmt(pval(x)),fmt(expCost(x)),fmt(T.purchase),fmt(T.sub),fmt(T.labor),fmt(T.expense),'<b>'+fmt(T.cost)+'</b>',pct(T.cost,num(x.expected_cost))+'%','<b style="color:var(--g,#16803c)">'+fmt(rv)+'</b>','<span class="'+cls(df)+'">'+fmt(df)+'</span>']}});itemCard='<div class="card"><h3>التكاليف والإيراد حسب المشروع — اضغط مشروعًا لتحليله</h3>'+tbl([{h:'المشروع'},{h:'قيمة العقد',n:1},{h:'التكلفة المتوقعة',n:1},{h:'مشتريات',n:1},{h:'مقاولو باطن',n:1},{h:'عمالة (شاملة الرواتب)',n:1},{h:'مصروفات',n:1},{h:'إجمالي التكلفة',n:1},{h:'% من المتوقع',n:1},{h:'الإيراد (المستخلصات)',n:1},{h:'الإيراد − التكلفة',n:1}],PR,{foot:PR.length?['الإجمالي',fmt(PT.v),fmt(PT.e),fmt(PT.pu),fmt(PT.su),fmt(PT.la),fmt(PT.ex),fmt(PT.c),pct(PT.c,PT.e)+'%',fmt(PT.r),fmt(PT.r-PT.c)]:null,empty:'لا توجد مشاريع'})+'<div class="hint" style="margin-top:8px">الإيراد = مستخلصات العميل المسجّلة في «الإيرادات» لكل مشروع (بدون تكرار المحتجز المُفرج عنه)، لكل المدة.</div>'+'<div class="hint" style="margin-top:8px">اختر مشروعًا من الفلتر لتحليل التكلفة على مستوى بنده.</div></div>'}
  var sel=p&&f.boq?boqItem(p.id,f.boq):null;var detail='';
  if(sel){var bd=costRowsByItem(M).rows.filter(function(r){return r.b.id===sel.id})[0];var fct=S.cfg.costFactors||{};var fx=function(k){return num(f['f'+k]!=null&&f['f'+k]!==''?f['f'+k]:fct[k])};var base=bd.dir;
   var tax=base*fx('tax')/100,ins=base*fx('ins')/100,oth=base*fx('other')/100;var projDir=sum(costAtoms({project:p.id,from:f.from,to:f.to}).filter(function(a){return a.group!=='مصروفات غير مباشرة'}),function(a){return a.amount}),projInd=sum(costAtoms({project:p.id,from:f.from,to:f.to}).filter(function(a){return a.group==='مصروفات غير مباشرة'}),function(a){return a.amount});var share=projDir?projInd*base/projDir:0;
@@ -890,6 +890,7 @@ VIEWS.costs=function(){var M=costModel(),f=M.f,p=M.p;
  var DR=by(M.atoms,function(a){return a.date}).reverse().map(function(a){return{a:'txEdit',p:a.t.id,c:[a.date,h(a.group),h(a.sub||''),h(a.desc||''),h(pname(a.project_id)),a.boq_id&&a.project_id&&boqItem(a.project_id,a.boq_id)?h(boqLabel(boqItem(a.project_id,a.boq_id))):'<span class="mut">—</span>',fmt(a.amount)]}});
  var det='<div class="card"><h3>كل سطور التكلفة بالتواريخ والتفاصيل ('+DR.length+')</h3>'+tbl([{h:'التاريخ'},{h:'النوع'},{h:'التصنيف'},{h:'البيان'},{h:'المشروع'},{h:'البند'},{h:'القيمة',n:1}],DR,{foot:DR.length?['','','','','','الإجمالي',fmt(M.total)]:null,empty:'لا توجد تكاليف في هذا النطاق'})+'</div>';
  return pg('التكاليف','<button class="btn p" data-a="costXl">⬇ Excel منسق</button><button class="btn" data-a="print">🖨 طباعة</button>','<div class="hint g" style="margin-bottom:10px">صفحة مخرجات وتحليل فقط — تُقرأ من باقي الصفحات ولا تُسجَّل فيها مصروفات. للإدخال استخدم صفحة «المصروفات».</div>'+flt+kp+detail+kk+typ+itemCard+det)};
+ACT.costProj=function(id){var f=costFilterState();f.project=id;f.boq='';render()};
 ACT.costItem=function(id){var f=costFilterState();f.boq=f.boq===id?'':id;render()};
 ACT.costXl=function(){var M=costModel(),f=M.f,p=M.p;var sub=[p?'المشروع: '+p.name:'كل المشاريع',f.group?'النوع: '+f.group:'',f.from?'من '+f.from:'',f.to?'إلى '+f.to:'','تاريخ الإصدار: '+today()].filter(Boolean).join('  |  ');
  var sheets=[{name:'ملخص',title:'ملخص التكاليف',subtitle:sub,sum:false,cols:[{h:'البند'},{h:'القيمة',t:'n'},{h:'ملاحظة'}],rows:[['إجمالي التكاليف',M.total,M.atoms.length+' سطر'],['تكاليف مباشرة',M.direct,pct(M.direct,M.total)+'%'],['تكاليف غير مباشرة',M.ind,pct(M.ind,M.total)+'%'],['الإيرادات المحصّلة',M.rev,''],['صافي (محصّل − تكلفة)',M.rev-M.total,'']].concat(Object.keys(M.keyed).map(function(k){return['  '+k,M.keyed[k],'غير مباشرة فعلية']}))}];
@@ -3354,7 +3355,7 @@ ACT.codeXl=function(){var kn={};CODE_KINDS.forEach(function(x){kn[x[0]]=x[1]});v
 /* ===== إظهار الكود بجانب الاسم في كل الجداول (عرض فقط — لا يغيّر البيانات ولا التصدير) ===== */
 (function(){var st=document.createElement('style');st.textContent='.cdx{color:#8a8a8a;font-size:.78em;font-weight:400;margin-inline-end:5px;white-space:nowrap}';document.head.appendChild(st)})();
 function codeNameMap(){var M={},bad={};codeRows().forEach(function(r){if(!r.code||!r.name)return;var k=String(r.name).trim();if(M[k]&&M[k]!==r.code)bad[k]=1;else M[k]=r.code});Object.keys(bad).forEach(function(k){delete M[k]});return M}
-function codeDecorate(){if(S.view==='codes')return;var M=codeNameMap(),tds=document.querySelectorAll('td');for(var i=0;i<tds.length;i++){var td=tds[i];if(td.dataset.cdx||td.childElementCount>1||td.querySelector('input,select,button,textarea'))continue;var t=td.textContent.trim();if(!t||t.length>80)continue;var c=M[t];if(!c)continue;td.dataset.cdx='1';var sp=document.createElement('span');sp.className='cdx';sp.textContent=c;td.insertBefore(sp,td.firstChild)}}
+function codeDecorate(){if(S.view==='codes')return;var M=codeNameMap(),tds=document.querySelectorAll('td');for(var i=0;i<tds.length;i++){var td=tds[i];if(td.dataset.cdx||td.childElementCount>1||(td.childElementCount&&td.querySelector('input,select,button,textarea')))continue;var t=td.textContent.trim();if(!t||t.length>80)continue;var c=M[t];if(!c)continue;td.dataset.cdx='1';var sp=document.createElement('span');sp.className='cdx';sp.textContent=c;td.insertBefore(sp,td.firstChild)}}
 (function(){var _r=render;render=function(){var o=_r.apply(this,arguments);try{codeDecorate()}catch(e){}return o}})();
 
 /* ===== ترقيم أقسام المقايسة: 5401… (تحليلي) وتحليل التكلفة بالقسم في ميزان المراجعة ===== */
@@ -4561,6 +4562,30 @@ MENU.push(['expcls','🏷️','تصنيف المصروفات والإيرادا�
   var o=ix.adv[con]||{},a=(o['']||0)+(pid?(o[pid]||0):0),r=ix.rec[con+'|'+(pid||'')]||0,x=excl?ix.byid[excl]:null;
   if(x){if(x.type==='adv'&&x.kind==='contractor'&&x.party_id===con&&(!x.project_id||x.project_id===pid))a-=num(x.amount);if(x.type==='sub'&&x.party_id===con&&x.project_id===pid)r-=num(x.adv_recov)}
   return r2(a-r)}})();
+
+/* ===== ذاكرة الحسابات الثقيلة (2026-12-22) =====
+   سبب البطء: كل رسم للصفحة كان يعيد حساب كل التنبيهات (acAll) ومعها تحليل المقاول الذكي وتصنيف المصروفات على كل الحركات،
+   ويحسب تصنيف نص البند (boqInfo) آلاف المرات للنص نفسه. الآن:
+   - dataV يزيد فقط عند تغيّر البيانات (حفظ/حذف/تحميل/إعدادات أو perfClear يدويًا)، لا عند كل رسم.
+   - boqInfo (تصنيف نص البند) مرة لكل نص لكل نسخة بيانات. (ذاكرة acAll/costAtoms/المقاول الذكي في أول الملف.) */
+(function(){window.dataV=window.dataV||0;var _pc=window.perfClear;window.perfClear=function(){window.dataV++;return _pc.apply(this,arguments)};
+ ['dbSet','dbSetMany','dbDel','dbDelMany','saveCfg','loadAll'].forEach(function(n){var f=window[n]||eval(n);if(typeof f!=='function')return;var w=async function(){window.dataV++;try{return await f.apply(this,arguments)}finally{window.dataV++}};try{eval(n+'=w')}catch(e){}});
+ if(typeof boqInfo==='function'){var _BI=boqInfo,BM=new Map(),bs='',bc=null;boqInfo=function(text){var s=window.dataV;if(s!==bs||bc!==S.cfg){BM=new Map();bs=s;bc=S.cfg}var k=String(text==null?'':text),r=BM.get(k);if(!r){r=_BI(k);BM.set(k,r)}return Object.assign({},r)};boqTrade=function(text){return boqInfo(text).cat}}
+})();
+/* itemUse: فهرس واحد لكل رسم لكل (مشروع، بند) بدل المرور على كل الحركات لكل بند — نفس منطق core.js حرفيًا */
+(function(){if(typeof itemUse!=="function")return;var _IU=itemUse;window._IU0=_IU;var IX=null,iv=-1,it=null,itn=-1;
+ function blank(){return{purchase:0,stock:0,sub:0,labor:0,expense:0,pqty:{},subQty:0,progQty:0,total:0}}
+ function build(){var M={};function R(pid,bid){var k=pid+'\u0001'+bid;return M[k]||(M[k]=blank())}
+  TX().forEach(function(t){var pid=t.project_id;if(!pid&&t.type!=='expense'){}
+   if(t.type==='purchase')(t.lines||[]).forEach(function(l){if(l.boq_id==null)return;var r=R(pid,l.boq_id);r.purchase+=lineVal(l);var u=l.unit||'';r.pqty[u]=(r.pqty[u]||0)+num(l.qty)});
+   else if(t.type==='sub')(t.lines||[]).forEach(function(l){if(l.boq_id==null)return;var r=R(pid,l.boq_id),q=num(l.qty)-num(l.qty_prev);r.sub+=q*num(l.price);r.subQty+=q});
+   else if(t.type==='labor'){if(t.rows&&t.rows.length)t.rows.forEach(function(w){var b=w.boq_id||t.boq_id;if(b==null)return;R(pid,b).labor+=num(w.total)});else if(t.boq_id!=null)R(pid,t.boq_id).labor+=num(t.total)}
+   else if(t.type==='expense'){if(t.boq_id!=null&&t.project_id)R(pid,t.boq_id).expense+=num(t.amount)}
+   else if(t.type==='stock'){if(t.kind==='out'&&t.boq_id!=null){var r=R(pid,t.boq_id);r.purchase+=num(t.amount);r.stock+=num(t.amount);var u2=t.unit||'';r.pqty[u2]=(r.pqty[u2]||0)+num(t.qty)}}
+   else if(t.type==='progress'){if(t.boq_id!=null)R(pid,t.boq_id).progQty+=num(t.qty)}});
+  Object.keys(M).forEach(function(k){var r=M[k];r.total=r.purchase+r.sub+r.labor+r.expense});return M}
+ itemUse=function(pid,bid,excl){if(excl||bid==null||bid==='')return _IU.apply(this,arguments);if(!IX||iv!==perfV||it!==S.txs||itn!==S.txs.length){IX=build();iv=perfV;it=S.txs;itn=S.txs.length}
+  var r=IX[pid+'\u0001'+bid];if(!r)return blank();var o=Object.assign({},r);o.pqty=Object.assign({},r.pqty);return o}})();
 /* ---------- events & boot ---------- */
 ACT.go=function(v){go(v)};ACT.menu=function(){$('side').classList.toggle('open')};ACT.mclose=closeModal;
 ACT.msave=async function(){if(!S.modalSave)return;var b=$('msaveBtn');b.disabled=true;try{var ok=await S.modalSave();if(ok!==false)closeModal()}catch(e){console.error(e);toast('حدث خطأ: '+e.message)}b.disabled=false};
@@ -4592,7 +4617,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261222-0220';
+var BUILD='20261222-1723';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
