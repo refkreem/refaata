@@ -50,20 +50,23 @@ var CN_RECIPE=[
  {id:'concrete',n:'خرسانة عادية',k:'خرسانه عاديه',u:'م3',parts:[{c:'أسمنت',r:'m_cem',per:0.25,k:'اسمنت'},{c:'رمل',r:'m_sand',per:0.4,k:'رمل'},{c:'سن / زلط',r:'',per:0.8,k:'سن|زلط'},{c:'مصنعية صب',r:'',per:1,k:'صب|خرسان'}]},
  {id:'ceiling',n:'سقف معلق',k:'سقف معلق|جبس بورد',u:'م2',parts:[{c:'ألواح وقطاعات',r:'',per:1,k:'لوح|الواح|قطاع|بلاطه|جبس'},{c:'مصنعية تركيب',r:'lab_ceil',per:1,k:'تركيب|سقف'}]}
 ];
-function cnRefs(){var o=S.cfg.cnRef||{},del=S.cfg.cnDel||{},L=CN_SEED.filter(function(r){return!del[r.id]}).map(function(r){var u=o[r.id];return u?Object.assign({},r,u,{own:1}):Object.assign({},r)});
+/* السعر الابتدائي (مقترح أو ببيانات قليلة) مرجع للمقارنة فقط: لا ينبّه ولا يحدد سقفًا حتى تعتمده أنت (زر «اعتمد») أو تعدّله */
+function cnRefs(){var o=S.cfg.cnRef||{},del=S.cfg.cnDel||{},ok=S.cfg.cnOk||{},L=CN_SEED.filter(function(r){return!del[r.id]}).map(function(r){var u=o[r.id],x=u?Object.assign({},r,u,{own:1}):Object.assign({},r);x.pend=!!((r.uest||r.low)&&!u&&!ok[r.id]);return x});
  (S.cfg.cnAdd||[]).forEach(function(r){L.push(Object.assign({},r,{own:1,add:1}))});return L}
 function cnRef(id){return cnRefs().filter(function(r){return r.id===id})[0]||null}
+function cnRefOk(id){var r=cnRef(id);return r&&!r.pend?r:null}
 function cnHit(r,nm){var ks=String(r.k||'').trim();if(!ks)return false;var ok=ks.split(' ').filter(Boolean).every(function(g){return new RegExp(boqNorm(g).replace(/_/g,' ')).test(nm)});
  if(!ok)return false;var x=String(r.x||'').trim();return!(x&&new RegExp(boqNorm(x)).test(nm))}
 /* أطول كلمات بحث تفوز (الأخص قبل الأعم). «_» داخل الكلمة = مسافة */
-function cnMatch(text){var nm=boqNorm(text),best=null,bl=0;cnRefs().forEach(function(r){if(cnHit(r,nm)){var l=String(r.k).length;if(l>bl){bl=l;best=r}}});return best}
+function cnMatch(text,withPend){var nm=boqNorm(text),best=null,bl=0;cnRefs().forEach(function(r){if(r.pend&&!withPend)return;if(cnHit(r,nm)){var l=String(r.k).length;if(l>bl){bl=l;best=r}}});return best}
 function cnRecipeOf(name){var nm=boqNorm(name);return CN_RECIPE.filter(function(r){return new RegExp(boqNorm(r.k)).test(nm)})[0]||null}
+function cnPerOk(rc){var o=(S.cfg.cnPer||{})[rc.id];return!!((S.cfg.cnPerOk||{})[rc.id]||(o&&Object.keys(o).length))}
 function cnPer(rc,i){var o=((S.cfg.cnPer||{})[rc.id]||{})[i];return o!=null&&o!==''?num(o):rc.parts[i].per}
 /* سطور التكلفة القابلة لفحص سعر الوحدة: مقاول باطن ومشتريات (كمية × فئة) */
 function cnLines(f){f=f||{};var out=[];TX().forEach(function(t){if(f.project&&t.project_id!==f.project)return;if(t.status==='cancelled')return;
  if(t.type!=='sub'&&t.type!=='purchase')return;(t.lines||[]).forEach(function(l,i){var b=l.boq_id&&t.project_id?boqItem(t.project_id,l.boq_id):null;
   var tx=String(l.name||l.item||'').trim()||(b?b.name:'');out.push({t:t,i:i,l:l,txt:tx,q:num(l.qty),p:num(l.price),unit:l.unit||'',b:b})})});return out}
-function cnLineCheck(x){if(!(x.q>1&&x.p>0))return{lump:x.p>0};var r=cnMatch(x.txt);if(!r||!(r.hi>0))return{nr:1};var tol=1+CN_TOL/100,hi=r.hi*tol,lo=r.lo/tol;
+function cnLineCheck(x){if(!(x.q>1&&x.p>0))return{lump:x.p>0};var r=cnMatch(x.txt);if(!r||!(r.hi>0)){var pr=cnMatch(x.txt,1);return pr&&pr.pend?{nr:1,pend:pr}:{nr:1}}var tol=1+CN_TOL/100,hi=r.hi*tol,lo=r.lo/tol;
  if(x.p>hi&&x.q>=lo&&x.q<=hi)return{r:r,sev:2,swap:1,msg:'الكمية '+fmt(x.q)+' والفئة '+fmt(x.p)+' تبدوان مبدّلتين: سعر '+r.n+' المعتاد '+fmt(r.lo)+(r.hi>r.lo?'–'+fmt(r.hi):'')+' لكل '+r.u+' (الإجمالي لا يتغير)'};
  if(x.p>hi)return{r:r,sev:2,msg:'فئة '+fmt(x.p)+' لكل '+(x.unit||r.u)+' أعلى من أعلى سعر دفعته '+fmt(r.hi)+' ('+r.n+') بـ'+Math.round((x.p/r.hi-1)*100)+'%'};
  if(x.p<lo)return{r:r,sev:1,msg:'فئة '+fmt(x.p)+' أقل من أقل سعر دفعته '+fmt(r.lo)+' ('+r.n+') — غالبًا وحدة مختلفة أو سطر جزئي'};return{r:r,ok:1}}
@@ -73,15 +76,17 @@ function cnTxWarn(t){if(!t||(t.type!=='sub'&&t.type!=='purchase'))return[];var W
  if(t.project_id&&t.type==='sub'){var p=proj(t.project_id),un=(t.lines||[]).filter(function(l){return!(l.boq_id&&boqItem(t.project_id,l.boq_id))&&!String(l.boq_text||'').trim()}).length;if(p&&(p.boq||[]).length&&un)W.push(un+' سطر بلا بند مقايسة — اربطه ليدخل تكلفة البند')}
  return W}
 /* سقف البند: الكمية (المنفذة إن سُجّلت، وإلا كمية المقايسة) × أعلى تكلفة وحدة من مكوّناته */
-function cnItem(pid,b){var rc=cnRecipeOf(b.name+' '+(b.group||'')),dr=rc?null:cnMatch(b.name),u=itemUse(pid,b.id),q=effQty(b),basis=u.progQty>0?u.progQty:q,bq=u.progQty>0?'المنفذ':'المقايسة';
+function cnItem(pid,b){var rc=cnRecipeOf(b.name+' '+(b.group||'')),dr=null,u=itemUse(pid,b.id),q=effQty(b),basis=u.progQty>0?u.progQty:q,bq=u.progQty>0?'المنفذ':'المقايسة';
  var cost=num(u.total),ceil=0,miss=[],parts=[];
+ var perOk=rc?cnPerOk(rc):false;
  if(rc){var A=costAtoms({project:pid}).filter(function(a){return a.boq_id===b.id});
   rc.parts.forEach(function(pt,i){var per=cnPer(rc,i),r=pt.r?cnRef(pt.r):null,seen=A.filter(function(a){return new RegExp(boqNorm(pt.k)).test(boqNorm(typeof lkText==='function'?lkText(a):(a.t.desc||'')))}),amt=sum(seen,function(a){return a.amount});
-   var mx=r&&r.hi>0&&per>0?per*r.hi:0;ceil+=mx;if(per>0&&!mx)miss.push(pt.c);parts.push({c:pt.c,per:per,u:r?r.u:'',hi:r?r.hi:0,mx:mx,amt:amt,n:seen.length})})}
- else if(dr&&dr.hi>0){ceil=dr.hi}
+   var mx=r&&!r.pend&&perOk&&r.hi>0&&per>0?per*r.hi:0;ceil+=mx;if(per>0&&!mx)miss.push(pt.c);parts.push({c:pt.c,per:per,u:r?r.u:'',hi:r?r.hi:0,mx:mx,amt:amt,n:seen.length})})}
+ else{dr=cnMatch(b.name);if(dr&&dr.hi>0)ceil=dr.hi}
  var cap=basis>0&&ceil>0?r2(basis*ceil):0,N=[];
  if(cap&&cost>cap*(1+CN_TOL/100))N.push({sev:3,err:'تكلفة البند '+fmt(cost)+' تعدّت السقف المتوقع '+fmt(cap)+' ('+fmt(basis)+' '+(b.unit||'')+' '+bq+' × '+fmt(ceil)+' أعلى تكلفة للوحدة)',why:'إما سعر أعلى من المعتاد، أو هدر، أو مصروف بند آخر مربوط هنا',ok:'راجع أكبر سطور البند، وانقل ما يخص بندًا آخر'});
  else if(cap&&cost>cap*0.9)N.push({sev:2,err:'تكلفة البند '+fmt(cost)+' وصلت '+Math.round(cost/cap*100)+'% من السقف المتوقع '+fmt(cap),why:'المتبقي من البند قد يتجاوز المعقول',ok:'اضبط الصرف على ما تبقّى من كمية البند'});
+ if(rc&&!perOk&&cost>0)N.push({sev:1,err:'معدلات مكوّنات «'+rc.n+'» مقترحة وغير معتمدة فلا يُحسب سقف للبند',why:'السقف المبني على افتراض لا يصلح حكمًا على مصروفك',ok:'راجع المعدلات في أسفل الشاشة ثم اضغط «اعتمد المعدلات»'});
  if(rc&&cost>0){var lab=parts.filter(function(x){return/مصنعيه|مصنعية|بنّاء|نقاش|تركيب|مبيض/.test(x.c)}),mat=parts.filter(function(x){return lab.indexOf(x)<0&&x.per>0}),noMat=mat.filter(function(x){return!x.n}).map(function(x){return x.c}),noLab=lab.filter(function(x){return!x.n}).map(function(x){return x.c});
   if(noMat.length&&noMat.length===mat.length)N.push({sev:1,err:'لا تظهر خامات للبند ('+noMat.join('، ')+')',why:'غالبًا الخامات في فواتير عهدة بلا تفاصيل أو على بند آخر',ok:'اكتب صنف الفاتورة أو اربطها بهذا البند'});
   else if(noMat.length)N.push({sev:1,err:'مكوّنات لا تظهر في مصروف البند: '+noMat.join('، '),why:'قد تكون مشتراة على بند آخر أو لم تُسجَّل',ok:'تأكد من توزيع الخامات'});
@@ -99,13 +104,15 @@ VIEWS.costnorms=function(){var f=cnFlt();if(f.p&&!proj(f.p))f.p='';
   t2='<div class="card"><h3>بنود '+h(p.name)+': السقف المتوقع ومكوّنات كل بند</h3>'+tbl([{h:'البند'},{h:'الكمية الأساس',n:1},{h:'أعلى تكلفة للوحدة',n:1},{h:'السقف',n:1},{h:'الفعلي',n:1},{h:'%',n:1},{h:'ملاحظات'}],I.filter(function(x){return x.cost>0||x.cap}).map(function(x){return{c:[h(boqLabel(x.b))+(x.rc?'<br><small class="mut">مكوّناته: '+h(x.parts.map(function(pt){return pt.c+(pt.n?' ✓':'')}).join('، '))+'</small>':x.dr?'<br><small class="mut">سعر مرجعي: '+h(x.dr.n)+'</small>':''),fmt(x.basis)+' <small class="mut">'+x.bq+'</small>',x.ceil?fmt(x.ceil)+(x.miss.length?'<br><small class="mut">بلا سعر: '+h(x.miss.join('، '))+'</small>':''):'—',x.cap?fmt(x.cap):'—','<b>'+fmt(x.cost)+'</b>',x.cap?'<span class="'+(x.cost>x.cap?'bad':x.cost>x.cap*0.9?'warn':'')+'">'+Math.round(x.cost/x.cap*100)+'%</span>':'—',x.N.map(function(n){return CN_SEV[n.sev]+' '+h(n.err)}).join('<br>')||'—']}}),{empty:'لا بنود عليها تكلفة'})+
    (flag.length?'<div class="hint w" style="margin-top:10px">'+flag.slice(0,12).map(function(x){return x.N.map(function(n){return'<b>'+CN_SEV[n.sev]+' — '+h(boqLabel(x.b))+'</b><br>الخطأ: '+h(n.err)+' ← لماذا: '+h(n.why)+' ← الصحيح: '+h(n.ok)}).join('<br>')}).join('<br><br>')+'</div>':'')+'</div>'}
  else t2='<div class="card"><div class="empty">اختر مشروعًا لترى سقف كل بند ومكوّناته</div></div>';
- var R=cnRefs(),t3='<div class="card"><div class="flt noprint"><h3 style="margin:0">قاموس أسعار التكلفة (ما تدفعه أنت)</h3><button class="btn" data-a="cnEdit" data-p="">＋ إضافة صنف</button></div>'+tbl([{h:'الصنف'},{h:'الوحدة'},{h:'الأدنى',n:1},{h:'الأعلى',n:1},{h:'المصدر'},{h:''}],R.map(function(r){return{c:[h(r.n)+'<br><small class="mut">كلمات: '+h(r.k)+'</small>',h(r.u)+(r.uest&&!r.own?' <small class="mut">(مقترحة)</small>':''),fmt(r.lo),fmt(r.hi),(r.own?'<span class="tag g">معدّل منك</span> ':'')+'<small>'+h(r.src||'')+'</small>'+(r.low&&!r.own?' <span class="tag w">بيانات قليلة</span>':''),'<button class="btn sm noprint" data-a="cnEdit" data-p="'+h(r.id)+'">✎</button>']}}))+'<div class="hint" style="margin-top:8px">السماح قبل التنبيه '+CN_TOL+'%. هذه أسعار تكلفة (مصنعية وخامات) وليست أسعار بيع المقايسة.</div></div>';
+ var R=cnRefs(),t3='<div class="card"><div class="flt noprint"><h3 style="margin:0">قاموس أسعار التكلفة (ما تدفعه أنت)</h3><button class="btn" data-a="cnEdit" data-p="">＋ إضافة صنف</button></div>'+tbl([{h:'الصنف'},{h:'الوحدة'},{h:'الأدنى',n:1},{h:'الأعلى',n:1},{h:'المصدر'},{h:''}],R.map(function(r){return{c:[h(r.n)+'<br><small class="mut">كلمات: '+h(r.k)+'</small>',h(r.u)+(r.uest&&!r.own?' <small class="mut">(مقترحة)</small>':''),fmt(r.lo),fmt(r.hi),(r.pend?'<span class="tag w">مرجع للمقارنة — غير معتمد</span> ':(r.own?'<span class="tag g">معتمد (عدّلته)</span> ':'<span class="tag g">معتمد</span> '))+'<small>'+h(r.src||'')+'</small>'+(r.pend&&r.low?' <span class="tag w">بيانات قليلة</span>':''),'<button class="btn sm noprint" data-a="cnEdit" data-p="'+h(r.id)+'">✎</button>'+(r.pend?' <button class="btn sm p noprint" data-a="cnOk" data-p="'+h(r.id)+'">اعتمد</button>':'')]}}))+'<div class="hint" style="margin-top:8px">السماح قبل التنبيه '+CN_TOL+'%. هذه أسعار تكلفة (مصنعية وخامات) وليست أسعار بيع المقايسة.</div></div>';
  var t4='<div class="card"><h3>مكوّنات البنود (معدلات استهلاك مقترحة — صحّحها)</h3>'+CN_RECIPE.map(function(rc){return'<div style="margin:6px 0"><b>'+h(rc.n)+'</b> — لكل 1 '+h(rc.u)+': '+rc.parts.map(function(pt,i){var r=pt.r?cnRef(pt.r):null;return h(pt.c)+' '+(cnPer(rc,i)?fmt(cnPer(rc,i))+' '+h(r?r.u:''):'')+' <a href="#" class="noprint" data-a="cnPerEdit" data-p="'+rc.id+'|'+i+'">✎</a>'}).join(' + ')+'</div>'}).join('')+'</div>';
  return pg('أسعار التكلفة والمكوّنات','المقاول الذكي: هل هذا السعر معقول؟ وهل البند تعدّى سقفه؟',fl+k+hint+t1+t2+t3+t4)};
 ACT.cnEdit=function(id){var r=id?cnRef(id)||{}:{};modal(id?'تعديل صنف':'صنف جديد في قاموس التكلفة','<div class="fg">'+fld('الاسم',inp('cn_n',r.n||''),'full')+fld('كلمات تظهر في بيان المصروف (كلها لازمة، البدائل بـ |)',inp('cn_k',r.k||''),'full')+fld('كلمات تستبعده (اختياري)',inp('cn_x',r.x||''),'full')+fld('الوحدة (اختياري)',inp('cn_u',r.u||''))+fld('أقل سعر',inp('cn_lo',r.lo||'','number','step="any"'))+fld('أعلى سعر',inp('cn_hi',r.hi||'','number','step="any"'))+'</div>'+(id?'<div class="flt"><button class="btn" type="button" data-a="cnDel" data-p="'+h(id)+'">حذف من القاموس</button></div>':''),
  {saveLabel:'حفظ',save:async function(){var o={n:v$('cn_n').trim(),k:v$('cn_k').trim(),x:v$('cn_x').trim(),u:v$('cn_u').trim(),lo:num(v$('cn_lo')),hi:num(v$('cn_hi'))};if(!o.k){toast('اكتب كلمة بحث واحدة على الأقل');return false}if(o.lo>o.hi&&o.hi>0){toast('أقل سعر أكبر من أعلى سعر');return false}
   if(id&&CN_SEED.some(function(s){return s.id===id})){(S.cfg.cnRef=S.cfg.cnRef||{})[id]=o}else if(id){S.cfg.cnAdd=(S.cfg.cnAdd||[]).map(function(a){return a.id===id?Object.assign({id:id},o):a})}else{o.id='u'+uid();(S.cfg.cnAdd=S.cfg.cnAdd||[]).push(o)}
   await saveCfg();closeModal();render();toast('تم الحفظ');return false}})};
+ACT.cnOk=async function(id){S.cfg.cnOk=S.cfg.cnOk||{};S.cfg.cnOk[id]=1;await saveCfg();render();toast('اعتُمد السعر — يُستعمل الآن في التنبيهات')};
+ACT.cnPerOkSet=async function(id){S.cfg.cnPerOk=S.cfg.cnPerOk||{};S.cfg.cnPerOk[id]=1;await saveCfg();render();toast('اعتُمدت المعدلات — يُحسب سقف البند الآن')};
 ACT.cnDel=async function(id){if(!confirm('حذف الصنف من قاموس التكلفة؟\nالخطأ: صنف لا تريد مراقبته ← لماذا: تنبيهات لا تهمك ← الصحيح: يُحذف من القاموس ولا يمس أي مصروف.'))return;
  if(CN_SEED.some(function(s){return s.id===id})){(S.cfg.cnDel=S.cfg.cnDel||{})[id]=1;if(S.cfg.cnRef)delete S.cfg.cnRef[id]}else S.cfg.cnAdd=(S.cfg.cnAdd||[]).filter(function(a){return a.id!==id});await saveCfg();closeModal();render()};
 ACT.cnPerEdit=function(p){var a=String(p).split('|'),rc=CN_RECIPE.filter(function(x){return x.id===a[0]})[0],i=+a[1];if(!rc)return;var pt=rc.parts[i];

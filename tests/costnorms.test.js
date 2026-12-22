@@ -12,7 +12,7 @@ let P = 0, F = 0; const T = (n, c, x) => { if (c) { P++; console.log('✓', n) }
   T('مطابقة: أسمنت رمادي', await ev(() => cnMatch('توريد اسمنت').id) === 'm_cem');
   T('مطابقة: أسمنت أبيض قبل الرمادي', await ev(() => cnMatch('اسمنت ابيض').id) === 'm_cemw');
   T('مطابقة: دهانات الحوائط مع خطأ إملائي', await ev(() => cnMatch('اعمال دهانات الحاوئط والاسقف').id) === 'lab_paint');
-  T('مطابقة: دهان الأبواب لا يقع على دهان الحوائط', await ev(() => cnMatch('اعمال دهانات الابواب').id) === 'lab_paintd');
+  T('مطابقة: دهان الأبواب لا يقع على دهان الحوائط', await ev(() => cnMatch('اعمال دهانات الابواب',1).id) === 'lab_paintd');
   T('«سن» لا يطابق اسم «حسن»', await ev(() => { const r = cnMatch('حسن الكهرباء'); return !r || r.id !== 'm_agg' }));
   T('رمل نقلة 12م3 يفوز على رمل بالمتر', await ev(() => cnMatch('توريد رمل 12م3').id) === 'm_sandt');
   await ev(() => {
@@ -26,10 +26,14 @@ let P = 0, F = 0; const T = (n, c, x) => { if (c) { P++; console.log('✓', n) }
   T('مقطوعية (كمية 1) لا تُفحص', await ev(() => cnLineCheck({ q: 1, p: 70000, txt: 'دفعة من عمل بياض' }).lump) === true);
   const w2 = await ev(() => cnTxWarn({ type: 'sub', project_id: 'p1', lines: [{ name: 'بياض', qty: 10, price: 90 }] }));
   T('سطر بلا بند في مشروع له مقايسة ⇒ تذكير', w2.some(x => x.includes('بلا بند')), w2);
+  T('سعر ابتدائي (مقترح) لا ينبّه ولا يُعدّ سعرًا فعليًا', await ev(() => { const c = cnLineCheck({ q: 10, p: 99999, txt: 'اعمال دهانات الابواب' }); return !c.sev && !!c.pend }));
+  T('بعد «اعتمد» يصير فعّالًا وينبّه', await ev(() => { S.cfg.cnOk = { lab_paintd: 1 }; const c = cnLineCheck({ q: 10, p: 99999, txt: 'اعمال دهانات الابواب' }); delete S.cfg.cnOk; return c.sev >= 2 }));
+  T('معدلات الوصفة غير المعتمدة لا تحسب سقفًا', await ev(() => { const it = cnItem('p1', proj('p1').boq[0]); return !it.cap && it.N.every(n => n.sev < 3) }));
   // الحفظ لا يُمنع
   const n0 = await ev(() => S.txs.length);
   const ok = await ev(async () => await saveTx({ type: 'sub', quick: true, project_id: 'p1', party_id: 'c1', date: '2026-12-01', lines: [{ boq_id: 'b1', name: 'بياض داخلي', qty: 100, price: 160 }], gross: 16000, net: 16000, paid: 0 }));
   T('الحفظ تم رغم التنبيه', ok !== false && (await ev(() => S.txs.length)) === n0 + 1);
+  await ev(() => { S.cfg.cnPerOk = { plaster: 1 } });
   // سقف البند: 1000 م2 × (0.025×300 + 0.009×4500 + 95) = 143,000
   const it = await ev(() => { const x = cnItem('p1', proj('p1').boq[0]); return { ceil: x.ceil, cap: x.cap, N: x.N.length, rc: x.rc && x.rc.id } });
   T('مكوّنات البياض: رمل + أسمنت + مصنعية ⇒ 143 للمتر', it.rc === 'plaster' && Math.abs(it.ceil - 143) < 0.01 && it.cap === 143000, it);
