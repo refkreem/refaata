@@ -64,7 +64,7 @@ function pdCalc(pid){var C=pdCache();if(C[pid])return C[pid];var p=proj(pid);if(
  var eac=M.eac||null,fc=null;if(typeof pcProj==='function'&&hasBoq){try{var P=pcProj(pid);fc=P.fc}catch(e){}}var EAC=eac||fc||null;
  var unk=num(nat.unk),gift=num(nat.gift),site=num(nat.site),adm=num(nat.admin)+num(nat.pay),ind=gift+site+adm;
  var r={p:p,T:T,M:M,I:I,V:V,B:B,bAss:bAss,unk:r2(unk),cost:T.cost,pend:r2(pend),pendN:pendN,cash:r2(cash),liab:r2(Math.max(0,T.cost-cash)),con:con,nat:nat,gift:gift,site:site,ind:ind,
-  billed:r2(I.gross),coll:r2(I.coll+num(I.advColl)),due:r2(I.due),toBill:r2(Math.max(0,V-I.gross)),retHeld:r2(I.retHeld),
+  billed:r2(I.gross),coll:r2(I.coll+num(I.advColl)),due:r2(Math.max(0,I.due)),noCert:r2(Math.max(0,-I.due)),toBill:r2(Math.max(0,V-I.gross)),retHeld:r2(I.retHeld),
   prog:prog,fin:fin,cp:cp,tp:tp,dur:dur,left:left,start:st,end:en,lastAct:lastAct,lastProg:lastProg,lastIpc:lastIpc,unlinked:r2(unl),unlinkedN:unlN,
   EAC:EAC,profitBook:r2(I.gross-T.cost),profitCash:r2(I.coll+num(I.advColl)-cash),profitFc:(EAC&&V>0)?r2(V-EAC):null};
  r.miss=typeof pdMissing==='function'?pdMissing(p):[];if(!st)r.miss.push('تاريخ البدء');if(!num(p.months))r.miss.push('المدة');
@@ -72,7 +72,7 @@ function pdCalc(pid){var C=pdCache();if(C[pid])return C[pid];var p=proj(pid);if(
 /* الاستنتاجات التلقائية — ثلاث عيون: كل سطر = ما نراه ← لماذا يهم ← ماذا نفعل */
 function pdEyes(r){var F=[],E=[],G=[],p=r.p;function X(L,sev,t){L.push({sev:sev,t:t})}
  /* المالي */
- if(r.cost>0&&!r.billed)X(F,3,'صُرف <b>'+fmt(r.cost)+'</b> ولا يوجد أي مستخلص للعميل مسجّل ← المشروع ممول بالكامل من الشركة ← سجّل المستخلصات المقدَّمة (حتى غير المحصّلة) من «دورة مستخلص العميل»');
+ if(r.cost>0&&!r.billed)X(F,3,'صُرف <b>'+fmt(r.cost)+'</b> ولا يوجد أي مستخلص للعميل مسجّل'+(r.coll>0.5?' رغم تحصيل <b>'+fmt(r.coll)+'</b> ← الربح الدفتري لا يمثّل الحقيقة':' ← المشروع ممول بالكامل من الشركة')+' ← سجّل المستخلصات المقدَّمة (حتى غير المحصّلة) من «دورة مستخلص العميل»');
  if(r.due>0.5)X(F,2,'مستحق على العميل <b>'+fmt(r.due)+'</b> لم يُحصَّل'+(r.lastIpc?' (آخر مستخلص '+r.lastIpc+')':'')+' ← تأخير التحصيل يعني تمويل الموقع من السيولة ← تابع الصرف مع الجهة');
  var gap=r2(r.cash-r.coll);if(gap>0.5&&r.cash>0)X(F,gap>r.cash*0.5?3:2,'خرج من الخزائن على المشروع <b>'+fmt(r.cash)+'</b> ودخل منه <b>'+fmt(r.coll)+'</b> ← الشركة تموّل المشروع بـ <b>'+fmt(gap)+'</b> ← راقب السيولة قبل صرف الخميس');
  if(r.liab>0.5)X(F,1,'التزامات لم تُدفع بعد على المشروع <b>'+fmt(r.liab)+'</b> (تكلفة مسجلة − مدفوع) ← ستُطلب من الخزينة قريبًا ← أدرجها في المتطلبات النقدية');
@@ -105,8 +105,8 @@ function pdHtml(pid){var r=pdCalc(pid);if(!r)return'';var p=r.p,fin=isFin();
  var kp='<div class="grid g4" style="margin-bottom:12px">'+
   kpi('قيمة العقد',fmt(r.V),(p.variations||[]).length?'تشمل أوامر تغيير':r.V?'':'غير مسجلة',r.V?'':'warn')+
   kpi('التكلفة الفعلية',fmt(r.cost),r.B?Math.round(r.cp)+'% من الميزانية '+fmt(r.B):'الميزانية غير محددة',r.B&&r.cost>r.B?'bad':'')+
-  (fin?kpi('مستخلصات العميل',fmt(r.billed),r.V?'باقي للفوترة '+fmt(r.toBill):'')+kpi('المحصَّل',fmt(r.coll),'مستحق على العميل '+fmt(r.due),r.due>0.5?'warn':'')+
-  kpi('الربح الدفتري (مستخلصات − تكلفة)',fmt(r.profitBook),'',r.profitBook<0?'bad':'good')+kpi('الموقف النقدي (محصّل − مدفوع)',fmt(r.profitCash),'مدفوع '+fmt(r.cash),r.profitCash<0?'bad':'good')+
+  (fin?kpi('مستخلصات العميل',fmt(r.billed),r.V?'باقي للفوترة '+fmt(r.toBill):'')+kpi('المحصَّل',fmt(r.coll),r.noCert>0.5?'منه '+fmt(r.noCert)+' بلا مستخلص مسجل':'مستحق على العميل '+fmt(r.due),r.due>0.5||r.noCert>0.5?'warn':'')+
+  kpi('الربح الدفتري (مستخلصات − تكلفة)',fmt(r.profitBook),r.noCert>0.5?'ناقص: سجّل مستخلصات '+fmt(r.noCert):'',r.noCert>0.5?'warn':r.profitBook<0?'bad':'good')+kpi('الموقف النقدي (محصّل − مدفوع)',fmt(r.profitCash),'مدفوع '+fmt(r.cash),r.profitCash<0?'bad':'good')+
   kpi('الربح المتوقع عند الانتهاء',r.profitFc==null?'—':fmt(r.profitFc),r.EAC?'تكلفة متوقعة '+fmt(r.EAC):'يحتاج كميات منفذة',r.profitFc==null?'':r.profitFc<0?'bad':'good'):'')+
   kpi('الاستلام الابتدائي',r.end||'—',r.left==null?'حدّد البدء والمدة':r.left<0?'متأخر '+(-r.left)+' يوم':'باقي '+r.left+' يوم',r.left!=null&&r.left<0?'bad':'')+'</div>';
  var bars='<div class="card"><h3 style="margin-top:0">أين نحن؟ (كل الأشرطة على نفس المقياس)</h3>'+

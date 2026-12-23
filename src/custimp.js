@@ -27,7 +27,7 @@ function ciClassify(r){var txt=r.desc+' '+r.item,t=qxNorm(txt);r.why='';
  if(/^مخزن/.test(sn)&&(r.kind==='buy'||r.kind==='exp')){r.kind='buy';r.stock=1;r.proj='';r.why='يدخل مخزن الشركة (بلا تكلفة على مشروع حتى يُصرف)'}
  else if(/^(الشركه|الشركة|شركه|مكتب الشركه)$/.test(sn)){r.company=1;r.proj='';if(r.kind==='buy')r.kind='exp';r.why='مصروف شركة (غير محمّل على مشروع)'}
  if(r.kind==='adv'&&!r.party){var m1=String(r.desc).match(/سلف[ةه]\s+(.+)$/);if(m1)r.party=m1[1].replace(/\s+/g,' ').trim()}
- if(!r.con&&/مقاول(?!ا)/.test(t)&&r.kind!=='buy'){var m2=String(r.desc).match(/مقاول\s+(.+)$/);r.kind='con';r.con='';r.party=(m2?m2[1]:r.desc).replace(/\s+/g,' ').trim();r.why='دفعة لمقاول «'+r.party+'» — يُسجَّل مقاولًا جديدًا إن لم يكن موجودًا'}
+ if(!r.con&&/مقاول(?!ا)/.test(t)&&r.kind!=='buy'){var m2=String(r.desc).match(/مقاول\s+(.+)$/);r.kind='con';r.con='';r.party=cnmClean(m2?m2[1]:r.desc);r.con=r.party?ledMatchCon(r.party):'';r.why='دفعة لمقاول «'+r.party+'» — يُسجَّل مقاولًا جديدًا إن لم يكن موجودًا'}
  var generalTxt=/مكتب|اداره|ادارة|اكرام|بقشيش|عام|مصاريف نثريه|نثريات|شحن|اتصالات|كارت/.test(t);
  if(!r.proj&&!r.company&&r.kind==='exp'&&generalTxt){r.kind='gen';r.why=(g.why||'مصروف عام')+' — يوزَّع على المشاريع بنسبة قيمة كل مشروع'}
  else if(!r.proj&&!r.company&&!r.stock&&(r.kind==='exp'||r.kind==='buy')){r.why+=' — لم أتعرف على المشروع من «الموقع»، اختره أو اتركه عامًا'}
