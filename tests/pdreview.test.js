@@ -1,0 +1,20 @@
+const {chromium}=require('playwright');
+/* مراجعة المراحل الأربع ماليًا وفنيًا: لا رقم مضلل في «نظرة شاملة» */
+(async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext()).newPage();let ok=0,bad=0;const T=(n,c,x)=>{c?ok++:(bad++,console.log('✗',n,JSON.stringify(x)))};
+pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForFunction(()=>window.S&&S.db);
+const R=await pg.evaluate(()=>{window.toast=()=>{};S.role='admin';S.user='a@x';saveCfg=async()=>true;dbSet=async()=>true;const o={};const sub=(id,amt,x)=>Object.assign({id,type:'sub',quick:true,status:'approved',date:'2026-12-01',project_id:'p',party_id:'c',gross:amt,net:amt,paid:amt,paid_set:true,pct_paid:100,lines:[{name:'x',qty:1,qty_prev:0,price:amt}]},x||{});
+S.projects=[{id:'p',name:'م',value:1000000,start:'2026-11-01',months:6,expected_cost:750000,exp_manual:true,boq:[{id:'b1',code:'1',name:'نجارة',group:'نجارة',qty:10,price:1000,cost_price:100},{id:'b2',code:'2',name:'دهان',group:'دهان',qty:100,price:9900,cost_price:7000}]}];S.accounts=[{id:'a',name:'خ',kind:'cash',opening:0}];S.cfg.contractors=[{id:'c',name:'محمد علي'}];
+const txt=L=>L.map(x=>x.t).join('|');
+S.txs=[sub('1',1000)];perfClear();let r=pdCalc('p');o.noacc=[r.cash,r.liab,r.noAcc,/بلا خزينة أو بنك/.test(txt(r.eyes.F)),/لم تُدفع بعد/.test(txt(r.eyes.F))];
+S.txs=[sub('1',1000,{account_id:'a'})];perfClear();r=pdCalc('p');o.acc=[r.cash,r.liab,r.noAcc];
+S.txs=[sub('1',1000,{account_id:'a',paid:400,pct_paid:40})];perfClear();r=pdCalc('p');o.part=[r.cash,r.liab];
+S.txs=[sub('1',50000,{boq_general:1,lines:[{boq_id:'b1',qty:1,qty_prev:0,price:50000}]})];perfClear();r=pdCalc('p');let E=peItems(proj('p'));o.gen=[/تجاوز تكلفته/.test(txt(r.eyes.E)),E.items.map(x=>x.b.id+x.sev+/لا تعني خسارة/.test(x.why))];
+S.txs=[sub('1',50000,{lines:[{boq_id:'b1',qty:1,qty_prev:0,price:50000}]})];perfClear();r=pdCalc('p');E=peItems(proj('p'));o.real=[/تجاوز تكلفته/.test(txt(r.eyes.E)),E.items.map(x=>x.b.id+x.sev)];
+S.txs=[sub('1',50000,{lines:[{name:'x',qty:1,qty_prev:0,price:50000}]}),{id:'g',type:'progress',status:'approved',date:'2026-12-01',project_id:'p',lines:[{boq_id:'b2',qty:1}]}];perfClear();r=pdCalc('p');o.small=[r.prog,r.EAC];
+S.txs=[{id:'v',type:'revenue',kind:'مستخلص جاري',status:'approved',date:'2026-12-01',project_id:'p',amount:300000,account_id:'a'},sub('1',1000)];perfClear();r=pdCalc('p');o.rev=[r.due,r.noCert];
+S.projects=[{id:'p',name:'م',boq:[]}];S.txs=[sub('1',1000)];perfClear();o.sug=Object.keys(pbSuggest(S.projects[0]));
+S.cfg.guard={ind:50,gift:50};o.lim=pdHtml('p').includes('الحد الذي حددته');return o});
+T('مدفوع بلا خزينة ليس التزامًا، وعليه تنبيه مستقل',R.noacc.join()==='1000,0,1000,true,false',R.noacc);T('مدفوع من خزينة',R.acc.join()==='1000,0,0',R.acc);T('المتبقي فقط التزام',R.part.join()==='400,600',R.part);
+T('الربط المبدئي لا يظهر خسارة بند',R.gen[0]===false&&R.gen[1].join()==='b11true',R.gen);T('التجاوز الحقيقي يظهر',R.real[0]===true&&R.real[1].join()==='b13',R.real);
+T('لا توقع من إنجاز ضئيل',R.small[0]<10&&(R.small[1]==null||R.small[1]<2000000),R.small);T('لا مستحق سالب',R.rev[0]===0&&R.rev[1]===300000,R.rev);T('لا اقتراح لمدة مضللة',R.sug.join()==='start',R.sug);T('الحدود موحدة مع حماية المال',R.lim===false,R.lim);
+await b.close();console.log('نجح '+ok+' فشل '+bad);process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});
