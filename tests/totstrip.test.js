@@ -11,12 +11,12 @@ S.txs=[e('1','p1','نقل',100,'2026-10-01'),e('2','p1','ضيافة',200,'2026-1
 const txt=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');const o={};
 S.view='expenses';S.et='list';S.lf.exp={};o.a=txt(VIEWS.expenses());
 S.lf.exp={project:'p1'};o.b=txt(VIEWS.expenses());
-S.lf.exp={project:'p1',type:'c:نقل'};o.c=txt(VIEWS.expenses());
-S.lf.exp={project:'p1',type:'c:نقل',from:'2026-10-01',to:'2026-10-31'};o.d=txt(VIEWS.expenses());
+S.lf.exp={project:'p1',cat:'نقل'};o.c=txt(VIEWS.expenses());
+S.lf.exp={project:'p1',cat:'نقل',from:'2026-10-01',to:'2026-10-31'};o.d=txt(VIEWS.expenses());
 S.lf.revenues={};o.r1=txt(VIEWS.revenues());S.lf.revenues={project:'p2'};o.r2=txt(VIEWS.revenues());S.lf.revenues={project:'p2',from:'2026-11-01'};o.r3=txt(VIEWS.revenues());return o});
 T('كل المشاريع 700',/إجمالي المصروفات — كل المشاريع 700/.test(R.a),R.a.slice(0,400));
 T('مشروع أ 300 + الكل 700 باقيان',/إجمالي مشروع: أ 300/.test(R.b)&&/كل المشاريع 700/.test(R.b));
-T('نوع نقل في أ = 100',/إجمالي نقل في المشروع 100/.test(R.c)&&/مشروع: أ 300/.test(R.c)&&/كل المشاريع 700/.test(R.c));
+T('نوع نقل في أ = 100',/إجمالي تصنيف نقل في المشروع 100/.test(R.c)&&/مشروع: أ 300/.test(R.c)&&/كل المشاريع 700/.test(R.c));
 T('اختيار التاريخ يظهر 100 ولا يلغي الباقي',/الإجمالي حسب اختيارك/.test(R.d)&&/نقل في المشروع 100/.test(R.d)&&/700/.test(R.d));
 T('إيرادات الكل 6,000',/إجمالي الإيرادات — كل المشاريع 6,000/.test(R.r1),R.r1.slice(0,300));
 T('إيراد مشروع ب 5,000 مع الكل',/مشروع: ب 5,000/.test(R.r2)&&/6,000/.test(R.r2));

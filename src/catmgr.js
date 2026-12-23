@@ -7,7 +7,7 @@ function cmUse(tab,n,all){var c=0,s=0,pc=0,gc=0;(all?S.txs:TX()).forEach(functio
 function cmCodeOk(code,lo,hi,M,keyOwner){code=String(code||'').trim();if(!/^\d{4}$/.test(code))return'الكود أربعة أرقام';if(+code<lo||+code>hi)return'الكود من '+lo+' إلى '+hi;if(M[code])return'الكود '+code+' مستخدم في الدليل ('+M[code].n+')';var m=S.cfg.coaMap||{},bad=Object.keys(m).some(function(k){return m[k]===code&&k!==keyOwner});if(bad)return'الكود '+code+' مستخدم لتصنيف آخر';return''}
 async function cmSave(tab,name,codes,isEdit){var M=coaTable(),n=String(name||'').trim().replace(/\s+/g,' ');if(!n){toast('اكتب اسم التصنيف');return false}
  S.cfg.coaMap=S.cfg.coaMap||{};S.cfg.rcatAcc=S.cfg.rcatAcc||{};
- if(tab==='exp'){if(!isEdit&&(S.cfg.ecats||[]).indexOf(n)>=0){toast('التصنيف موجود');return false}
+ if(tab==='exp'){var _dup=!isEdit&&(S.cfg.ecats||[]).filter(function(c){return boqNorm(c)===boqNorm(n)})[0];if(_dup){toast('التصنيف موجود باسم «'+_dup+'»');return false}
   var d=String(codes.d||'').trim(),x=String(codes.x||'').trim(),e;if(d&&(e=cmCodeOk(d,5201,5299,M,'D:'+n))&&S.cfg.coaMap['D:'+n]!==d){toast(e);return false}if(x&&(e=cmCodeOk(x,6201,6299,M,'X:'+n))&&S.cfg.coaMap['X:'+n]!==x){toast(e);return false}
   if(d&&d===x){toast('كودا التكلفة والمصروف يجب أن يختلفا');return false}
   await catEnsure(n);if(d)S.cfg.coaMap['D:'+n]=d;if(x)S.cfg.coaMap['X:'+n]=x}
@@ -67,7 +67,3 @@ function cmWhCard(){var c=S.cfg.whCost||WH_COST_DEF;return'<div class="card"><h3
  WH_TYPES.filter(function(x){return x.k!=='ret'}).map(function(x){return'<label><input type="checkbox" data-wck="'+x.k+'"'+(c[x.k]?' checked':'')+'> '+h(x.n)+' ← تكلفة</label>'}).join(' ')+'</div></div>'}
 ACT.whCostSet=async function(k){S.cfg.whCost=Object.assign({},S.cfg.whCost||WH_COST_DEF);S.cfg.whCost[k]=S.cfg.whCost[k]?0:1;await saveCfg();if(typeof perfClear==='function')perfClear();render();toast(S.cfg.whCost[k]?'يُحمَّل كتكلفة على المشروع':'يُعتبر أصلًا مستردًا')};
 document.addEventListener('change',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.wck)ACT.whCostSet(t.dataset.wck)});
-/* شيت المصروفات: فلتر «النوع» يضم تصنيفات المصروف ويقبل نوعًا جديدًا يدويًا (يُربط بدليل الحسابات) */
-document.addEventListener('change',async function(ev){var e=ev.target;if(!e||e.tagName!=='SELECT'||e.getAttribute('data-f')!=='exp.type'||e.value!=='__new')return;ev.stopImmediatePropagation();ev.stopPropagation();
- var n=String(prompt('اسم النوع الجديد (يُضاف لتصنيفات المصروف ويُربط بدليل الحسابات تلقائيًا)')||'').trim();var f=S.lf.exp=S.lf.exp||{};
- if(n){await catEnsure(n);f.type='c:'+n;toast('أُضيف النوع «'+n+'» وربط بدليل الحسابات — اختره عند تسجيل المصروف أو تعديله')}else f.type='';render()},true);
