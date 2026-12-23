@@ -22,8 +22,8 @@ T('المستخدم لا يُحذف',d.still,d);T('غير المستخدم يُ�
 const m=await pg.evaluate(async()=>{var g0=ledKindDefault('الرواتب و الاجور');docMapSet('مشتريات',{kind:'sup',acc:'k',cat:'رسوم تراخيص'});docMapSet('الرواتب و الاجور',{kind:'exp'});await ACT.ledSaveDm();var a=docMapGet('مشتريات  '),b=docMapGet('الرواتب و الاجور');S.cm.tab='doc';var html=VIEWS.cats();var okAdd=/مشتريات/.test(html);return{g0:g0,a:a,b:b,okAdd:okAdd}});
 T('الربط المحفوظ يُقرأ',m.a&&m.a.kind==='sup'&&m.a.cat==='رسوم تراخيص'&&m.b.kind==='exp',m);T('الصفحة تعرض الربط',m.okAdd,m);
 // 7) قائمة التسجيل كـ تحوي التصنيفات وتقبل الجديد
-const k=await pg.evaluate(async()=>{S.cfg.ecats=(S.cfg.ecats||[]).concat(['رسوم تراخيص']);var o=ledKindOpts({kind:'exp',cat:'رسوم تراخيص'});var d={kind:'lab'};ledKindSet(d,'c:رسوم تراخيص');var e={kind:'exp',cat:'x'};ledKindSet(e,'sup');return{has:o.indexOf('value="c:رسوم تراخيص" selected')>=0,newOpt:o.indexOf('__new')>=0,d:d,e:e}});
-T('القائمة تعرض التصنيفات وخيار الجديد',k.has&&k.newOpt,k);T('اختيار تصنيف يجعله مصروفًا به',k.d.kind==='exp'&&k.d.cat==='رسوم تراخيص',k);T('العودة لنوع أساسي تمسح التصنيف',k.e.kind==='sup'&&!k.e.cat,k);
+const k=await pg.evaluate(()=>{var o=ledKindOpts({kind:'con'});return{o:o}});
+T('«يُسجَّل كـ» بلا تصنيفات ولا إضافة',k.o.indexOf('value="con" selected')>=0&&!/__new|value="c:/.test(k.o),k);
 // 8) مستحقات العملاء: المستخلص إجمالي والمحصّل صافي بعد الاستقطاعات
 const q=await pg.evaluate(()=>{S.projects=[{id:'p1',name:'م',value:30e6,boq:[]}];S.txs=[{id:'a',type:'revenue',status:'approved',project_id:'p1',date:'2026-10-01',amount:18931445,kind:'مستخلص جاري',account_id:'k',wh:[{k:'ret',amt:4000000},{k:'tax',amt:2672457}]}];perfClear();var I=projIpc('p1');var h=VIEWS.revenues();return{I:I,h:typeof h==='string'&&h.indexOf('18,931,445')>=0}});
 T('قيمة المستخلص إجمالية',q.I.gross===18931445&&q.I.n===1,q.I);T('المحصّل صافٍ بعد الاستقطاعات',Math.round(q.I.coll)===12258988,q.I);T('المستحق صفر والمحتجز يظهر',Math.abs(q.I.due)<1&&q.I.retHeld===4000000,q.I);

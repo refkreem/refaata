@@ -42,7 +42,7 @@ function ck(name, cond, extra) { if (cond) { passes++; console.log('  ✔', name
   ck('الاستلام النهائي بعد سنة', await ev(() => document.getElementById('p_fin').value) === '2027-07-31');
   await save();
   ck('مشروع محفوظ', await ev(() => S.projects.length === 1 && S.projects[0].months === 6));
-  ck('بعد حفظ مشروع جديد تُفتح مقايسته مباشرة', await ev(() => S.vp === S.projects[0].id && S.tab === 'boq')); await pg.waitForTimeout(100);
+  ck('بعد حفظ مشروع جديد تُفتح مقايسته مباشرة', await ev(() => S.vp === S.projects[0].id && S.tab === 'boq')); await pg.waitForSelector('#modal.show'); ck('نافذة استيراد المقايسة تُفتح تلقائيًا', await ev(() => /مقايسة/.test(document.getElementById('modal').innerText))); await pg.click('#modal .x');
   const pid = await ev(() => S.projects[0].id);
   for (const [code, name, unit, qty, price, cp] of [['1', 'دكت مجلفن', 'م2', 100, 1000, 700], ['2', 'فلتر HEPA', 'عدد', 10, 20000, 15000]]) {
     await click('[data-a=boqAdd]'); await set('#b_code', code); await set('#b_name', name); await set('#b_unit', unit); await set('#b_qty', qty); await set('#b_price', price); await set('#b_cost', cp); await save();
