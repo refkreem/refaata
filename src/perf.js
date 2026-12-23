@@ -5,6 +5,9 @@
  function dclr(){DV++;M={};clr()}window.perfClear=dclr;window.perfV=0;
  function memo(n,keyf){var f=window[n]||(function(){try{return eval(n)}catch(e){}})();if(typeof f!=='function')return;var w=function(){var k=n+'|'+(keyf?keyf.apply(this,arguments):'')+'|'+(S.txs?S.txs.length:0)+'|'+(S.projects?S.projects.length:0)+'|'+(S.accounts?S.accounts.length:0);if(M.s!==S.txs||M.p!==S.projects){M={s:S.txs,p:S.projects}}if(Object.prototype.hasOwnProperty.call(M,k))return M[k];return M[k]=f.apply(this,arguments)};try{eval(n+'=w')}catch(e){}}
  ['acAll','smTradeProfile','smTradeShare','hlAll','ngSlots'].forEach(function(n){memo(n)});memo('costAtoms',function(f){return JSON.stringify(f||{})});
+ memo('itemUse',function(p,b,e){return p+'|'+b+'|'+(e||'')});
+ /* تطبيع النص نقي ويُستدعى آلاف المرات: نخزّن النتائج (حد أقصى 20 ألف) */
+ if(typeof boqNorm==='function'){var _bn=boqNorm,BN={},bnc=0;boqNorm=function(t){var k=t==null?'':String(t);var r=BN[k];if(r!==undefined)return r;if(bnc>20000){BN={};bnc=0}bnc++;return BN[k]=_bn(k)}}
 
  var _TX=TX;TX=function(){var k=S.txs;if(C.tx&&C.txs===k&&C.txn===k.length)return C.tx;C.txs=k;C.txn=k.length;return C.tx=_TX()};
  if(typeof retRelMap==='function'){var _R=retRelMap;retRelMap=function(){if(C.rm&&C.rmt===S.txs&&C.rmn===S.txs.length)return C.rm;C.rmt=S.txs;C.rmn=S.txs.length;return C.rm=_R()}}

@@ -4611,6 +4611,9 @@ var _pjwDet=projectDetail;projectDetail=function(p){var o=_pjwDet(p);if(!p||!isF
  function dclr(){DV++;M={};clr()}window.perfClear=dclr;window.perfV=0;
  function memo(n,keyf){var f=window[n]||(function(){try{return eval(n)}catch(e){}})();if(typeof f!=='function')return;var w=function(){var k=n+'|'+(keyf?keyf.apply(this,arguments):'')+'|'+(S.txs?S.txs.length:0)+'|'+(S.projects?S.projects.length:0)+'|'+(S.accounts?S.accounts.length:0);if(M.s!==S.txs||M.p!==S.projects){M={s:S.txs,p:S.projects}}if(Object.prototype.hasOwnProperty.call(M,k))return M[k];return M[k]=f.apply(this,arguments)};try{eval(n+'=w')}catch(e){}}
  ['acAll','smTradeProfile','smTradeShare','hlAll','ngSlots'].forEach(function(n){memo(n)});memo('costAtoms',function(f){return JSON.stringify(f||{})});
+ memo('itemUse',function(p,b,e){return p+'|'+b+'|'+(e||'')});
+ /* تطبيع النص نقي ويُستدعى آلاف المرات: نخزّن النتائج (حد أقصى 20 ألف) */
+ if(typeof boqNorm==='function'){var _bn=boqNorm,BN={},bnc=0;boqNorm=function(t){var k=t==null?'':String(t);var r=BN[k];if(r!==undefined)return r;if(bnc>20000){BN={};bnc=0}bnc++;return BN[k]=_bn(k)}}
 
  var _TX=TX;TX=function(){var k=S.txs;if(C.tx&&C.txs===k&&C.txn===k.length)return C.tx;C.txs=k;C.txn=k.length;return C.tx=_TX()};
  if(typeof retRelMap==='function'){var _R=retRelMap;retRelMap=function(){if(C.rm&&C.rmt===S.txs&&C.rmn===S.txs.length)return C.rm;C.rmt=S.txs;C.rmn=S.txs.length;return C.rm=_R()}}
@@ -4651,7 +4654,11 @@ window.confirm=function(m){var k='c|'+m;if(S.dlg.ok[k])return true;var t=Date.no
 window.prompt=function(m,def){var k='p|'+m;if(k in S.dlg.val)return S.dlg.val[k];var t=Date.now(),r=null;try{r=np(m,def)}catch(e){}if(r!==null||Date.now()-t>120)return r;ui('p',m,k,def);var e=new Error('dlg-abort');e.dlgAbort=1;throw e}})();
 window.addEventListener('unhandledrejection',function(ev){if(ev.reason&&ev.reason.dlgAbort)ev.preventDefault()});
 window.addEventListener('error',function(ev){if(ev.error&&ev.error.dlgAbort)ev.preventDefault()});
-document.addEventListener('click',function(ev){var el=ev.target.closest('[data-a]');if(!el)return;if(el.tagName==='SELECT'||el.tagName==='INPUT')return;if(ev.target.tagName==='INPUT'&&ev.target.type==='checkbox')return;var f=ACT[el.dataset.a];if(f){ev.preventDefault();S.dlg.ok={};S.dlg.val={};S.dlg.last={a:el.dataset.a,p:el.dataset.p,el:el};f(el.dataset.p,el)}});
+/* أي خطأ داخل زر يظهر برسالة بدل الفشل الصامت، ويُحفظ في S.errlog لتصويره وإرساله */
+S.errlog=[];function errNote(w,e){var m=(e&&e.message)||String(e);if(e&&e.dlgAbort)return;S.errlog.push({at:new Date().toISOString(),w:w,m:m,st:String((e&&e.stack)||'').split('\n').slice(0,3).join(' | ')});S.errlog=S.errlog.slice(-20);console.error(w,e);if(!errNote.t||Date.now()-errNote.t>4000){errNote.t=Date.now();try{toast('⚠ تعذّر تنفيذ «'+w+'»: '+m)}catch(x){}}}
+function errRun(w,fn){try{var r=fn();if(r&&r.catch)r.catch(function(e){errNote(w,e)})}catch(e){errNote(w,e)}}
+window.addEventListener('error',function(ev){errNote('صفحة',ev.error||ev.message)});
+document.addEventListener('click',function(ev){var el=ev.target.closest('[data-a]');if(!el)return;if(el.tagName==='SELECT'||el.tagName==='INPUT')return;if(ev.target.tagName==='INPUT'&&ev.target.type==='checkbox')return;var f=ACT[el.dataset.a];if(f){ev.preventDefault();S.dlg.ok={};S.dlg.val={};S.dlg.last={a:el.dataset.a,p:el.dataset.p,el:el};errRun(el.dataset.a,function(){return f(el.dataset.p,el)})}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal()});
 function loginMsg(c){return{'auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة','auth/wrong-password':'البريد أو كلمة المرور غير صحيحة','auth/user-not-found':'البريد أو كلمة المرور غير صحيحة','auth/invalid-email':'صيغة البريد غير صحيحة','auth/too-many-requests':'محاولات كثيرة، انتظر قليلًا','auth/network-request-failed':'لا يوجد اتصال بالإنترنت','auth/operation-not-allowed':'تسجيل الدخول بالبريد غير مفعّل'}[c]||('تعذر تسجيل الدخول ('+c+')')}
 async function start(db,label,email){S.db=db;S.user=(email||'').toLowerCase();$('dot').classList.add('on');$('conn').textContent=label;$('main').innerHTML='<div class="card empty">جارٍ تحميل البيانات…</div>';await loadAll();try{await pjEnsureCodes()}catch(e){console.error(e)}render()}
@@ -4664,7 +4671,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261223-0017';
+var BUILD='20261223-0110';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
