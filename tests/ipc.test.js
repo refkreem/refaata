@@ -37,7 +37,7 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   const sup = ag.rows.find(r => r[0] === 'مورد س'), cl = ag.rows.find(r => r[1].indexOf('عميل') === 0);
   ck('مورد: مبلغ في خانة >90 يوم', sup && sup[5] === 10000, sup); ck('عميل: 148,000 مستحق', cl && cl[6] === 148000, cl);
   console.log('لوحة التحكم والواجهات');
-  for (const v of ['dashboard', 'revenues', 'costs', 'reports', 'projects']) { await pg.click('#side a[data-p=' + v + ']'); await pg.waitForTimeout(150); }
+  for (const v of ['dashboard', 'revenues', 'costs', 'reports', 'projects']) { await pg.evaluate(x=>go(x), v); await pg.waitForTimeout(150); }
   await pg.evaluate(()=>go('dashboard')); await pg.waitForTimeout(150);
   ck('رسوم SVG في لوحة التحكم', (await ev(() => document.querySelectorAll('#main svg, #app svg').length)) >= 2);
   await ev(() => ACT.openProj('p1')); await pg.waitForTimeout(150);

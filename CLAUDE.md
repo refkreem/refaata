@@ -5,6 +5,8 @@
 ## البناء والاختبار
 - لا تعدّل `index.html` يدويًا. عدّل ملفات `src/` ثم شغّل `sh build.sh` (ترتيب الملفات داخل build.sh مهم؛ الملفات الجديدة تُضاف قبل `src/perf.js`).
 - الاختبارات: `node tests/<name>.test.js` (Playwright، تعمل على `file://` بلا شبكة). بعد أي تعديل شغّل اختبارات الجزء المعدّل + `custody` `acct` `weekly` `expenses` `health` `stock`.
+- بلا متصفح (البيئة السحابية): `npm i jsdom@24 xlsx` في مجلد مؤقت ثم شغّل الاختبارات بـ `NODE_PATH=tests/jsdom-shim/node_modules:<مجلد>/node_modules node tests/<name>.test.js` — بديل Playwright فوق jsdom (ليس متصفحًا حقيقيًا: لا رسم ولا CSS).
+- قاعدة المستخدم: بعد كل مرحلة تُشغَّل الاختبارات اللازمة قبل النشر.
 - بعض الاختبارات القديمة تفشل لأسباب بيئية (ملفات ناقصة/خادم محلي): boqimp, certimport, import, pwa, ipc, cycle — لا تعتبرها انحدارًا.
 - الدفع مباشرة إلى `main` مسموح. رسائل الإيداع بالعربية. بعد الدفع تحقق من نشر GitHub Pages (قد يتأخر أو يفشل أحيانًا؛ أعد التشغيل).
 

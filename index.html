@@ -4876,13 +4876,13 @@ ACT.pdFull=function(id){S.pf=S.pf||{};S.pf.pid=id;S.pf.who='';go('pfull')};
 /* ===== قائمة المشاريع: بطاقة مختصرة لكل مشروع بدل الجدول العريض (الجدول متاح بزر) ===== */
 function pdCard(p){var r=pdCalc(p.id),fin=isFin(),bad=r.checks.filter(function(c){return c.sev>=3}).length,sevs=[].concat(r.eyes.F,r.eyes.E,r.eyes.G).map(function(x){return x.sev}),mx=Math.max.apply(null,sevs.concat([0])),col={3:'#c0392b',2:'#d68910',1:'#2471a3',0:'#1e8449'}[mx];
  var top=[].concat(r.eyes.E,r.eyes.F,r.eyes.G).sort(function(a,b){return b.sev-a.sev})[0];
- return'<div class="card clk" data-a="openProj" data-p="'+p.id+'" style="flex:1 1 300px;min-width:0;cursor:pointer;border-top:4px solid '+col+'"><div style="display:flex;justify-content:space-between;gap:6px"><b>'+h(p.name)+'</b>'+(bad?'<span class="tag b">'+bad+' خطأ إدخال</span>':'')+'</div>'+
+ return'<div class="card clk" data-a="openProj" data-p="'+p.id+'" style="flex:1 1 300px;min-width:0;cursor:pointer;border-top:4px solid '+col+'"><div style="display:flex;justify-content:space-between;gap:6px"><b>'+(fin&&typeof pjCk==='function'?pjCk(p.id)+' ':'')+h(p.name)+'</b>'+(bad?'<span class="tag b">'+bad+' خطأ إدخال</span>':'')+'</div>'+
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px;margin:6px 0"><span>التكلفة <b>'+fmt(r.cost)+'</b></span><span>العقد <b>'+(r.V?fmt(r.V):'—')+'</b></span>'+(fin?'<span>مستخلصات <b>'+fmt(r.billed)+'</b></span><span>مستحق تحصيله <b class="'+(r.due>0.5?'warn':'')+'">'+fmt(r.due)+'</b></span>':'')+'</div>'+
   pdBar('الزمن',r.tp,'#7f8c8d')+pdBar('الإنجاز',r.prog,'#1e8449')+pdBar('الصرف من الميزانية',r.cp,'#d68910')+
   (top&&top.sev>=1?'<div class="fnt" style="font-size:12px;margin-top:6px;line-height:1.6">'+top.t.replace(/<[^>]+>/g,'').split(' ← ')[0]+'</div>':'')+'</div>'}
 (function(){var _v=VIEWS.projects;VIEWS.projects=function(){if(S.vp||S.pjTable)return _v().replace('<div class="pg-h">','<div class="pg-h">'+(S.vp?'':'<a class="btn sm" data-a="pdCards">▦ عرض البطاقات</a> '));var L=S.projects.filter(function(p){return!p.hold});
   var cards='<div style="display:flex;gap:12px;flex-wrap:wrap">'+L.map(pdCard).join('')+'</div>';
-  return pg('المشاريع',(isFin()||S.role==='supervisor'?'<button class="btn p" data-a="projAdd">+ مشروع جديد</button> ':'')+'<a class="btn" data-a="pdTable">☰ عرض الجدول</a>',(typeof pjUnconfBanner==='function'?pjUnconfBanner():'')+(typeof pjDupBanner==='function'?pjDupBanner():'')+(L.length?cards:'<div class="empty">لا توجد مشاريع بعد — اضغط «+ مشروع جديد»</div>')+'<div class="hint" style="margin-top:8px">لون الحافة: أحمر = يحتاج تدخل، برتقالي = تنبيه، أخضر = سليم. اضغط البطاقة لفتح «نظرة شاملة» للمشروع.</div>')}})();
+  return pg('المشاريع',(isFin()||S.role==='supervisor'?'<button class="btn p" data-a="projAdd">+ مشروع جديد</button> ':'')+'<a class="btn" data-a="pdTable">☰ عرض الجدول</a>',(typeof pjUnconfBanner==='function'?pjUnconfBanner():'')+(typeof pjDupBanner==='function'?pjDupBanner():'')+(isFin()&&L.length&&typeof pjSelBar==='function'?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="fnt" style="font-size:13px">'+pjAllCk()+' تحديد الكل</label>'+pjSelBar()+'</div>':'')+(L.length?cards:'<div class="empty">لا توجد مشاريع بعد — اضغط «+ مشروع جديد»</div>')+'<div class="hint" style="margin-top:8px">لون الحافة: أحمر = يحتاج تدخل، برتقالي = تنبيه، أخضر = سليم. اضغط البطاقة لفتح «نظرة شاملة» للمشروع.</div>')}})();
 ACT.pdTable=function(){S.pjTable=true;render()};ACT.pdCards=function(){S.pjTable=false;render()};
 /* ===== تنبيه فوري بعد الحفظ (بلا منع): تكرار أو تاريخ غير معقول ===== */
 function pdSaveWarn(o){var W=[];if(!o||!o.type||o.type==='progress')return W;var T=today(),a=r2(sumTx(o));
@@ -4892,6 +4892,8 @@ function pdSaveWarn(o){var W=[];if(!o||!o.type||o.type==='progress')return W;var
  if(o.type==='sub'&&num(o.prior_paid)>num(o.gross)+0.5)W.push('«ما سبق صرفه» أكبر من الإجمالي ← تكلفة سالبة ← راجع أرقام الكشف');
  return W}
 (function(){if(typeof saveTx!=='function')return;var _s=saveTx;saveTx=async function(o){var r=await _s.apply(this,arguments);try{if(r!==false){var W=pdSaveWarn(o);if(W.length)toast('⚠️ '+W[0]+(W.length>1?' (+'+(W.length-1)+')':''))}}catch(e){}return r}})();
+/* «تحديد الكل» في عرض البطاقات (لا يوجد جدول) */
+document.addEventListener('change',function(ev){var t=ev.target;if(!(t.matches&&t.matches('[data-pjall]'))||t.closest('table'))return;var m=$('main');if(!m)return;m.querySelectorAll('[data-pjck]').forEach(function(c){c.checked=t.checked;S.pjSel[c.dataset.pjck]=t.checked});if(typeof pjSelSync==='function')pjSelSync()});
 /* ===== المرحلة 1: إدخال أساسيات المشروع بسهولة + اقتراحات من بياناته الموجودة =====
    لا يُحفظ أي اقتراح تلقائيًا: يظهر في الخانة وتعدّله أو تمسحه ثم تضغط حفظ. كل الخانات اختيارية. */
 function pbSpan(pid){var a='',b='',t=today();S.txs.forEach(function(x){if(x.project_id!==pid||!x.date||x.date>t||x.status==='cancelled'||x.status==='rejected')return;if(!a||x.date<a)a=x.date;if(!b||x.date>b)b=x.date});return{first:a,last:b}}
@@ -5097,7 +5099,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261223-0339';
+var BUILD='20261223-0353';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
