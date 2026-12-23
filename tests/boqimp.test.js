@@ -33,7 +33,8 @@ const im=await pg.evaluate(()=>{var p=S.projects[0];return{n:p.boq.length,full:p
 T('استُورد 4 بنود (3 + 1 حدّده المستخدم) وحُفظ النص الكامل',im.n===4&&im.full,im);
 T('سجل الملف الأصلي (اسم + بصمة SHA-256)',im.src===1&&im.sha===64,im);
 // PDF
-const pdf=require('fs').readFileSync('/tmp/claude-0/pdft/boq.pdf').toString('base64');
+/* نولّد ملف PDF داخل الاختبار بدل الاعتماد على ملف خارجي */
+const pg2=await b.newPage();await pg2.setContent('<body style="font:14px sans-serif"><h3>BOQ project title</h3><table cellpadding=8><tr><td>No</td><td>Description</td><td>Unit</td><td>Qty</td><td>Rate</td><td>Total</td></tr><tr><td>1</td><td>Porcelain floor tiles</td><td>m2</td><td>120</td><td>850</td><td>102000</td></tr><tr><td>2</td><td>Plastic paint for walls</td><td>m2</td><td>300</td><td>95</td><td>28500</td></tr><tr><td>3</td><td>Lighting unit supply</td><td>no</td><td>50</td><td>1000</td><td>50000</td></tr></table><p>Note about works</p><p>Total 180500</p></body>');const pdf=(await pg2.pdf()).toString('base64');await pg2.close();
 const pr=await pg.evaluate(async b=>{var u=Uint8Array.from(atob(b),c=>c.charCodeAt(0));var rows=await bqPdfRows(u.buffer);var R=bqParse(rows);return{rows:rows.length,n:R.items.length,q:R.items.map(x=>x.qty+'x'+x.price),ig:R.ignored.length}},pdf).catch(e=>({err:e.message}));
 T('PDF: يستخرج 3 بنود بكميتها وفئتها ويتجاهل العنوان والملاحظة والإجمالي',pr.n===3&&pr.q.join()==='120x850,300x95,50x1000'&&pr.ig>=2,pr);
 T('لا أخطاء بالصفحة',errs.length===0,errs);

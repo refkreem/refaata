@@ -4,7 +4,7 @@ let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.s
 pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
 await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForFunction(()=>window.S&&S.db);
 const ev=(f,a)=>pg.evaluate(f,a);const set=(s,v)=>pg.fill(s,String(v));
-await ev(()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.txs=[];S.accounts=[{id:'bank',name:'بنك',kind:'bank',opening:0},{id:'cash',name:'خزينة',kind:'cash',opening:100000}];
+await ev(()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.txs=[];S.cfg.ipcDeds=[{name:'تأمينات اجتماعية',pct:3.6,mode:'us',cat:'سداد تأمينات اجتماعية'},{name:'ضريبة خصم وإضافة',pct:1,mode:'client',cat:'ضرائب'},{name:'أخرى',pct:'',mode:'us',cat:'أخرى'}];S.accounts=[{id:'bank',name:'بنك',kind:'bank',opening:0},{id:'cash',name:'خزينة',kind:'cash',opening:100000}];
  S.projects=[{id:'p1',name:'مشروع',value:2000000,boq:[{id:'b1',name:'دهان بلاستيك',unit:'م2',qty:100,price:1000},{id:'b2',name:'تركيب سيراميك',unit:'م2',qty:200,price:500},{id:'b3',name:'أعمال كهرباء',unit:'م',qty:1000,price:100}],created:'2026-01-01'}];go('revenues');openForm('ipc')});
 await pg.selectOption('#t_proj','p1');await set('#i_gross','500000');await pg.waitForTimeout(200);
 const f=await ev(()=>({rows:document.querySelectorAll('#i_deds .dd_row').length,du:$('i_du').textContent,n:$('i_n').textContent,amts:[...document.querySelectorAll('#i_deds .dd_a')].map(e=>e.value)}));

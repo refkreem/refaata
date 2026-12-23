@@ -23,7 +23,7 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   await set('#p_bi', 50000); await set('#p_bf', 100000); await set('#p_adv', 200000); await pg.selectOption('#f_acc', await ev(() => S.accounts[0].id)); await save();
   const P = await ev(() => S.projects[0]); const pid = P.id;
   ck('حفظ التأمين الابتدائي والنهائي والدفعة', P.bond_init === 50000 && P.bond_final === 100000 && P.advance === 200000, P);
-  await ev(id => { S.vp = id; S.tab = 'boq'; render(); }, pid);
+  await ev(id => { S.vp = id; S.tab = 'dash'; render(); }, pid);
   ck('عرض التأمينات في تفاصيل المشروع', (await ev(() => document.body.innerText)).includes('الدفعة المقدمة'));
   await ev(id => { const p = proj(id); p.boq = [{ id: 'b1', code: '1', group: 'تكييف', name: 'دكت', unit: 'م2', qty: 100, price: 300 }]; }, pid);
   await ev(() => { S.cfg.contractors.push({ id: 'c1', name: 'م. أحمد', trade: 'تكييف' }); });

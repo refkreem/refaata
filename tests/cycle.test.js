@@ -20,7 +20,7 @@ function ck(name, cond, extra) { if (cond) { passes++; console.log('  ✔', name
 
   console.log('القائمة والبداية');
   const menu = await ev(() => Array.from(document.querySelectorAll('#side a')).map(a => a.textContent.trim()));
-  ck('الخزائن والبنوك أول القائمة', menu[0].includes('الخزائن والبنوك'), menu);
+  ck('القائمة: الرئيسية أولًا ثم المشاريع', menu[0].includes('الرئيسية') && menu[1].includes('المشاريع'), menu);
   ck('المشاريع ثانيًا', menu[1].includes('المشاريع'));
   ck('لا كشف عهد ولا دفعة الخميس القديمة', !menu.join('|').includes('كشف عهد') && !menu.join('|').includes('دفعة الخميس'));
   ck('النظام يبدأ فارغًا', await ev(() => S.projects.length === 0 && S.txs.length === 0 && S.accounts.length === 0));
@@ -85,7 +85,7 @@ function ck(name, cond, extra) { if (cond) { passes++; console.log('  ✔', name
   ck('المشتريات: إجمالي 64000 مدفوع 40000 آجل 24000', await ev(() => { const t = S.txs.filter(x => x.type === 'purchase')[0]; return t.total === 64000 && t.paid === 40000 && supplierLedger('هيبا').bal === 24000; }));
   ck('الصنف أُضيف تلقائيًا لقائمة الأصناف', await ev(() => S.cfg.catalog.some(c => c.name === 'فلتر HEPA H14' && c.cat === 'أخرى')));
   ck('رصيد بنك مصر -40000', await ev(() => accStats(S.accounts[2]).bal) === -40000);
-  await click('[data-a=newTx][data-p="payment|supplier"]'); await pg.selectOption('#t_sup', 'هيبا'); await set('#t_amt', 24000); await acct('تحويل بنكي', nbe); await save();
+  await click('[data-a=newTx][data-p="payment|supplier"]'); await set('#t_sup', 'هيبا'); await set('#t_amt', 24000); await acct('تحويل بنكي', nbe); await save();
   ck('سداد المورد صفّر الرصيد', await ev(() => supplierLedger('هيبا').bal) === 0);
 
   console.log('العمالة');
@@ -144,7 +144,8 @@ function ck(name, cond, extra) { if (cond) { passes++; console.log('  ✔', name
   // مهندس موقع
   await ev(() => { S.cfg.roles = { 'admin@x.com': 'admin', 'eng@x.com': 'engineer' }; S.user = 'eng@x.com'; S.role = roleOf(S.user); S.view = 'expenses'; render(); });
   const m2 = await ev(() => Array.from(document.querySelectorAll('#side a')).map(a => a.textContent.trim()));
-  ck('المهندس لا يرى الخزائن/الإيرادات/التقارير/الإعدادات', !m2.join('|').match(/الخزائن|الإيرادات|التقارير|الإعدادات|لوحة/), m2);
+  const opened = await ev(() => ['accounts', 'revenues', 'reports', 'settings', 'acct', 'ipcflow', 'guard', 'costs', 'prcenter', 'mpay', 'dashboard'].filter(v => { go(v); return S.view !== 'home'; })); await ev(() => go('expenses'));
+  ck('المهندس لا يفتح الخزائن/الإيرادات/المحاسبة/التقارير/الإعدادات', opened.length === 0, opened);
   await click('[data-a=newExp]'); await click('[data-a=expType][data-p=expense]'); await set('#t_amt', 250); await pg.selectOption('#t_proj', pid); await save();
   const pend = await ev(() => S.txs.filter(t => t.status === 'pending').length);
   ck('إدخال المهندس ينتظر الاعتماد', pend === 1);

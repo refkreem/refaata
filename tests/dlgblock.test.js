@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 await pg.addInitScript(()=>{window.confirm=()=>false;window.prompt=()=>null}); // بيئة تمنع النوافذ
 await pg.goto('file://'+process.cwd()+'/index.html');await pg.waitForTimeout(800);
 await pg.evaluate(()=>{window.__t=0;ACT.tstDel=function(){if(!confirm('حذف تجريبي؟'))return;var r=prompt('السبب:')||'';window.__t++;window.__r=r}});
-await pg.evaluate(()=>{var b=document.createElement('button');b.dataset.a='tstDel';b.id='tb';b.textContent='x';document.body.appendChild(b)});
+await pg.evaluate(()=>{var b=document.createElement('button');b.dataset.a='tstDel';b.id='tb';b.textContent='x';b.style.cssText='position:fixed;top:60px;left:50%;z-index:9';document.body.appendChild(b)});
 await pg.click('#tb');await pg.waitForTimeout(150);
 T('تظهر نافذة التأكيد الداخلية',await pg.$('#dlgx_y')!==null);
 await pg.click('#dlgx_y');await pg.waitForTimeout(150);

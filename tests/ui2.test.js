@@ -59,7 +59,7 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   ck('الرقم اليدوي لا يُستبدل', (await ev(() => $('t_inv').value)) === 'A-9');
   await ev(() => closeModal());
   await pg.click('[data-a=newTx][data-p="payment|supplier"]'); await pg.waitForTimeout(100);
-  await pg.selectOption('#t_sup', 'مورد س'); await set('#t_amt', 4000); await pg.waitForTimeout(100);
+  await set('#t_sup', 'مورد س'); await set('#t_amt', 4000); await pg.waitForTimeout(100);
   const hint = await ev(() => $('itemhint').innerText);
   ck('متبقي المورد في السداد وبعده', hint.includes('10,000') && hint.includes('6,000'), hint);
   console.log('التخصص وفحص الترابط'); await ev(() => closeModal());

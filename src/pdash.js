@@ -153,7 +153,7 @@ function pdState(r){var fin=isFin(),B=[],W=[],bad=r.checks.filter(function(c){re
  if(un)W.push('الكميات المنفذة غير مسجلة كاملة: الصرف '+Math.round(r.cp)+'% والإنجاز المسجل '+Math.round(r.prog||0)+'%');
  if(bad)W.push(bad+' نوع من أخطاء الإدخال يحتاج مراجعة');
  if(!(r.p.boq||[]).length)W.push('لا توجد مقايسة');if(!r.V)W.push('قيمة العقد غير مسجلة');
- if(fin&&r.cost>0&&!r.billed)W.push('لا مستخلصات مسجلة للعميل');
+ if(fin&&r.noCert>0.5)W.push('محصّل من العميل '+pdN(r.noCert)+' بلا مستخلص مسجل');else if(fin&&r.cost>0&&!r.billed)W.push('لا مستخلصات مسجلة للعميل');
  if(fin&&r.due>0.5)W.push('مستحق على العميل '+pdN(r.due));
  if(!r.cost)W.push('لم يبدأ الصرف');
  return B.length?{k:'b',t:'⛔ يحتاج تدخلًا',L:B.concat(W)}:W.length?{k:'w',t:'⚠ راجع البيانات',L:W}:{k:'g',t:'✔ سليم',L:[]}}
@@ -174,10 +174,12 @@ function pdState(r){var fin=isFin(),B=[],W=[],bad=r.checks.filter(function(c){re
 /* في البطاقات: جنيهات صحيحة بلا كسور (القيمة الكاملة داخل المشروع) */
 function pdN(v){return fmt(Math.round(num(v)))}
 function pdName(p){return h(String(p.name||'').replace(/[.\s]+$/,''))}
+/* أجور العمالة المحمّلة من السجل المجمّع مسجلة كمصروف «أجور عمالة»: تُعرض مع العمالة لا مع المصروفات (المجموع لا يتغير) */
+function pdLabX(pid){var C=pdCache(),k='labx|'+pid;if(C[k]!=null)return C[k];var o=0;TX().forEach(function(t){if(t.project_id===pid&&t.type==='expense'&&(t.category==='أجور عمالة'||ecGroup(t)==='عمالة'))o+=costOf(t)});return C[k]=r2(o)}
 function pdCard(p){var r=pdCalc(p.id),fin=isFin(),z=pdState(r),un=pdUnrec(r),T=r.T;
  function s(l,v,c){return'<div><div class="l">'+l+'</div><b class="'+(c||'')+'">'+v+'</b></div>'}
  function b(l,v,col){return'<span>'+l+'</span><span class="tk"><i style="width:'+(v==null?0:Math.max(0,Math.min(100,v)))+'%;background:'+col+'"></i></span><b>'+(v==null?'—':Math.round(v)+'%')+'</b>'}
- var M=[['مقاولون',num(T.sub),'--c1'],['خامات',num(T.purchase),'--c2'],['عمالة',num(T.labor),'--c3'],['مصروفات',num(T.expense),'--c4']],tot=sum(M,function(x){return Math.max(0,x[1])});
+ var lx=pdLabX(p.id),M=[['مقاولون',num(T.sub),'--c1'],['خامات',num(T.purchase),'--c2'],['عمالة',num(T.labor)+lx,'--c3'],['مصروفات',num(T.expense)-lx,'--c4']],tot=sum(M,function(x){return Math.max(0,x[1])});
  var cash=r.coll||r.cash?s('المحصَّل − المدفوع',pdN(r.profitCash),r.profitCash<0?'bad':'good'):s('المحصَّل − المدفوع','—');
  return'<div class="card clk pjc '+z.k+'" data-a="openProj" data-p="'+p.id+'"><div class="hd">'+(fin&&typeof pjCk==='function'?pjCk(p.id):'')+'<span class="nm">'+pdName(p)+'</span></div><span class="st '+z.k+'">'+z.t+'</span>'+
   '<div class="big"><div><span class="l">تكلفة المشروع</span><b>'+pdN(r.cost)+'</b></div><div><span class="l">قيمة العقد</span><b>'+(r.V?pdN(r.V):'—')+'</b></div></div>'+

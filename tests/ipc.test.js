@@ -39,9 +39,9 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   console.log('لوحة التحكم والواجهات');
   for (const v of ['dashboard', 'revenues', 'costs', 'reports', 'projects']) { await pg.evaluate(x=>go(x), v); await pg.waitForTimeout(150); }
   await pg.evaluate(()=>go('dashboard')); await pg.waitForTimeout(150);
-  ck('رسوم SVG في لوحة التحكم', (await ev(() => document.querySelectorAll('#main svg, #app svg').length)) >= 2);
+  ck('لوحة المدير تعمل بأرقام سليمة', await ev(() => S.view === 'mgr' && document.querySelector('#main').innerText.length > 300 && !/NaN|undefined/.test(document.querySelector('#main').innerText)));
   await ev(() => ACT.openProj('p1')); await pg.waitForTimeout(150);
-  ck('مؤشرات المستخلصات في المشروع', (await ev(() => document.body.innerText.includes('المستحق تحصيله من العميل'))));
+  ck('مؤشرات المستخلصات في المشروع', (await ev(() => document.querySelector('.pdk').innerText.includes('مستخلصات العميل'))));
   ck('الاتساق: تكاليف الذرات = تكاليف المشاريع', (await ev(() => Math.abs(sum(costAtoms({}), a => a.amount) - sum(S.projects, p => projTotals(p.id).cost)) < 1)));
   console.log(`\nنجح ${passes} / فشل ${fails}`); await b.close(); process.exit(fails ? 1 : 0);
 })();

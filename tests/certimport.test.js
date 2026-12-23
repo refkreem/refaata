@@ -18,7 +18,7 @@ function book(rows, tot) {
   await pg.goto('file://' + path.resolve(__dirname, '../index.html')); await pg.waitForFunction(() => window.S && S.db); await pg.evaluate(() => { S.cfg.impMin = '2020-01-01'; }); await pg.addScriptTag({ path: XL });
   await pg.evaluate(() => { S.accounts.push({ id: 'bank', name: 'البنك', kind: 'bank', opening: 1000000 }); S.projects.push({ id: 'p5', name: 'تجديد وتطوير وحدة الاقامة بالدور الخامس - ابوالريش الياباني', value: 1, boq: [] }); render(); });
   const run = async (name, rows, tot) => {
-    await pg.evaluate(() => { S.imp = null; S.impDone = ''; }); await pg.click('#side a[data-p=import]');
+    await pg.evaluate(() => { S.imp = null; S.impDone = ''; }); await pg.evaluate(() => go('import'));
     await pg.setInputFiles('#imp_files', { name, mimeType: 'application/octet-stream', buffer: book(rows, tot) }); await pg.waitForFunction(() => S.imp && S.imp.files.length >= 1, null, { timeout: 20000 });
     await pg.evaluate(() => { S.imp.src = 'bank'; S.imp.cust = '__new'; S.imp.wacc = 'bank'; Object.keys(S.imp.map).forEach(k => { if (!S.imp.map[k]) S.imp.map[k] = impMatchProject(k) || ''; }); });
     await pg.click('[data-a=impGo]', { force: true }); await pg.waitForFunction(() => S.impDone, null, { timeout: 20000 });
