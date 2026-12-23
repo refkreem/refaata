@@ -4895,7 +4895,9 @@ function pdSaveWarn(o){var W=[];if(!o||!o.type||o.type==='progress')return W;var
 /* ===== أسماء المقاولين: الاسم للاسم، والبند في خانة البند =====
    السبب القديم: محمّل السجل/العهدة كان يأخذ بيان العمل اسمًا للمقاول إذا كانت خانة الاسم فارغة، وكشف الأسبوع كان يعرض نص البند تحت الاسم.
    هذه الشاشة تكشف الأسماء المشكوك فيها وتقترح فقط؛ لا يتغير اسم ولا تنتقل حركة إلا بضغطك، ويمكن التراجع. */
-var CN_WORK=/^(و?توريد|و?تركيب|نقل|اعمال|عماله|تكسير|صب|تشطيب|تشطيبات|شراء|مصنعيه|مصنعيات|مستخلص|دفعه|بند|ازاله|فك|هدم|تنفيذ|عزل|لزوم|حساب|تحت|جزء|باقي|تشوين|تحميل|اجره|ايجار)$/;
+var CN_WORK=/^(و?توريد|و?تركيب|نقل|اعمال|عماله|تكسير|صب|تشطيب|تشطيبات|شراء|مصنعيه|مصنعيات|مستخلص|دفعه|بند|ازاله|فك|هدم|تنفيذ|عزل|لزوم|حساب|تحت|جزء|باقي|تشوين|تحميل|اجره|ايجار|نقله|نقلات|لفه|تخريم|تصنيع|تاسيس|تفصيل|صيانه|اصلاح|ترميم|معالجه|تعديل|تركيبات|توريدات|فرش|رص|تخليه|دهان|لحام|تجليد|تنجيد|تقفيل|تسويه|قطع)$/;
+/* كلمات مكان: ما بعدها وصف موقع العمل لا اسم */
+var CN_AT=/^(غرفه|غرف|الدور|دور|حمام|حمامات|مبني|بمبني|بالدور|بغرفه|موقع|بموقع)$/;
 /* خامات ومواقع: النص الذي يبدأ بها بيان وليس اسمًا */
 var CN_MAT=/^(رمل|اسمنت|زلط|طوب|جبس|حديد|مواسير|كابل|كابلات|سلك|دهانات|معجون|سيراميك|بورسلين|رخام|جرانيت|خشب|ابلكاش|مسامير|براويطه|شكاير|شيكاره|عربيه|عربه|لودر|ونش|سقاله|سقالات|حوض|باب|ابواب|شباك|شبابيك|حوائط|ارضيات|ارضيه|سقف|اسقف|محاره|بياض|سباكه|كهرباء|نجاره|حداده|عزل|مبني|الدور|دور|غرفه|غرف|حمام|حمامات|موقع)$/;
 var CN_FIRST=/^(محمد|احمد|محمود|علي|حسن|حسين|ابراهيم|مصطفي|عبد|عبدال\S+|سيد|السيد|خالد|عمرو|عمر|عماد|عادل|هشام|هاني|كريم|كمال|جمال|جلال|طارق|ياسر|وليد|وائل|ايمن|ايهاب|اشرف|شريف|صلاح|صابر|صبري|سعيد|سعد|سامي|سامح|سمير|رمضان|رضا|رجب|ربيع|رافت|رفعت|فتحي|فوزي|فاروق|فريد|فؤاد|فواد|قطب|كامل|لطفي|ماجد|ماهر|مجدي|مدحت|ممدوح|منصور|موسي|ناصر|نبيل|نصر|نادر|يوسف|يحيي|ياسين|يونس|اسامه|اسلام|اسماعيل|انور|بدر|بلال|تامر|حازم|حامد|حمدي|حماده|خليل|زكريا|زكي|سليمان|شعبان|شوقي|عاطف|عبده|عصام|عطيه|عيد|عيسي|فارس|بهاء|علاء|عزت|عثمان|غريب|جابر|جرجس|مينا|بيشوي|مايكل|جورج|عنتر|مسعد|مسعود|مختار|متولي|هيثم|حسام|حسني|رامي|زياد|معتز|مؤمن|مومن|نور|ضياء|طه|طلعت|شحاته|شحات|صالح|ابو|ام)$/;
@@ -4908,7 +4910,9 @@ function cnmBoq(){var k=(window.dataV||0)+'|'+S.projects.length+'|'+sum(S.projec
 function cnmSplit(s){var t=String(s||'').replace(/ـ/g,'').replace(/\s+/g,' ').trim(),name=t,work='';
  var parts=t.split(/\s+[-–—|]\s*|[-–—|]\s+/);if(parts.length>1){var tail=parts.slice(1).join(' - ');if(cnmIsWork(tail)||boqTrade(tail)){name=parts[0].trim();work=tail}}
  var m=/^(.+?)\s*[(\[]([^)\]]+)[)\]]\s*$/.exec(name);if(m&&(cnmIsWork(m[2])||boqTrade(m[2]))){name=m[1].trim();work=[m[2],work].filter(Boolean).join(' - ')}
- var w=name.split(' ');for(var i=1;i<w.length;i++){var x=nrm(w[i]),two=x+' '+nrm(w[i+1]||'');if(CN_WORK.test(x)||/^(من ح|من حساب|تحت الحساب)$/.test(two)||(x==='عن'&&i<w.length-1)){work=[w.slice(i).join(' '),work].filter(Boolean).join(' - ');name=w.slice(0,i).join(' ');break}}
+ var w=name.split(' ');for(var i=1;i<w.length;i++){var x=nrm(w[i]),two=x+' '+nrm(w[i+1]||'');if(CN_WORK.test(x)||CN_AT.test(x)||/^(من ح|من حساب|تحت الحساب)$/.test(two)||(x==='عن'&&i<w.length-1)){work=[w.slice(i).join(' '),work].filter(Boolean).join(' - ');name=w.slice(0,i).join(' ');break}}
+ /* كلمة تخصص أخيرة تُفصل فقط إذا كان بعدها بيان وبقي من الاسم كلمتان («ريفر كول تكييف غرفة…» ← «ريفر كول») */
+ if(work){w=name.split(' ');if(w.length>2&&boqTrade(w[w.length-1])){work=w.pop()+' '+work;name=w.join(' ')}}
  return{name:name.trim(),work:work.trim()}}
 /* اسم جهة نظيف لمقاول/مورد جديد من نص حر؛ '' = النص بيان عمل وليس اسمًا */
 function cnmClean(s){if(cnmIsWork(s))return'';var x=cnmSplit(s).name;return cnmIsWork(x)?'':x}
@@ -4917,14 +4921,16 @@ function cnmBadC(c){return!c||c.name===CNM_UNK||(c.nameOk!==c.name&&cnmIsWork(c.
 function cnmBadId(id){return cnmBadC((S.cfg.contractors||[]).filter(function(c){return c.id===id})[0])}
 /* البحث عن اسم المقاول داخل نصوص الصف: ١) اسم مسجّل (أو مرادفه) ٢) بعد كلمة دالة (مقاول/حساب/شركة/م.) ٣) جزء يبدأ باسم شخص. '' = لا اسم */
 function cnmPlace(n){var k=nrm(n);return S.projects.some(function(p){return(' '+nrm(p.name)+' ').indexOf(' '+k+' ')>=0})||(S.accounts||[]).some(function(a){return(' '+nrm(a.name)+' ').indexOf(' '+k+' ')>=0})}
-function cnmWho(texts){var T=texts.map(function(x){return String(x==null?'':x).trim()}).filter(Boolean),best='',bl=0,tie=false;
+function cnmWho(texts,loose){var T=texts.map(function(x){return String(x==null?'':x).trim()}).filter(Boolean),best='',bl=0,tie=false;
  T.forEach(function(x){var n=' '+nrm(x)+' ';(S.cfg.contractors||[]).forEach(function(c){if(cnmBadC(c))return;[c.name].concat(c.aka||[]).forEach(function(a){var k=nrm(a);if(k.length<5||cnmIsWork(a))return;if(k.indexOf(' ')<0&&boqTrade(k))return;if(n.indexOf(' '+k+' ')>=0){if(k.length>bl){best=c.name;bl=k.length;tie=false}else if(k.length===bl&&best!==c.name)tie=true}})})});
  if(best&&!tie)return best;
- function take(w,i,max){var o=[],raw=w;for(;i<raw.length&&o.length<max;i++){var y=nrm(raw[i]);if(!y||/[\d٠-٩]/.test(y)||CN_WORK.test(y)||CN_MAT.test(y)||/^(من|عن|في|فى|على حساب|مقابل|بمبني|بالدور|بند|كلا|كل|شامل|و|ب|ل|دفعات|جاري|جنيه)$/.test(y)||/^(و?لل|بال|ب?مبن)/.test(y))break;o.push(raw[i])}return o.join(' ')}
+ function take(w,i,max){var o=[],raw=w;for(;i<raw.length&&o.length<max;i++){var y=nrm(raw[i]);if(!y||/[\d٠-٩]/.test(y)||CN_WORK.test(y)||CN_MAT.test(y)||/^(من|عن|في|فى|على حساب|مقابل|بمبني|بالدور|بند|كلا|كل|شامل|و|ب|ل|دفعات|جاري|جنيه|غير|بالكامل|كامل|نهائي|ختامي|المتفق)$/.test(y)||/^(و?لل|بال|ب?مبن)/.test(y))break;o.push(raw[i])}return o.join(' ')}
  for(var j=0;j<T.length;j++){var segs=T[j].split(/\s*[-–—|،,:()\[\]]\s*|\n/).filter(function(x){return x.trim()});
   for(var q=0;q<segs.length;q++){var w=segs[q].trim().split(/\s+/);for(var i=0;i<w.length;i++){var y=nrm(w[i]);if(/^(مبني|عماره|عياده|مدرج|مشروع|عمليه|شقه|فيلا|مستشفي|عهده|عهد|د|دكتور|كليه|مكتب)$/.test(y)){i+=2;continue}
    if(/^(شركه|مؤسسه|موسسه)$/.test(y)&&w[i+1]){var co=take(w,i+1,3);if(co&&!cnmPlace(co))return w[i]+' '+co}
    if(/^(المقاول|مقاول|للمقاول|الاسطي|اسطي|الحاج|حاج|المعلم|معلم|باسم|بمعرفه|طرف|لصالح|حساب|المهندس|مهندس|الاستاذ|استاذ|م|ا|عم)$/.test(y)&&w[i+1]){var k0=i+1;while(w[k0]&&/^(المقاول|مقاول|الاسطي|الحاج|المعلم|م|ا|السيد)$/.test(nrm(w[k0]))&&nrm(w[k0+1]||''))k0++;if(CN_FIRST.test(nrm(w[k0]||''))||/^(المقاول|مقاول|للمقاول)$/.test(y)){var nm=take(w,k0,4);if(nm&&nrm(nm).length>=3&&(nrm(nm).indexOf(' ')>0||CN_FIRST.test(nrm(nm))||/مقاول/.test(y))&&!cnmPlace(nm))return nm}}
+   /* «دفعة من الحساب ريفر كول»: اقتراح للمراجعة فقط، لا يُعتمد وحده عند التحميل */
+   if(loose&&/^(الحساب|حساب)$/.test(y)&&w[i+1]){var lo=take(w,i+1,3);if(lo&&nrm(lo).length>3&&!boqTrade(lo)&&!cnmPlace(lo))return lo}
    if(CN_FIRST.test(y)&&w[i+1]){var p2=take(w,i,4);if(nrm(p2).indexOf(' ')>0&&!cnmPlace(p2))return p2}}}}
  return''}
 /* اسم المقاول لصف من السجل: خانة الاسم ثم خانة رقم المستند ثم البيان والملاحظات والبند */
@@ -4940,20 +4946,20 @@ function cnmScan(){var L=S.cfg.contractors||[],byN={},cnt={},ex={};L.forEach(fun
    else if(byN[nrm(c.name)]!==c)r={k:'dup',to:c.name,why:'مسجل مرتين بنفس الاسم'}}
   if(r){r.c=c;r.n=cnt[c.id]||0;r.ex=ex[c.id];o.push(r)}});return o}
 /* هدف الدمج: مقاول آخر يحمل الاسم المكتوب نفسه */
-function cnmTarget(id,name){var k=nrm(name);return(S.cfg.contractors||[]).filter(function(c){return c.id!==id&&nrm(c.name)===k})[0]||null}
+function cnmTarget(id,name){var k=nrm(name).replace(/ /g,'');return(S.cfg.contractors||[]).filter(function(c){return c.id!==id&&nrm(c.name).replace(/ /g,'')===k})[0]||null}
 /* الدمج ممنوع إذا كان للاثنين مستخلصات تراكمية في مشروع واحد: جمعهما يُفسد «ما سبق صرفه» */
 function cnmClash(a,b){var A={},x='';S.txs.forEach(function(t){if(t.type==='sub'&&t.cum&&t.party_id===a&&t.status!=='cancelled')A[t.project_id]=1});S.txs.forEach(function(t){if(!x&&t.type==='sub'&&t.cum&&t.party_id===b&&t.status!=='cancelled'&&A[t.project_id])x=t.project_id});return x}
 /* ===== حركات مقاولين بلا اسم صحيح: نقترح الاسم من بيان الحركة نفسها ونجمعها ===== */
 function cnmTxText(t){var k=String(t.imp_key||'').split('|');return[k[0]==='L'&&!/^[\d\s.]*$/.test(k[3]||'')?k[3]:'',t.desc].concat((t.lines||[]).map(function(l){return l.name}),(t.imp_items||[]).map(function(x){return x.d}),[t.note,t.work])}
 function cnmLost(){var G={},bad={},ck={};S.txs.forEach(function(t){if(!t.party_id||t.status==='cancelled'||!(t.type==='sub'||((t.type==='payment'||t.type==='adv')&&t.kind==='contractor')))return;var b=ck[t.party_id];if(b==null)b=ck[t.party_id]=cnmBadId(t.party_id);if(!b)return;bad[t.party_id]=1;
-  var c=S.cfg.contractors.filter(function(x){return x.id===t.party_id})[0],w=cnmWho(cnmTxText(t)),label=w||(c&&c.name!==CNM_UNK?c.name:String(t.desc||(t.lines||[]).map(function(l){return l.name}).filter(Boolean)[0]||'بلا بيان').slice(0,60));
+  var c=S.cfg.contractors.filter(function(x){return x.id===t.party_id})[0],w=cnmWho(cnmTxText(t),1)||(c&&c.name!==CNM_UNK?cnmWho([c.name],1):''),label=w||(c&&c.name!==CNM_UNK?c.name:String(t.desc||(t.lines||[]).map(function(l){return l.name}).filter(Boolean)[0]||'بلا بيان').slice(0,60));
   var k=(w?'n|':'x|')+nrm(label),o=G[k]=G[k]||{k:k,who:w,label:label,txs:[],amt:0,ps:{},ds:{}};o.txs.push(t);o.amt=r2(o.amt+sumTx(t));o.ps[pname(t.project_id)||'بلا مشروع']=1;var d=String(t.desc||'').trim();if(d&&Object.keys(o.ds).length<3)o.ds[d.slice(0,90)]=1});
  return Object.keys(G).map(function(k){return G[k]}).sort(function(a,b){return(b.who?1:0)-(a.who?1:0)||b.amt-a.amt})}
 function cnmLostHtml(L){if(!L.length)return'';var kn=L.filter(function(x){return x.who}),n=sum(L,function(x){return x.txs.length});
  return'<div class="card"><h3>أعمال مسجلة بلا اسم مقاول صحيح ('+n+' حركة بقيمة '+fmt(sum(L,function(x){return x.amt}))+')</h3><div class="hint">الاسم المقترح مأخوذ من بيان الحركة نفسها. راجعه أو عدّله أو اترك الخانة فارغة. إن كان الاسم في عمود آخر من الشيت (ملاحظات أو اسم المقاول) فأعد تحميل نفس الملف من «استيراد سجل مجمّع»: يصحّح الأسماء ولا يكرر الحركات.</div>'+
   '<div class="flt noprint"><button class="btn p" data-a="cnmLostGo">تطبيق المحدد</button><button class="btn" data-a="go" data-p="ledimp">إعادة تحميل الشيت لتصحيح الأسماء</button></div>'+
   L.slice(0,200).map(function(x,i){return'<div class="cnl" style="border-top:1px solid var(--bd);padding:8px 0"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="cnl_ck" data-k="'+h(x.k)+'"'+(x.who?' checked':'')+'><span><b>'+(x.who?'← '+h(x.who):h(x.label))+'</b> <span class="tag '+(x.who?'g':'w')+'">'+(x.who?'الاسم من البيان':'لا اسم في البيان')+'</span><br><span class="mut" style="font-size:13px">'+x.txs.length+' حركة · '+fmt(x.amt)+' · '+h(Object.keys(x.ps).join('، '))+(Object.keys(x.ds).length?'<br>البيان: '+Object.keys(x.ds).map(h).join(' / '):'')+'</span></span></label><input class="cnl_in" list="cnm_dl" value="'+h(x.who)+'" placeholder="اسم المقاول (اختياري — اكتب أو اختر)" style="width:100%;max-width:360px;margin-top:4px"></div>'}).join('')+(L.length>200?'<div class="hint">معروض أكبر 200 مجموعة؛ يظهر الباقي بعد التطبيق.</div>':'')+'</div>'}
-ACT.cnmLostGo=async function(){if(!isFin())return;var M={};cnmLost().forEach(function(x){M[x.k]=x});var J=[];document.querySelectorAll('.cnl').forEach(function(e){var c=e.querySelector('.cnl_ck'),v=e.querySelector('.cnl_in').value.trim();if(c.checked&&v&&M[c.dataset.k])J.push({g:M[c.dataset.k],to:v})});
+ACT.cnmLostGo=async function(){if(!isFin())return;cnmFull();var M={};cnmLost().forEach(function(x){M[x.k]=x});var J=[];document.querySelectorAll('.cnl').forEach(function(e){var c=e.querySelector('.cnl_ck'),v=e.querySelector('.cnl_in').value.trim();if(c.checked&&v&&M[c.dataset.k])J.push({g:M[c.dataset.k],to:v})});
  if(!J.length){toast('حدّد مجموعة واكتب اسم مقاولها أولًا');return}var N=sum(J,function(x){return x.g.txs.length});if(!confirm('نقل '+N+' حركة إلى أسماء مقاوليها؟\nالمبالغ والتواريخ والمشاريع لا تتغير.'))return;
  var C0=S.cfg.contractors.slice(),mv=[],now=new Date().toISOString(),cb=typeof closedBlock==='function',sk=0,made=[];
  J.forEach(function(j){var id=ledMatchCon(j.to);if(!id||cnmBadId(id)){id=uid();var tr='';j.g.txs.some(function(t){tr=boqTrade((t.work||'')+' '+(t.desc||''));return!!tr});S.cfg.contractors.push({id:id,name:j.to,trade:tr||'',phone:'',open:0,auto:'import'});made.push(id)}
@@ -4966,10 +4972,15 @@ ACT.cnmLostGo=async function(){if(!isFin())return;var M={};cnmLost().forEach(fun
  var U=S.cfg.cnmUndo=S.cfg.cnmUndo||[];U.push({k:'lost',old:N+' حركة',to:J.length+' اسم',mv:mv.map(function(m){return m.join('|')}),gone:gone,made:made});S.cfg.cnmUndo=U.slice(-30);
  var ok=await saveCfg();if(window.perfClear)perfClear();render();if(ok)toast('صُحّح اسم المقاول في '+L.length+' حركة'+(sk?' — '+sk+' في فترة مقفلة لم تتغير':''))};
 /* قوائم اختيار المقاول: بيان العمل ليس اختيارًا (يبقى ظاهرًا إن كان هو المختار في حركة قديمة) */
-(function(){var o=opts;opts=function(list,sel){if(list&&list.length&&list===S.cfg.contractors){var a=[].slice.call(arguments);a[0]=list.filter(function(c){return c.id===sel||c.nameOk===c.name||!cnmIsWork(c.name)});return o.apply(this,a)}return o.apply(this,arguments)}})();
+(function(){var o=opts;opts=function(list,sel){if(list&&list.length&&list===S.cfg.contractors){var a=[].slice.call(arguments);var V=list.filter(function(c){return c.id===sel||c.nameOk===c.name||!cnmIsWork(c.name)});
+  /* شاشة المقاولين: مع اختيار مشروع تظهر أسماء مقاوليه فقط */
+  if(S.view==='subs'&&a[4]==='كل المقاولين'){var pj=(S.lf.subs||{}).project||(S.scope&&S.scope.pid)||'';if(pj){var on={};S.txs.forEach(function(t){if(t.party_id&&t.project_id===pj)on[t.party_id]=1});var P=V.filter(function(c){return on[c.id]||c.id===sel});if(P.length)V=P}}
+  a[0]=V;return o.apply(this,a)}return o.apply(this,arguments)}})();
 MENU.push(['connames','🏷️','تنظيف أسماء المقاولين','fin','hide']);
 (function(){var h4=HUBS.filter(function(x){return x.id==='h4'})[0];if(h4&&h4.v.indexOf('connames')<0)h4.v.splice(2,0,'connames');HUB_SHORT.connames='تنظيف الأسماء'})();
-VIEWS.connames=function(){var LS=cnmLost(),R=cnmScan(),U=S.cfg.cnmUndo||[],n=0;
+/* التنظيف يعمل على كل المشاريع: وضع «التركيز» يخفي حركات المشاريع الأخرى فيبدو المقاول بلا حركات */
+function cnmFull(){if(S.scope&&typeof scClear==='function')scClear(true)}
+VIEWS.connames=function(){cnmFull();var LS=cnmLost(),R=cnmScan(),U=S.cfg.cnmUndo||[],n=0;
  var cards=R.map(function(r){var c=r.c,t=r.ex;return'<div class="card cnm" data-id="'+h(c.id)+'" style="margin-bottom:8px"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="cnm_ck" data-id="'+h(c.id)+'"><span><b>'+h(c.name)+'</b><br><span class="mut" style="font-size:13px">'+h(r.why)+' · '+r.n+' حركة'+(t?' · مثال: '+h((t.date||'')+' '+pname(t.project_id)+' '+fmt(sumTx(t))):'')+'</span></span></label>'+
   '<div class="fg" style="margin-top:6px">'+fld('الاسم الصحيح (اختياري — اكتب أو اختر)','<input id="cnm_'+h(c.id)+'" list="cnm_dl" value="'+h(r.to)+'" placeholder="اتركه فارغًا إن كنت لا تعرفه">')+'</div><button class="btn sm" data-a="cnmOk" data-p="'+h(c.id)+'">الاسم صحيح، لا تنبّهني</button> <button class="btn sm" data-a="conFile" data-p="'+h(c.id)+'">حركاته</button></div>'}).join('');
  return pg('🏷️ تنظيف أسماء المقاولين','','<div class="hint" style="margin-bottom:10px"><b>الخطأ:</b> اسم بند مكتوب مكان اسم المقاول أو ملحق به ← <b>لماذا:</b> يتوزع حساب المقاول الواحد على أكثر من اسم فلا يظهر رصيده الحقيقي ← <b>الصحيح:</b> الاسم وحده، والبند في خانة البند. لا يتغير شيء إلا ما تحدده أنت، والمبالغ والتواريخ والمشاريع لا تتغير.</div>'+
@@ -4991,12 +5002,12 @@ async function cnmApply(id,to){var c=S.cfg.contractors.filter(function(x){return
  var bo=num(tg.open);tg.open=r2(bo+num(c.open));tg.aka=(tg.aka||[]).concat([old],c.aka||[]);S.cfg.contractors=S.cfg.contractors.filter(function(x){return x!==c});
  U.push({k:'mrg',id:id,old:old,to:tg.name,tg:tg.id,c:JSON.parse(JSON.stringify(c)),txs:L.map(function(t){return t.id}),items:items,open:bo});
  if(!await saveCfg()){L.forEach(function(t){t.party_id=id});await dbSetMany('txs',L);S.cfg.contractors.push(c);tg.open=bo;U.pop();return'تعذّر الحفظ'}return''}
-ACT.cnmGo=async function(){if(!isFin())return;var J=[];document.querySelectorAll('.cnm_ck').forEach(function(e){if(e.checked){var i=$('cnm_'+e.dataset.id);J.push({id:e.dataset.id,to:i?i.value.trim():''})}});
+ACT.cnmGo=async function(){if(!isFin())return;cnmFull();var J=[];document.querySelectorAll('.cnm_ck').forEach(function(e){if(e.checked){var i=$('cnm_'+e.dataset.id);J.push({id:e.dataset.id,to:i?i.value.trim():''})}});
  var E=J.filter(function(x){return!x.to}).length;J=J.filter(function(x){return x.to});if(!J.length){toast(E?'اكتب الاسم الصحيح للمحدد أولًا':'حدّد اسمًا واحدًا على الأقل');return}
  var mg=J.filter(function(x){return cnmTarget(x.id,x.to)}).length;if(!confirm('تنظيف '+J.length+' اسم'+(mg?' (منها '+mg+' تُدمج في مقاول قائم بنفس الاسم)':'')+'؟\nالمبالغ والتواريخ والمشاريع لا تتغير.'))return;
  var ok=0,er=[];for(var q=0;q<J.length;q++){var x=await cnmApply(J[q].id,J[q].to);if(x)er.push(J[q].to+': '+x);else ok++}
  S.cfg.cnmUndo=(S.cfg.cnmUndo||[]).slice(-30);if(window.perfClear)perfClear();render();toast('نُظّف '+ok+' اسم'+(er.length?' — لم يتم: '+er.join(' / '):''))};
-ACT.cnmUndo=async function(){var U=S.cfg.cnmUndo||[],u=U[U.length-1];if(!u||!isFin())return;
+ACT.cnmUndo=async function(){cnmFull();var U=S.cfg.cnmUndo||[],u=U[U.length-1];if(!u||!isFin())return;
  if(u.k==='ren'){var c=S.cfg.contractors.filter(function(x){return x.id===u.id})[0];if(c){c.name=u.old;c.trade=u.bk.trade;c.aka=u.bk.aka}}
  else if(u.k==='lost'){var ix={};u.mv.forEach(function(x){var q=x.split('|');ix[q[0]]=q[1]});var B=S.txs.filter(function(t){return ix[t.id]}),cur=B.map(function(t){return t.party_id});B.forEach(function(t){t.party_id=ix[t.id];t.updated=new Date().toISOString()});if(B.length&&!await dbSetMany('txs',B)){B.forEach(function(t,i){t.party_id=cur[i]});toast('تعذّر التراجع');return}
   var us={};S.txs.forEach(function(t){us[t.party_id]=1});S.cfg.contractors=S.cfg.contractors.filter(function(c){return u.made.indexOf(c.id)<0||us[c.id]}).concat(u.gone)}
@@ -5116,7 +5127,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261223-1637';
+var BUILD='20261223-1650';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
