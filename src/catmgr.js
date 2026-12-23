@@ -3,7 +3,7 @@
    إيراد: التصنيف (نوع الإيراد) ← حساب إيراد في الدليل (41xx) يُقيَّد عليه الإيراد بدل حساب واحد للكل.
    كل الخانات اختيارية: الاسم وحده يكفي، والأكواد تُعطى تلقائيًا ويمكن كتابتها يدويًا. */
 S.cm=S.cm||{tab:'exp'};
-function cmUse(tab,n,all){var c=0,s=0,pc=0,gc=0;(all?S.txs:TX()).forEach(function(t){if(tab==='exp'?(t.type==='expense'&&(t.category||'أخرى')===n):(t.type==='revenue'&&(t.kind||'')===n)){c++;var a=num(t.amount);s+=a;if(tab==='exp'){if(t.project_id&&!t.refund)pc+=a;else gc+=a}}});return{c:c,s:r2(s),pc:r2(pc),gc:r2(gc)}}
+function cmUse(tab,n,all){var c=0,s=0,pc=0,gc=0;(all?S.txs:TX()).forEach(function(t){if(tab==='exp'?(t.type==='expense'?(t.category||'أخرى')===n:(t.type==='sub'||t.type==='purchase')&&t.led_cat===n):(t.type==='revenue'&&(t.kind||'')===n)){c++;var a=t.type==='sub'||t.type==='purchase'?costOf(t):num(t.amount);s+=a;if(tab==='exp'){if(t.project_id&&!t.refund)pc+=a;else gc+=a}}});return{c:c,s:r2(s),pc:r2(pc),gc:r2(gc)}}
 function cmCodeOk(code,lo,hi,M,keyOwner){code=String(code||'').trim();if(!/^\d{4}$/.test(code))return'الكود أربعة أرقام';if(+code<lo||+code>hi)return'الكود من '+lo+' إلى '+hi;if(M[code])return'الكود '+code+' مستخدم في الدليل ('+M[code].n+')';var m=S.cfg.coaMap||{},bad=Object.keys(m).some(function(k){return m[k]===code&&k!==keyOwner});if(bad)return'الكود '+code+' مستخدم لتصنيف آخر';return''}
 async function cmSave(tab,name,codes,isEdit){var M=coaTable(),n=String(name||'').trim().replace(/\s+/g,' ');if(!n){toast('اكتب اسم التصنيف');return false}
  S.cfg.coaMap=S.cfg.coaMap||{};S.cfg.rcatAcc=S.cfg.rcatAcc||{};
@@ -39,11 +39,11 @@ MENU.push(['cats','🏷','تصنيفات الإيرادات والمصروفات
 function docNorm(n){return boqNorm(String(n||''))}
 function docMapGet(name){var m=(S.cfg.docMap||{})[docNorm(name)];return m?{kind:m.kind,acc:m.acc||'',cat:m.cat||''}:null}
 function docMapSet(name,o){S.cfg.docMap=S.cfg.docMap||{};S.cfg.docMap[docNorm(name)]={n:String(name).trim(),kind:o.kind||'exp',acc:o.acc||'',cat:o.cat||''}}
-document.addEventListener('change',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.ledc!==undefined&&S.led&&S.led.dm&&S.led.dm[t.dataset.ledc])S.led.dm[t.dataset.ledc].cat=String(t.value||'').trim()});
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.ledc!==undefined&&S.led&&S.led.dm&&S.led.dm[t.dataset.ledc]){var v=String(t.value||'').trim(),x=t.nextElementSibling;S.led.dm[t.dataset.ledc].cat=v;if(x&&x.classList.contains('led-s'))x.textContent=ledTreeTxt(ledCatName(v))}});
 ACT.ledSaveDm=async function(){var n=0;Object.keys(S.led.dm||{}).forEach(function(k){if(String(k).trim()){docMapSet(k,S.led.dm[k]);n++}});await saveCfg();toast('حُفظ ربط '+n+' نوع مستند — يُستعمل تلقائيًا في التحميلات القادمة')};
 function docForm(key){var m=key?(S.cfg.docMap||{})[key]:null;
  modal(m?'تعديل ربط نوع مستند':'ربط نوع مستند جديد','<div class="fg">'+fld('اسم نوع المستند كما يظهر في ملف المحاسب (اكتبه بحرية)',inp('dm_n',m?m.n:'','text',m?'readonly':''),'full')+
-  fld('يُسجَّل كـ','<select id="dm_k">'+ledKindOpts(m||{kind:'exp'})+'</select>')+
+  fld('تُضاف إلى كشف حساب','<select id="dm_k">'+ledKindOpts(m||{kind:'exp'})+'</select>')+
   fld('التصنيف (اختياري — اكتب أو اختر)',inp('dm_c',m?m.cat:'','text','list="dm_cl" placeholder="حسب الشيت"')+'<datalist id="dm_cl">'+(S.cfg.ecats||[]).map(function(c){return'<option value="'+h(c)+'">'}).join('')+'</datalist>')+
   fld('الحساب (اختياري — فارغ = بدون تحريك رصيد)','<select id="dm_a"><option value="">بدون حساب</option>'+S.accounts.map(function(a){return'<option value="'+a.id+'"'+(m&&m.acc===a.id?' selected':'')+'>'+h(a.name)+'</option>'}).join('')+'</select>')+
   '</div>',
@@ -55,9 +55,9 @@ function cmDocView(){var dm=S.cfg.docMap||{},kn={};LED_KINDS.forEach(function(x)
  return pg('تصنيفات الإيرادات والمصروفات','<button class="btn p" data-a="dmAdd">＋ ربط نوع مستند</button>',
   '<div class="tabs noprint" style="margin-bottom:10px"><button class="btn" data-a="cmTab" data-p="exp">المصروفات</button><button class="btn" data-a="cmTab" data-p="rev">الإيرادات</button><button class="btn p" data-a="cmTab" data-p="doc">أنواع مستندات السجل ('+rows.length+')</button></div>'+
   '<div class="hint"><b>الخطأ:</b> ترك البرنامج يخمّن نوع التسجيل من كلمات الاسم ← <b>لماذا يضر:</b> «الرواتب» قد تُسجَّل عمالة و«مشتريات» قد تُسجَّل نثرية فتتشوه التكلفة ← <b>الصحيح:</b> اكتب هنا مرة واحدة كيف يُسجَّل كل نوع مستند يستعمله المحاسب (نوع التسجيل + حساب + تصنيف، وكلها اختيارية)، فيُستعمل بدل التخمين في «استيراد سجل مصروفات مجمّع». ما لم تربطه يبقى تخمينه القديم قابلًا للتعديل عند التحميل، ويمكنك حفظ اختياراتك من هناك بزر «احفظ هذه الاختيارات».</div>'+
-  tbl([{h:'نوع المستند في الملف'},{h:'يُسجَّل كـ'},{h:'الحساب'},{h:'التصنيف'},{h:''}],rows,{empty:'لا ربط محفوظ — أضف نوعًا، أو حمّل ملفًا واحفظ اختياراتك من خطوة «٣) أنواع المستندات»'}))}
-/* «يُسجَّل كـ» = أين تذهب الحركة فقط؛ التصنيف له خانة مستقلة تقبل الكتابة */
-function ledKindOpts(d){return LED_KINDS.map(function(x){return'<option value="'+x[0]+'"'+(d.kind===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')}
+  tbl([{h:'نوع المستند في الملف'},{h:'تُضاف إلى كشف حساب'},{h:'الخزينة / البنك'},{h:'التصنيف'},{h:''}],rows,{empty:'لا ربط محفوظ — أضف نوعًا، أو حمّل ملفًا واحفظ اختياراتك من خطوة «٣) أنواع المستندات»'}))}
+/* كشف الحساب الذي تُضاف إليه الحركة (لا يغيّر التصنيف ولا حساب الشجرة) */
+function ledKindOpts(d){var k=d.kind==='lab'?'exp':d.kind;return LED_KINDS.filter(function(x){return x[0]!=='lab'}).map(function(x){return'<option value="'+x[0]+'"'+(k===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')}
 /* استقطاعات العميل: أيها يُحمَّل تكلفة على المشروع وأيها أصل مسترد */
 function cmWhCard(){var c=S.cfg.whCost||WH_COST_DEF;return'<div class="card"><h3>استقطاعات العميل من المستخلص: تكلفة أم مسترد؟</h3><div class="hint"><b>الخطأ:</b> اعتبار كل الاستقطاعات مستردة ← <b>لماذا يضر:</b> الضرائب والتأمينات المخصومة لا ترجع فتظهر ربحية المشروع أعلى من الحقيقة ← <b>الصحيح:</b> المحتجز (ضمان الأعمال) أصل مسترد دائمًا، وما تعلّمه هنا يُحمَّل تكلفة على المشروع (حساب «استقطاعات غير مستردة من العميل» ضمن التكاليف غير المباشرة).</div><div class="flt">'+
  WH_TYPES.filter(function(x){return x.k!=='ret'}).map(function(x){return'<label><input type="checkbox" data-wck="'+x.k+'"'+(c[x.k]?' checked':'')+'> '+h(x.n)+' ← تكلفة</label>'}).join(' ')+'</div></div>'}

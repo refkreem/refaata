@@ -46,5 +46,13 @@ await pg.click('[data-a=ledGo]');await pg.waitForTimeout(400);const s2=await sna
 T('جديد: التكلفة 2,200 والتصنيف المكتوب محفوظ',s2.cost===2200&&s2.g['سداد مستحقات›رواتب المكتب']===250&&(await ev(()=>S.cfg.ecats.includes('رواتب المكتب'))),s2);
 T('بطاقة المشروع: خامات وعمالة',await ev(()=>pdMatX('p1')===100&&pdLabX('p1')===40),await ev(()=>[pdMatX('p1'),pdLabX('p1')]));
 T('كل حركة تحت نوع واحد',await ev(()=>Object.keys(EXP_KINDS).reduce((a,k)=>a+expList({type:k}).length,0)===expList({}).length));
+// ٥) «تُضاف إلى كشف حساب» لا يغيّر حساب الشجرة ولا التكلفة
+const gl=async k=>{await ev(()=>{S.txs=[];S.cfg.contractors=[];S.cfg.docMap={};perfClear()});await read([H,...rows].join('\n'));await ev(k=>{Object.keys(S.led.dm).forEach(x=>{S.led.dm[x].kind=k});render()},k);await pg.click('[data-a=ledGo]');await pg.waitForTimeout(400);
+ return ev(()=>{perfClear();const B=glBal(jeAll()),o={};Object.keys(B).forEach(a=>{const i=acctInfo(a);if(i.t==='C'||i.t==='X')o[i.code+' '+i.n]=Math.round((B[a].d-B[a].c)*100)/100});return{o:JSON.stringify(Object.entries(o).sort()),cost:projTotals('p1').cost,ok:jeAll().every(e=>e.ok),con:S.cfg.contractors.length}})};
+const gE=await gl('exp'),gC=await gl('con'),gS=await gl('sup');
+T('الشجرة واحدة مهما كان كشف الحساب',gE.o===gC.o&&gE.o===gS.o&&/5102/.test(gE.o),{gE,gC,gS});T('التكلفة واحدة والقيود متزنة',[gE,gC,gS].every(g=>g.cost===2200&&g.ok),{gE,gC,gS});T('الكشف وحده يتغير',gE.con===0&&gC.con>0,[gE.con,gC.con]);
+await read([H,...rows].join('\n'));const ui=await ev(()=>({t:[...document.querySelectorAll('.led-s')].map(x=>x.innerText),o:[...document.querySelector('[data-ledk]').options].map(o=>o.text)}));
+T('حساب الشجرة واسم الجهة ظاهران',ui.t.some(x=>/^52\d\d ضرائب/.test(x))&&ui.t.some(x=>/5102/.test(x))&&ui.t.includes('شركة تبريد النيل'),ui);T('أربعة اختيارات بلا تكرار',ui.o.length===4&&!ui.o.some(x=>/نثرية|عمالة/.test(x)),ui.o);
+await ev(()=>{S.cfg.ecats.push('رواتب المكتب');S.led.dm['سداد مستحقات › مرتبات'].cat='رواتب المكتب'});
 T('حفظ الاختيارات يعود في المرة القادمة',await ev(async()=>{await ACT.ledSaveDm();return docMapGet('سداد مستحقات › مرتبات').cat==='رواتب المكتب'}));
 }console.log('نجح '+ok+' / فشل '+bad);await b.close();process.exit(bad?1:0)})();
