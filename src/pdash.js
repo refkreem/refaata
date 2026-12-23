@@ -55,15 +55,15 @@ function pdCalc(pid){var C=pdCache();if(C[pid])return C[pid];var p=proj(pid);if(
   if(t.type==='progress'&&t.date>lastProg)lastProg=t.date;if((t.type==='ipc'||(t.type==='revenue'&&/مستخلص/.test(t.kind||'')))&&t.date>lastIpc)lastIpc=t.date;
   cashMoves(t).forEach(function(m){if(m.amt<0)cash-=m.amt});
   var c=costOf(t);
-  if(t.type==='expense'&&c>0&&typeof ecOf==='function'){var e=ecOf(t);if(e){natOf[t.id]=e.nat;var g=(EC_NAT[e.nat]||{}).n||e.nat;nat[e.nat]=(nat[e.nat]||0)+c}}
+  if(t.type==='expense'&&c>0&&typeof ecOf==='function'){var e=ecOf(t);if(e){natOf[t.id]=e.nat;var nk=(!e.man&&e.guess&&e.guess.conf==='low')?'unk':e.nat;nat[nk]=(nat[nk]||0)+c}}
   if(t.type==='sub'||(t.type==='payment'&&t.kind==='contractor')){var k=t.party_id||'?',o=con[k]=con[k]||{work:0,paid:0,txs:[]};if(t.type==='sub'){o.work+=c;o.paid+=num(t.paid)}else o.paid+=num(t.amount);o.txs.push(t)}
   if(hasBoq&&c>0){if(t.type==='sub'||t.type==='purchase')(t.lines||[]).forEach(function(l){if(!l.boq_id){unlN++}});else if(t.type==='expense'&&!t.boq_id)unlN++;else if(t.type==='labor'&&!t.boq_id&&!(t.rows||[]).some(function(w){return w.boq_id}))unlN++}});
  if(hasBoq)unl=Math.max(0,T.cost-(typeof itemizedCost==='function'?itemizedCost(pid):0));
  var st=p.start||'',en=initialDate(p)||'',td=today(),tp=null,dur=0,left=null;if(st&&en){dur=pdDays(st,en);tp=dur>0?Math.max(0,Math.min(100,pdDays(st,td)/dur*100)):null;left=pdDays(td,en)}
  var prog=M.prog==null?null:M.prog,fin=V>0&&I.gross>0?I.gross/V*100:null,cp=B>0?T.cost/B*100:null;
  var eac=M.eac||null,fc=null;if(typeof pcProj==='function'&&hasBoq){try{var P=pcProj(pid);fc=P.fc}catch(e){}}var EAC=eac||fc||null;
- var gift=num(nat.gift),site=num(nat.site),adm=num(nat.admin)+num(nat.pay),ind=gift+site+adm;
- var r={p:p,T:T,M:M,I:I,V:V,B:B,bAss:bAss,cost:T.cost,pend:r2(pend),pendN:pendN,cash:r2(cash),liab:r2(Math.max(0,T.cost-cash)),con:con,nat:nat,gift:gift,site:site,ind:ind,
+ var unk=num(nat.unk),gift=num(nat.gift),site=num(nat.site),adm=num(nat.admin)+num(nat.pay),ind=gift+site+adm;
+ var r={p:p,T:T,M:M,I:I,V:V,B:B,bAss:bAss,unk:r2(unk),cost:T.cost,pend:r2(pend),pendN:pendN,cash:r2(cash),liab:r2(Math.max(0,T.cost-cash)),con:con,nat:nat,gift:gift,site:site,ind:ind,
   billed:r2(I.gross),coll:r2(I.coll+num(I.advColl)),due:r2(I.due),toBill:r2(Math.max(0,V-I.gross)),retHeld:r2(I.retHeld),
   prog:prog,fin:fin,cp:cp,tp:tp,dur:dur,left:left,start:st,end:en,lastAct:lastAct,lastProg:lastProg,lastIpc:lastIpc,unlinked:r2(unl),unlinkedN:unlN,
   EAC:EAC,profitBook:r2(I.gross-T.cost),profitCash:r2(I.coll+num(I.advColl)-cash),profitFc:(EAC&&V>0)?r2(V-EAC):null};
@@ -93,6 +93,7 @@ function pdEyes(r){var F=[],E=[],G=[],p=r.p;function X(L,sev,t){L.push({sev:sev,
  else if(!r.V&&r.cost>0)X(G,3,'تكلفة <b>'+fmt(r.cost)+'</b> ولا توجد قيمة عقد ← لا نعرف هل المشروع رابح ← اكتب قيمة العقد من «تعديل بيانات المشروع»');
  if(r.cost>0){var sh=r.ind/r.cost*100;if(r.gift>0)X(G,r.gift/r.cost*100>3?2:1,'إكراميات ومدفوعات لجهات <b>'+fmt(r.gift)+'</b> ('+(Math.round(r.gift/r.cost*1000)/10)+'% من التكلفة) ← نفقة بلا مقابل في الأعمال ← حدّد لها سقفًا شهريًا واطلب اعتمادها');
   if(sh>12)X(G,2,'المصروفات غير المباشرة <b>'+Math.round(sh)+'%</b> من تكلفة المشروع ← أعلى من المعتاد (حتى 10%) ← راجع تشغيل الموقع والمواصلات والضيافة')}
+ if(r.unk>0.5&&r.cost>0)X(G,r.unk/r.cost>0.05?2:1,'مصروفات غير مصنفة <b>'+fmt(r.unk)+'</b> ('+Math.round(r.unk/r.cost*100)+'% من التكلفة) ← لا نعرف هل هي خامات للبند أم تشغيل موقع أم إكراميات ← صنّفها من «تصنيف المصروفات» لتظهر النسب الحقيقية');
  var cs=Object.keys(r.con).map(function(k){return{k:k,w:r.con[k].work}}).sort(function(a,b){return b.w-a.w});if(cs.length&&r.cost>0&&cs[0].w/r.cost>0.35)X(G,1,'المقاول «'+h(cname(cs[0].k))+'» وحده <b>'+Math.round(cs[0].w/r.cost*100)+'%</b> من تكلفة المشروع ← اعتماد كبير على مقاول واحد ← راجع فئاته مع «أسعار التكلفة»');
  var bad=r.checks.filter(function(c){return c.sev>=3});if(bad.length)X(G,3,'<b>'+bad.length+'</b> نوع من أخطاء الإدخال الخطيرة بقيمة <b>'+fmt(sum(bad,function(c){return c.amt}))+'</b> ← قد يُدفع مبلغ مرتين أو يضيع ← راجع قسم «أخطاء الإدخال» أسفل الشاشة');
  if(r.miss.length)X(G,2,'بيانات ناقصة: '+r.miss.map(h).join('، ')+' ← بدونها لا تكتمل الحسابات أعلاه ← أكملها من «تعديل بيانات المشروع»');
