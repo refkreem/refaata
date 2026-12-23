@@ -39,17 +39,18 @@ function pjwOpen(pid){if(!isFin())return;var p=proj(pid);if(!p)return;S.pjwst={p
 async function pjwRun(){var s=pjwState(),p=proj(s.pid);if(!p||!isFin())return false;var R=pjwPick(),L=R.pick;
  if(!L.length){toast('لم يُحدَّد شيء للمسح');return false}
  if(v$('pjw_ok').trim()!=='مسح'){toast('اكتب كلمة «مسح» في خانة التأكيد');return false}
- var ids=L.map(function(t){return t.id}),bk=$('pjw_bk')&&$('pjw_bk').checked;
+ var ids=L.map(function(t){return t.id}),big=JSON.stringify(L).length>200000,bk=($('pjw_bk')&&$('pjw_bk').checked)||big;
+ if(big&&!($('pjw_bk')&&$('pjw_bk').checked))toast('الحركات كثيرة فلا تتسع لها سلة المحذوفات — نُزّلت نسخة احتياطية تلقائيًا للتراجع');
  if(bk)pjwDownload(p,L);
  var gone={};ids.forEach(function(i){gone[i]=1});
- S.cfg.trash=(S.cfg.trash||[]).concat([{k:'مسح مشروع: '+p.name,at:new Date().toISOString(),by:S.user,txs:L}]).slice(-4);
+ if(!big)S.cfg.trash=(S.cfg.trash||[]).concat([{k:'مسح مشروع: '+p.name,at:new Date().toISOString(),by:S.user,txs:L}]).slice(-4);
  toast('جارٍ المسح…');
- var rs=await Promise.all([dbDelMany('txs',ids),saveCfg()]);if(!rs[0]){S.cfg.trash.pop();return false}
+ var rs=await Promise.all([dbDelMany('txs',ids),saveCfg()]);if(!rs[0]){if(!big)S.cfg.trash.pop();return false}
  S.txs=S.txs.filter(function(t){return!gone[t.id]});if(typeof perfClear==='function')perfClear();
  var left=S.txs.filter(function(t){return t.project_id===s.pid}).length,nb=(p.boq||[]).length;
  setTimeout(function(){render();modal('تم مسح الحركات','<div class="hint g"><b>الخطأ:</b> حركات مشروع «'+h(p.name)+'» غير صحيحة أو تجريبية ← <b>لماذا يضر:</b> تُشوّه التكلفة والأرصدة والتقارير ← <b>الصحيح:</b> مُسحت <b>'+L.length+'</b> حركة وبقي المشروع بمقايسته ('+nb+' بند) وعقده وتواريخ استلامه وتأميناته.</div>'+
   (left?'<div class="hint">بقيت <b>'+left+'</b> حركة على المشروع (لم تحدّدها أو في فترة مقفلة).</div>':'')+
-  '<div class="hint">للتراجع: «سلة المحذوفات» في شاشة الاستيراد'+(bk?'، أو ملف النسخة الذي نزل الآن عبر «استرجاع حركات من ملف».':'.')+'</div>')},60);
+  '<div class="hint">للتراجع: '+(big?'من ملف النسخة الذي نزل الآن فقط (زر «استرجاع حركات من ملف» في نفس نافذة المسح)':'«سلة المحذوفات» في شاشة الاستيراد'+(bk?'، أو ملف النسخة الذي نزل الآن.':'.'))+'</div>')},60);
  return true}
 function pjwDownload(p,L){var o={kind:'projclear',at:new Date().toISOString(),project:{id:p.id,name:p.name},txs:L},
  b=new Blob([JSON.stringify(o)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='حركات_'+String(p.name).replace(/[\\/:*?"<>|\s]+/g,'_')+'_'+today()+'.json';document.body.appendChild(a);a.click();a.remove()}

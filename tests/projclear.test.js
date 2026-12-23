@@ -30,7 +30,9 @@ const okRun=await pjwRun();o.okRun=okRun;o.left=S.txs.map(t=>t.id).join(',');o.b
 /* استرجاع من ملف */
 const backup=JSON.stringify({kind:'projclear',project:{id:'p1',name:'مستشفى أ'},txs:[e('1','p1',100,'2026-10-01'),e('zz','p1',7,'2026-10-02')]});
 o.rs=await pjwRestore(backup);o.afterRestore=S.txs.filter(t=>t.project_id==='p1').map(t=>t.id).sort().join(',');
-o.badFile=await pjwRestore('{"a":1}');
+/* سلة بلا txs (بعد تقليصها) لا تكسر شاشة الاستيراد */
+S.cfg.trash=[{k:'x',at:new Date().toISOString(),n:1318}];try{S.role='admin';o.impOk=/كبيرة الحجم/.test(VIEWS.import())}catch(e){o.impOk=false;o.impErr=e.message}
+ o.badFile=await pjwRestore('{"a":1}');
 o.noProj=await pjwRestore(JSON.stringify({kind:'projclear',project:{id:'xx',name:'غائب'},txs:[{id:'q'}]}));
 /* غير مالي: لا زر */
 S.role='engineer';o.engBtn=/pjwOpen/.test(projectDetail(proj('p1')));
@@ -48,6 +50,7 @@ T('المسح ينجح ويبقي حركات مشروع ب فقط',R.okRun===tru
 T('المقايسة والعقد والدفعة والبدء باقية',R.boq===2&&R.val===1e6&&R.adv===50000&&R.start==='2026-01-01'&&R.projs===2,R);
 T('سلة المحذوفات تحفظ 4 حركات',R.trash===1&&R.trashN===4,[R.trash,R.trashN]);
 T('الاسترجاع يضيف الجديد فقط (بلا تكرار)',R.rs===true&&R.afterRestore==='1,zz',R.afterRestore);
+T('شاشة الاستيراد لا تنهار مع سلة مقلّصة',R.impOk===true,R.impErr);
 T('ملف غير صالح مرفوض',R.badFile===false);
 T('مشروع غير موجود مرفوض',R.noProj===false);
 T('غير المالي لا يرى الزر',R.engBtn===false);
