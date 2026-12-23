@@ -64,7 +64,7 @@ function pdCalc(pid){var C=pdCache();if(C[pid])return C[pid];var p=proj(pid);if(
  var st=p.start||'',en=initialDate(p)||'',td=today(),tp=null,dur=0,left=null;if(st&&en){dur=pdDays(st,en);tp=dur>0?Math.max(0,Math.min(100,pdDays(st,td)/dur*100)):null;left=pdDays(td,en)}
  var prog=M.prog==null?null:M.prog,fin=V>0&&I.gross>0?I.gross/V*100:null,cp=B>0?T.cost/B*100:null;
  /* توقع التكلفة من الإنجاز لا يُعتد به قبل 10% (قسمة على رقم صغير تعطي أرقامًا خيالية) */
- var eac=prog!=null&&prog>=10&&M.eac||null,fc=null;if(typeof pcProj==='function'&&hasBoq){try{var P=pcProj(pid);fc=P.fc}catch(e){}}var EAC=eac||fc||null;
+ var eac=prog!=null&&prog>=10&&M.eac||null,fc=null;/* توقع البنود يحتاج تكلفة مقدرة لها، وإلا ساوى المصروف حتى اليوم وأظهر ربحًا وهميًا */if(typeof pcProj==='function'&&hasBoq&&sum(p.boq,boqBudget)>0){try{var P=pcProj(pid);fc=P.fc;if(fc<=T.cost*1.01&&!(prog>=90))fc=null}catch(e){}}var EAC=eac||fc||null;
  var unk=num(nat.unk),gift=num(nat.gift),site=num(nat.site),adm=num(nat.admin)+num(nat.pay),ind=gift+site+adm;
  var r={p:p,T:T,M:M,I:I,V:V,B:B,bAss:bAss,unk:r2(unk),cost:T.cost,pend:r2(pend),pendN:pendN,cash:r2(cash+noAcc),noAcc:r2(noAcc),noAccN:noAccN,liab:r2(Math.max(0,T.cost-cash-noAcc)),con:con,nat:nat,gift:gift,site:site,ind:ind,
   billed:r2(I.gross),coll:r2(I.coll+num(I.advColl)),due:r2(Math.max(0,I.due)),noCert:r2(Math.max(0,-I.due)),toBill:r2(Math.max(0,V-I.gross)),retHeld:r2(I.retHeld),
@@ -87,10 +87,11 @@ function pdEyes(r){var F=[],E=[],G=[],p=r.p;function X(L,sev,t){L.push({sev:sev,
  /* المهندس */
  if(!(p.boq||[]).length)X(E,3,'لا توجد مقايسة ← لا يمكن قياس الإنجاز ولا مقارنة التكلفة بالبنود ← ارفع المقايسة من زر «⬆ مقايسة»');
  else if(r.prog==null||r.prog<=0)X(E,2,'لم تُسجَّل كميات منفذة ← نسبة الإنجاز غير معروفة فلا نعرف التأخير ولا الربح المتوقع ← سجّل الكميات من «الأعمال المنفذة»');
- if(r.prog!=null&&r.prog>0&&r.tp!=null){var lag=r.tp-r.prog;if(lag>10)X(E,3,'مضى <b>'+Math.round(r.tp)+'%</b> من المدة والإنجاز <b>'+Math.round(r.prog)+'%</b> ← تأخير تقديري <b>~'+Math.round(lag/100*r.dur)+' يوم</b> ← زد العمالة على البنود المتأخرة أو اطلب مدة إضافية');else if(lag<-5)X(E,0,'الإنجاز <b>'+Math.round(r.prog)+'%</b> يسبق الزمن <b>'+Math.round(r.tp)+'%</b> ← المشروع متقدم عن الخطة')}
+ var un=pdUnrec(r)&&(p.boq||[]).length;if(un&&r.prog>0)X(E,2,'الصرف <b>'+Math.round(r.cp)+'%</b> من الميزانية والإنجاز المسجل <b>'+Math.round(r.prog)+'%</b> فقط ← غالبًا الكميات المنفذة غير مسجلة كاملة، فلا يصح الحكم بالتأخير أو الربح ← سجّل الكميات من «الأعمال المنفذة»');
+ if(!un&&r.prog!=null&&r.prog>0&&r.tp!=null){var lag=r.tp-r.prog;if(lag>10)X(E,3,'مضى <b>'+Math.round(r.tp)+'%</b> من المدة والإنجاز <b>'+Math.round(r.prog)+'%</b> ← تأخير تقديري <b>~'+Math.round(lag/100*r.dur)+' يوم</b> ← زد العمالة على البنود المتأخرة أو اطلب مدة إضافية');else if(lag<-5)X(E,0,'الإنجاز <b>'+Math.round(r.prog)+'%</b> يسبق الزمن <b>'+Math.round(r.tp)+'%</b> ← المشروع متقدم عن الخطة')}
  if(r.left!=null&&r.left<0&&(r.prog==null||r.prog<99))X(E,3,'تجاوز موعد الاستلام الابتدائي ('+r.end+') بـ <b>'+(-r.left)+' يوم</b> ← احتمال غرامة تأخير ← اطلب مد المدة رسميًا أو عجّل التسليم');
  else if(r.left!=null&&r.left>=0&&r.left<=30)X(E,2,'باقي <b>'+r.left+' يوم</b> على الاستلام الابتدائي ('+r.end+') ← جهّز قائمة الملاحظات والتسليم');
- if(r.prog!=null&&r.prog>0&&r.cp!=null&&r.cp-r.prog>10)X(E,3,'استُهلك <b>'+Math.round(r.cp)+'%</b> من الميزانية مقابل إنجاز <b>'+Math.round(r.prog)+'%</b> ← الصرف يسبق التنفيذ ← راجع البنود الأعلى صرفًا في «ضبط التكلفة»');
+ if(!un&&r.prog!=null&&r.prog>0&&r.cp!=null&&r.cp-r.prog>10)X(E,3,'استُهلك <b>'+Math.round(r.cp)+'%</b> من الميزانية مقابل إنجاز <b>'+Math.round(r.prog)+'%</b> ← الصرف يسبق التنفيذ ← راجع البنود الأعلى صرفًا في «ضبط التكلفة»');
  if(r.lastProg){var d=pdDays(r.lastProg,today());if(d>=14&&(r.prog||0)<99)X(E,1,'آخر تسجيل للأعمال المنفذة منذ <b>'+d+' يوم</b> ← الإنجاز الظاهر قديم ← حدّث الكميات')}
  var over=(p.boq||[]).filter(function(b){var s=itemState(p.id,b.id);return s&&s.bud>0&&s.u.total>s.bud*1.05&&!pdGeneral(p.id)[b.id]});if(over.length)X(E,2,'<b>'+over.length+'</b> بند تجاوز تكلفته المقدرة (منها «'+h(String(over[0].name).slice(0,40))+'») ← خسارة على البند أو مصروف مربوط خطأ ← راجعها في «ضبط التكلفة»');
  /* المدير */
@@ -139,15 +140,59 @@ ACT.pdFull=function(id){S.pf=S.pf||{};S.pf.pid=id;S.pf.who='';go('pfull')};
   var head=o.slice(0,i).replace(/<div class="grid g4" style="margin-bottom:12px">[\s\S]*$/,'');return head+tabs+'<div class="pdk">'+pdHtml(p.id)+'</div>'};
  ACT.openProj=function(id){go('projects',id,'dash')}})();
 /* ===== قائمة المشاريع: بطاقة مختصرة لكل مشروع بدل الجدول العريض (الجدول متاح بزر) ===== */
-function pdCard(p){var r=pdCalc(p.id),fin=isFin(),bad=r.checks.filter(function(c){return c.sev>=3}).length,sevs=[].concat(r.eyes.F,r.eyes.E,r.eyes.G).map(function(x){return x.sev}),mx=Math.max.apply(null,sevs.concat([0])),col={3:'#c0392b',2:'#d68910',1:'#2471a3',0:'#1e8449'}[mx];
- var top=[].concat(r.eyes.E,r.eyes.F,r.eyes.G).sort(function(a,b){return b.sev-a.sev})[0];
- return'<div class="card clk" data-a="openProj" data-p="'+p.id+'" style="flex:1 1 300px;min-width:0;cursor:pointer;border-top:4px solid '+col+'"><div style="display:flex;justify-content:space-between;gap:6px"><b>'+(fin&&typeof pjCk==='function'?pjCk(p.id)+' ':'')+h(p.name)+'</b>'+(bad?'<span class="tag b">'+bad+' خطأ إدخال</span>':'')+'</div>'+
-  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px;margin:6px 0"><span>التكلفة <b>'+fmt(r.cost)+'</b></span><span>العقد <b>'+(r.V?fmt(r.V):'—')+'</b></span>'+(fin?'<span>مستخلصات <b>'+fmt(r.billed)+'</b></span><span>مستحق تحصيله <b class="'+(r.due>0.5?'warn':'')+'">'+fmt(r.due)+'</b></span>':'')+'</div>'+
-  pdBar('الزمن',r.tp,'#7f8c8d')+pdBar('الإنجاز',r.prog,'#1e8449')+pdBar('الصرف من الميزانية',r.cp,'#d68910')+
-  (top&&top.sev>=1?'<div class="fnt" style="font-size:12px;margin-top:6px;line-height:1.6">'+top.t.replace(/<[^>]+>/g,'').split(' ← ')[0]+'</div>':'')+'</div>'}
-(function(){var _v=VIEWS.projects;VIEWS.projects=function(){if(S.vp||S.pjTable)return _v().replace('<div class="pg-h">','<div class="pg-h">'+(S.vp?'':'<a class="btn sm" data-a="pdCards">▦ عرض البطاقات</a> '));var L=S.projects.filter(function(p){return!p.hold});
-  var cards='<div style="display:flex;gap:12px;flex-wrap:wrap">'+L.map(pdCard).join('')+'</div>';
-  return pg('المشاريع',(isFin()||S.role==='supervisor'?'<button class="btn p" data-a="projAdd">+ مشروع جديد</button> ':'')+'<a class="btn" data-a="pdTable">☰ عرض الجدول</a>',(typeof pjUnconfBanner==='function'?pjUnconfBanner():'')+(typeof pjDupBanner==='function'?pjDupBanner():'')+(isFin()&&L.length&&typeof pjSelBar==='function'?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="fnt" style="font-size:13px">'+pjAllCk()+' تحديد الكل</label>'+pjSelBar()+'</div>':'')+(L.length?cards:'<div class="empty">لا توجد مشاريع بعد — اضغط «+ مشروع جديد»</div>')+'<div class="hint" style="margin-top:8px">لون الحافة: أحمر = يحتاج تدخل، برتقالي = تنبيه، أخضر = سليم. اضغط البطاقة لفتح «نظرة شاملة» للمشروع.</div>')}})();
+/* «مخزن الشركة» وما شابهه حساب خامات لا مشروع: لا عقد له ولا إنجاز، فلا يُعرض بطاقة مشروع */
+function pdIsStore(p){return /^\s*(ال)?مخزن/.test(p.name||'')&&!pval(p)}
+/* الكميات المنفذة غير مكتملة التسجيل: نسبة الصرف أكثر من ضعف الإنجاز المسجل ← لا يُحكم بالتأخير من رقم ناقص */
+function pdUnrec(r){return r.cp!=null&&r.cp>15&&(r.prog==null||r.prog<r.cp/2)}
+/* حالة المشروع بالكلمة لا باللون فقط: الأحمر للخطر الفعلي، والبرتقالي للبيانات الناقصة */
+function pdState(r){var fin=isFin(),B=[],W=[],bad=r.checks.filter(function(c){return c.sev>=3}).length,un=pdUnrec(r);
+ if(r.left!=null&&r.left<0&&(r.prog==null||r.prog<99))B.push('تجاوز موعد الاستلام بـ '+(-r.left)+' يوم');
+ if(fin&&!un&&r.profitFc!=null&&r.profitFc<0)B.push('يتجه لخسارة '+pdN(-r.profitFc));
+ if(r.B&&r.cost>r.B)B.push('التكلفة تجاوزت الميزانية بـ '+pdN(r.cost-r.B));
+ if(!un&&r.prog!=null&&r.tp!=null&&r.tp-r.prog>10&&(r.prog>0||r.cost>0))B.push('متأخر: مضى '+Math.round(r.tp)+'% من المدة والإنجاز '+Math.round(r.prog)+'%');
+ if(un)W.push('الكميات المنفذة غير مسجلة كاملة: الصرف '+Math.round(r.cp)+'% والإنجاز المسجل '+Math.round(r.prog||0)+'%');
+ if(bad)W.push(bad+' نوع من أخطاء الإدخال يحتاج مراجعة');
+ if(!(r.p.boq||[]).length)W.push('لا توجد مقايسة');if(!r.V)W.push('قيمة العقد غير مسجلة');
+ if(fin&&r.cost>0&&!r.billed)W.push('لا مستخلصات مسجلة للعميل');
+ if(fin&&r.due>0.5)W.push('مستحق على العميل '+pdN(r.due));
+ if(!r.cost)W.push('لم يبدأ الصرف');
+ return B.length?{k:'b',t:'⛔ يحتاج تدخلًا',L:B.concat(W)}:W.length?{k:'w',t:'⚠ راجع البيانات',L:W}:{k:'g',t:'✔ سليم',L:[]}}
+(function(){var st=document.createElement('style');st.textContent=
+'.pjg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600}'+
+'@media(max-width:1150px){.pjg{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:720px){.pjg{grid-template-columns:minmax(0,1fr);gap:12px}}'+
+'@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .pjg{--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05}}:root[data-theme=dark] .pjg{--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05}'+
+'.pjc{container-type:inline-size;cursor:pointer;margin:0;padding:18px;min-width:0;display:flex;flex-direction:column;gap:14px;border-top:5px solid var(--good)}.pjc.b{border-top-color:var(--bad)}.pjc.w{border-top-color:var(--warn)}.pjc:hover{box-shadow:0 6px 22px rgba(20,24,33,.14)}'+
+'.pjc .hd{display:flex;gap:10px;align-items:flex-start}.pjc .hd input{width:20px;height:20px;margin-top:5px;flex:none}.pjc .nm{font-size:19px;font-weight:800;line-height:1.45;flex:1;min-width:0}'+
+'.pjc .st{align-self:flex-start;font-size:15px;font-weight:800;padding:3px 12px;border-radius:99px;background:var(--gs);color:var(--good)}.pjc .st.b{background:var(--bs);color:var(--bad)}.pjc .st.w{background:var(--ws);color:var(--warn)}'+
+'.pjc .big{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pjc .big>div{background:var(--s2);border-radius:10px;padding:10px 12px;min-width:0}.pjc .l{font-size:16px;font-weight:700;color:var(--mut)}.pjc .big b{display:block;font-size:23px;font-size:clamp(17px,6.3cqw,27px);font-weight:800;line-height:1.35;color:var(--fg);white-space:nowrap}'+
+'.pjc .sg{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.pjc .sg>div{min-width:0;border-bottom:1px solid var(--bd);padding-bottom:6px}.pjc .sg .l{font-size:15px}.pjc .sg b{font-size:17px;font-size:clamp(15.5px,4.7cqw,19px);font-weight:800;white-space:nowrap}'+
+'.pjc .br{display:grid;grid-template-columns:auto 1fr 48px;gap:8px 10px;align-items:center;font-size:16px;font-weight:700}.pjc .br .tk{height:12px;border-radius:6px;background:var(--s2);overflow:hidden}.pjc .br .tk i{display:block;height:100%;border-radius:0 0 0 0}.pjc .br b{text-align:left}'+
+'.pjc .mx{display:flex;gap:2px;height:14px;border-radius:4px;overflow:hidden}.pjc .mx i{display:block;min-width:2px}.pjc .mxl{white-space:nowrap;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:15px;margin-top:6px}.pjc .mxl i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:6px}'+
+'.pjc .nt{font-size:15.5px;line-height:1.7;margin-top:auto;padding:8px 12px;border-radius:10px;background:var(--s2);color:var(--fg)}.pjc .nt div+div{margin-top:2px}'+
+'.pjs{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin:10px 0 16px}.pjs>div{background:var(--surface);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;min-width:0}.pjs .l{font-size:15px;font-weight:700;color:var(--mut)}.pjs b{display:block;font-size:22px;font-weight:800;white-space:nowrap}'+
+'@media(max-width:720px){.pjs{grid-template-columns:1fr 1fr;gap:8px}.pjs b{font-size:18px}.pjc{padding:14px}}';document.head.appendChild(st)})();
+/* في البطاقات: جنيهات صحيحة بلا كسور (القيمة الكاملة داخل المشروع) */
+function pdN(v){return fmt(Math.round(num(v)))}
+function pdName(p){return h(String(p.name||'').replace(/[.\s]+$/,''))}
+function pdCard(p){var r=pdCalc(p.id),fin=isFin(),z=pdState(r),un=pdUnrec(r),T=r.T;
+ function s(l,v,c){return'<div><div class="l">'+l+'</div><b class="'+(c||'')+'">'+v+'</b></div>'}
+ function b(l,v,col){return'<span>'+l+'</span><span class="tk"><i style="width:'+(v==null?0:Math.max(0,Math.min(100,v)))+'%;background:'+col+'"></i></span><b>'+(v==null?'—':Math.round(v)+'%')+'</b>'}
+ var M=[['مقاولون',num(T.sub),'--c1'],['خامات',num(T.purchase),'--c2'],['عمالة',num(T.labor),'--c3'],['مصروفات',num(T.expense),'--c4']],tot=sum(M,function(x){return Math.max(0,x[1])});
+ var cash=r.coll||r.cash?s('المحصَّل − المدفوع',pdN(r.profitCash),r.profitCash<0?'bad':'good'):s('المحصَّل − المدفوع','—');
+ return'<div class="card clk pjc '+z.k+'" data-a="openProj" data-p="'+p.id+'"><div class="hd">'+(fin&&typeof pjCk==='function'?pjCk(p.id):'')+'<span class="nm">'+pdName(p)+'</span></div><span class="st '+z.k+'">'+z.t+'</span>'+
+  '<div class="big"><div><span class="l">تكلفة المشروع</span><b>'+pdN(r.cost)+'</b></div><div><span class="l">قيمة العقد</span><b>'+(r.V?pdN(r.V):'—')+'</b></div></div>'+
+  '<div class="br">'+b('الزمن',r.tp,'#7f8c8d')+b('الإنجاز',r.prog,'#1e8449')+b('الصرف من الميزانية',r.cp,r.cp>100?'var(--bad)':'#d68910')+'</div>'+
+  '<div class="sg">'+(fin?s('مستخلصات العميل',pdN(r.billed))+s('المحصَّل من العميل',pdN(r.coll))+s('المدفوع فعليًا',pdN(r.cash))+cash:'')+
+   s('المتبقي من الميزانية',r.B?pdN(r.B-r.cost):'—',r.B&&r.cost>r.B?'bad':'')+(fin?s('الربح المتوقع',r.profitFc==null||un?'يحتاج بيانات':pdN(r.profitFc),r.profitFc==null||un?'mut':r.profitFc<0?'bad':'good'):'')+
+   s('الاستلام الابتدائي',r.end||'—')+s('الأيام المتبقية',r.left==null?'—':r.left<0?'متأخر '+(-r.left)+' يوم':r.left+' يوم',r.left!=null&&r.left<0?'bad':'')+'</div>'+
+  (tot>0?'<div><div class="l" style="margin-bottom:6px">أين ذهبت التكلفة؟</div><div class="mx">'+M.filter(function(x){return x[1]>0}).map(function(x){return'<i title="'+x[0]+' '+pdN(x[1])+'" style="width:'+(x[1]/tot*100)+'%;background:var('+x[2]+')"></i>'}).join('')+'</div><div class="mxl">'+M.map(function(x){return'<span title="'+pdN(x[1])+'"><i style="background:var('+x[2]+')"></i>'+x[0]+' <b>'+Math.round(Math.max(0,x[1])/tot*100)+'%</b></span>'}).join('')+'</div></div>':'')+
+  (z.L.length?'<div class="nt">'+z.L.slice(0,3).map(function(x){return'<div>• '+h(x)+'</div>'}).join('')+'</div>':'')+'</div>'}
+/* ملخص الشركة أعلى الصفحة */
+function pdSummary(L){var R=L.map(function(p){return pdCalc(p.id)}),fin=isFin(),f=function(k){return sum(R,function(r){return num(r[k])})},n=R.filter(function(r){return pdState(r).k==='b'}).length;function c(l,v,k){return'<div><span class="l">'+l+'</span><b class="'+(k||'')+'">'+v+'</b></div>'}
+ return'<div class="pjs">'+c('عدد المشاريع',L.length)+c('إجمالي العقود',pdN(f('V')))+c('إجمالي التكلفة',pdN(f('cost')))+(fin?c('مستخلصات العملاء',pdN(f('billed')))+c('المحصَّل',pdN(f('coll')))+c('المدفوع فعليًا',pdN(f('cash'))):'')+c('تحتاج تدخلًا',n+' من '+L.length,n?'bad':'good')+'</div>'}
+(function(){var _v=VIEWS.projects;VIEWS.projects=function(){if(S.vp||S.pjTable)return _v().replace('<div class="pg-h">','<div class="pg-h">'+(S.vp?'':'<a class="btn sm" data-a="pdCards">▦ عرض البطاقات</a> '));var L=S.projects.filter(function(p){return!p.hold}),ST=L.filter(pdIsStore);L=L.filter(function(p){return!pdIsStore(p)});
+  var cards=pdSummary(L)+'<div class="pjg">'+L.map(pdCard).join('')+'</div>'+ST.map(function(p){var r=pdCalc(p.id);return'<div class="card clk" style="margin-top:16px;font-size:16px;cursor:pointer" data-a="openProj" data-p="'+p.id+'">📦 <b>'+pdName(p)+'</b> — حساب خامات وليس مشروعًا'+(r.cost>0?' · مسجّل عليه تكلفة <b>'+fmt(r.cost)+'</b>':'')+'</div>'}).join('');
+  return pg('المشاريع',(isFin()||S.role==='supervisor'?'<button class="btn p" data-a="projAdd">+ مشروع جديد</button> ':'')+'<a class="btn" data-a="pdTable">☰ عرض الجدول</a>',(typeof pjUnconfBanner==='function'?pjUnconfBanner():'')+(typeof pjDupBanner==='function'?pjDupBanner():'')+(isFin()&&L.length&&typeof pjSelBar==='function'?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="fnt" style="font-size:13px">'+pjAllCk()+' تحديد الكل</label>'+pjSelBar()+'</div>':'')+(L.length?cards:'<div class="empty">لا توجد مشاريع بعد — اضغط «+ مشروع جديد»</div>')+'<div class="hint" style="margin-top:8px">أحمر = خطر فعلي (تأخير أو تجاوز أو خسارة)، برتقالي = بيانات ناقصة تحتاج استكمالًا، أخضر = سليم. اضغط البطاقة لفتح المشروع.</div>')}})();
 ACT.pdTable=function(){S.pjTable=true;render()};ACT.pdCards=function(){S.pjTable=false;render()};
 /* ===== تنبيه فوري بعد الحفظ (بلا منع): تكرار أو تاريخ غير معقول ===== */
 function pdSaveWarn(o){var W=[];if(!o||!o.type||o.type==='progress')return W;var T=today(),a=r2(sumTx(o));
