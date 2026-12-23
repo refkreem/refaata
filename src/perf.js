@@ -30,3 +30,27 @@
   var o=ix.adv[con]||{},a=(o['']||0)+(pid?(o[pid]||0):0),r=ix.rec[con+'|'+(pid||'')]||0,x=excl?ix.byid[excl]:null;
   if(x){if(x.type==='adv'&&x.kind==='contractor'&&x.party_id===con&&(!x.project_id||x.project_id===pid))a-=num(x.amount);if(x.type==='sub'&&x.party_id===con&&x.project_id===pid)r-=num(x.adv_recov)}
   return r2(a-r)}})();
+
+/* ===== ذاكرة الحسابات الثقيلة (2026-12-22) =====
+   سبب البطء: كل رسم للصفحة كان يعيد حساب كل التنبيهات (acAll) ومعها تحليل المقاول الذكي وتصنيف المصروفات على كل الحركات،
+   ويحسب تصنيف نص البند (boqInfo) آلاف المرات للنص نفسه. الآن:
+   - dataV يزيد فقط عند تغيّر البيانات (حفظ/حذف/تحميل/إعدادات أو perfClear يدويًا)، لا عند كل رسم.
+   - boqInfo (تصنيف نص البند) مرة لكل نص لكل نسخة بيانات. (ذاكرة acAll/costAtoms/المقاول الذكي في أول الملف.) */
+(function(){window.dataV=window.dataV||0;var _pc=window.perfClear;window.perfClear=function(){window.dataV++;return _pc.apply(this,arguments)};
+ ['dbSet','dbSetMany','dbDel','dbDelMany','saveCfg','loadAll'].forEach(function(n){var f=window[n]||eval(n);if(typeof f!=='function')return;var w=async function(){window.dataV++;try{return await f.apply(this,arguments)}finally{window.dataV++}};try{eval(n+'=w')}catch(e){}});
+ if(typeof boqInfo==='function'){var _BI=boqInfo,BM=new Map(),bs='',bc=null;boqInfo=function(text){var s=window.dataV;if(s!==bs||bc!==S.cfg){BM=new Map();bs=s;bc=S.cfg}var k=String(text==null?'':text),r=BM.get(k);if(!r){r=_BI(k);BM.set(k,r)}return Object.assign({},r)};boqTrade=function(text){return boqInfo(text).cat};if(typeof bcLearn==='function'){var _BL=bcLearn;bcLearn=function(){var r=_BL.apply(this,arguments);window.dataV++;return r}}}
+})();
+/* itemUse: فهرس واحد لكل رسم لكل (مشروع، بند) بدل المرور على كل الحركات لكل بند — نفس منطق core.js حرفيًا */
+(function(){if(typeof itemUse!=="function")return;var _IU=itemUse;window._IU0=_IU;var IX=null,iv=-1,it=null,itn=-1;
+ function blank(){return{purchase:0,stock:0,sub:0,labor:0,expense:0,pqty:{},subQty:0,progQty:0,total:0}}
+ function build(){var M={};function R(pid,bid){var k=pid+'\u0001'+bid;return M[k]||(M[k]=blank())}
+  TX().forEach(function(t){var pid=t.project_id;if(!pid&&t.type!=='expense'){}
+   if(t.type==='purchase')(t.lines||[]).forEach(function(l){if(l.boq_id==null)return;var r=R(pid,l.boq_id);r.purchase+=lineVal(l);var u=l.unit||'';r.pqty[u]=(r.pqty[u]||0)+num(l.qty)});
+   else if(t.type==='sub')(t.lines||[]).forEach(function(l){if(l.boq_id==null)return;var r=R(pid,l.boq_id),q=num(l.qty)-num(l.qty_prev);r.sub+=q*num(l.price);r.subQty+=q});
+   else if(t.type==='labor'){if(t.rows&&t.rows.length)t.rows.forEach(function(w){var b=w.boq_id||t.boq_id;if(b==null)return;R(pid,b).labor+=num(w.total)});else if(t.boq_id!=null)R(pid,t.boq_id).labor+=num(t.total)}
+   else if(t.type==='expense'){if(t.boq_id!=null&&t.project_id)R(pid,t.boq_id).expense+=num(t.amount)}
+   else if(t.type==='stock'){if(t.kind==='out'&&t.boq_id!=null){var r=R(pid,t.boq_id);r.purchase+=num(t.amount);r.stock+=num(t.amount);var u2=t.unit||'';r.pqty[u2]=(r.pqty[u2]||0)+num(t.qty)}}
+   else if(t.type==='progress'){if(t.boq_id!=null)R(pid,t.boq_id).progQty+=num(t.qty)}});
+  Object.keys(M).forEach(function(k){var r=M[k];r.total=r.purchase+r.sub+r.labor+r.expense});return M}
+ itemUse=function(pid,bid,excl){if(excl||bid==null||bid==='')return _IU.apply(this,arguments);if(!IX||iv!==perfV||it!==S.txs||itn!==S.txs.length){IX=build();iv=perfV;it=S.txs;itn=S.txs.length}
+  var r=IX[pid+'\u0001'+bid];if(!r)return blank();var o=Object.assign({},r);o.pqty=Object.assign({},r.pqty);return o}})();
