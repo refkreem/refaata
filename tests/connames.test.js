@@ -23,7 +23,7 @@ await ev(()=>{S.wk.week='2026-12-16';go('wkpay')});T('الصرف الأسبوع�
 const setup=()=>ev(()=>{S.cfg.cnmUndo=[];S.cfg.wk={'2026-12-16|p1|c2':{st:'approved'}};S.cfg.contractors=[{id:'c1',name:'محمد علي',trade:'',open:100},{id:'c2',name:'محمد علي توريد وتركيب رخام',trade:'',open:50},{id:'c3',name:'نقل جبس',trade:''},{id:'c4',name:'سيد استرجي من حساب تنجيد',trade:''}];
  S.projects[0].conItems=[{id:'i1',con:'c2',name:'x'}];S.txs=[['t1','c1',100],['t2','c2',200],['t3','c3',300],['t4','c4',400]].map(x=>({id:x[0],type:'payment',kind:'contractor',status:'approved',date:'2026-12-01',project_id:'p1',party_id:x[1],amount:x[2],account_id:'a'}));perfClear();go('connames')});
 await setup();const bal=()=>ev(()=>{perfClear();return[accStats(S.accounts[0]).bal,S.txs.reduce((a,t)=>a+t.amount,0),S.cfg.contractors.reduce((a,c)=>a+(+c.open||0),0)]});const b0=await bal();
-const sc=await ev(()=>cnmScan().map(r=>[r.c.id,r.k,r.to]));T('يكشف الثلاثة ولا يقترح اسمًا لبيان عمل',sc.length===3&&sc[0][2]==='محمد علي'&&sc[1][2]===''&&sc[2][2]==='سيد استرجي',sc);
+const sc=await ev(()=>cnmScan().map(r=>[r.c.id,r.k,r.to]));T('يكشف الاسمين الملحق بهما بيان',sc.length===2&&sc[0][2]==='محمد علي'&&sc[1][2]==='سيد استرجي',sc);
 await pg.click('[data-a=cnmAll]');T('لا يُحدَّد ما ليس له اقتراح',await ev(()=>document.querySelectorAll('.cnm_ck:checked').length)===2);
 await pg.click('[data-a=cnmGo]');await pg.waitForTimeout(300);
 const a=await ev(()=>({n:S.cfg.contractors.map(c=>c.name),t2:S.txs[1].party_id,i:S.projects[0].conItems[0].con,wk:!!S.cfg.wk['2026-12-16|p1|c1'],m1:impMatchCon('محمد علي توريد وتركيب رخام'),m2:ledMatchCon('سيد استرجي من حساب تنجيد'),o:S.cfg.contractors[0].open}));
@@ -33,6 +33,28 @@ await ev(async()=>{await ACT.cnmUndo();await ACT.cnmUndo()});const u=await ev(()
 T('التراجع يعيد كل شيء',u.n.includes('محمد علي توريد وتركيب رخام|50')&&u.n.includes('محمد علي|100')&&u.n.includes('سيد استرجي من حساب تنجيد|0')&&u.t2==='c2'&&u.i==='c2',u);
 await setup();const cl=await ev(async()=>{['c1','c2'].forEach((c,i)=>S.txs.push({id:'z'+i,type:'sub',cum:true,status:'approved',date:'2026-12-0'+(i+1),project_id:'p1',party_id:c,cum_value:10,gross:10,lines:[]}));perfClear();return[await cnmApply('c2','محمد علي'),S.cfg.contractors.length]});
 T('يمنع دمج مستخلصات تراكمية متعارضة',cl[0].includes('تراكمية')&&cl[1]===4,cl);
-await setup();await ev(()=>ACT.cnmOk('c3'));T('«الاسم صحيح» يوقف التنبيه',(await ev(()=>cnmScan().map(r=>r.c.id))).join()==='c2,c4');
+await setup();await ev(()=>ACT.cnmOk('c2'));T('«الاسم صحيح» يوقف التنبيه',(await ev(()=>cnmScan().map(r=>r.c.id))).join()==='c4');
 await ev(()=>go('subs'));T('تنبيه داخل شاشة المقاولين',(await ev(()=>document.getElementById('main').innerText)).includes('راجع الأسماء'));
+/* الحالة التي وصفها المستخدم: مقاول اسمه «تكسير ونقلة رمل»، وأعمال «مقاول غير محدد» واسمه مذكور في البيان أو في عمود الملاحظات */
+const W=await ev(()=>{S.projects=[{id:'p1',name:'واجهات مبنى شريف مختار',boq:[]}];S.accounts=[{id:'a',name:'عهدة محمد عصام',kind:'cash',opening:0}];S.cfg.contractors=[{id:'k1',name:'ابراهيم السيد الحداد'}];return{known:cnmWho(['دفعة ابراهيم السيد الحداد عن درابزين السلم الرئيسي بالدور الثاني']),mq:cnmWho(['تكسير حوائط الدور الثالث المقاول حسن محمود تحت الحساب']),name:cnmWho(['تكسير ونقلة رمل - عادل فتحي']),none:cnmWho(['تكسير ونقلة رمل']),site:cnmWho(['نقل مخلفات واجهات مبنى شريف مختار']),dr:cnmWho(['تكسير بعمارة د شريف']),cust:cnmWho(['صرف محمد عصام']),mid:cnmWho(['مصنعيات محارة م. خالد سعيد 120 متر'])}});
+T('الاسم من البيان',W.known==='ابراهيم السيد الحداد'&&W.mq==='حسن محمود'&&W.name==='عادل فتحي'&&W.mid==='خالد سعيد',W);T('لا يخترع اسمًا من موقع أو عهدة أو بيان',W.none===''&&W.site===''&&W.dr===''&&W.cust==='',W);
+const H2='التاريخ\tنوع المستند\tرقم المستند\tالمشروع\tبنود الاعمال\tتفاصيل البند\tالمبلغ المنصرف',LONG='تشوين رمل واسمنت بالدور الثالث وتسوية الأرضيات بالكامل';
+const row=(d,n,det,a)=>d+'\tمقاولين\t'+n+'\tواجهات مبنى شريف مختار\tاعمال تمهيد\t'+det+'\t'+a;
+const OLD=[H2,row('1/10/2026','','تكسير ونقلة رمل',500),row('2/10/2026','',LONG,900),row('3/10/2026','','تكسير حوائط الدور الثالث المقاول حسن محمود تحت الحساب',700)].join('\n');
+const load=async t=>{await ev(()=>{S.led={rows:null,map:{},dm:{}};go('ledimp')});await pg.fill('#led_ta',t);await pg.click('[data-a=ledRead]');await pg.waitForTimeout(150);await ev(()=>{Object.keys(S.led.map).forEach(k=>S.led.map[k]='p1')});await pg.click('[data-a=ledGo]');await pg.waitForTimeout(400)};
+await ev(()=>{S.txs=[];S.cfg.cnmUndo=[];S.cfg.contractors=[];perfClear()});await load(OLD);
+/* نعيد البيانات إلى شكلها الخاطئ القديم */
+await ev(()=>{S.cfg.contractors=[{id:'bad',name:'تكسير ونقلة رمل',trade:''},{id:'unk',name:'مقاول غير محدد',trade:''},{id:'ok1',name:'سيد استرجي',trade:''}];S.txs.forEach(t=>t.party_id=t.desc==='تكسير ونقلة رمل'?'bad':'unk');perfClear();go('subs')});
+const pick=await ev(()=>[].map.call(document.querySelectorAll('select[data-f="subs.con"] option'),o=>o.textContent));T('قائمة اختيار المقاول بلا بيان عمل',!pick.includes('تكسير ونقلة رمل')&&pick.includes('سيد استرجي'),pick);
+T('تنبيه الشاشة',(await ev(()=>document.getElementById('main').innerText)).includes('عُرف الاسم من البيان في 1 منها'));
+const st=()=>ev(()=>({n:S.txs.length,c:S.txs.reduce((a,t)=>a+costOf(t),0),bal:accStats(S.accounts[0]).bal}));const s0=await st();
+await load([H2+'\tملاحظات',row('1/10/2026','','تكسير ونقلة رمل',500)+'\tعادل فتحي',row('2/10/2026','',LONG,900)+'\t',row('3/10/2026','','تكسير حوائط الدور الثالث المقاول حسن محمود تحت الحساب',700)+'\t'].join('\n'));
+const r1=await ev(()=>S.txs.map(t=>cname(t.party_id)));T('إعادة تحميل الشيت تصحّح الاسم بلا تكرار',r1.join()==='عادل فتحي,مقاول غير محدد,حسن محمود'&&(await st()).n===3,r1);
+T('عمود «اسم المقاول» يُقرأ',await ev(()=>{const r=ledParse([['التاريخ','نوع المستند','اسم المقاول','المشروع','تفاصيل البند','المبلغ المنصرف'],['1/10/2026','مقاولين','على الضبع','مبنى','نقل رمل',5]]);return cnmRow(r.rows[0])})==='على الضبع');
+await ev(()=>{S.txs.forEach(t=>t.party_id=t.desc==='تكسير ونقلة رمل'?'bad':'unk');S.cfg.contractors=S.cfg.contractors.filter(c=>c.name!=='حسن محمود'&&c.id!=='bad').concat([{id:'bad',name:'تكسير ونقلة رمل'}]);perfClear();go('connames')});
+await ev(()=>{const c=[].find.call(document.querySelectorAll('.cnl'),e=>e.innerText.includes('تكسير ونقلة رمل'));const i=c.querySelector('.cnl_in');i.value='سيد استرجي';i.dispatchEvent(new Event('input',{bubbles:true}))});await pg.click('[data-a=cnmLostGo]');await pg.waitForTimeout(300);
+const r2=await ev(()=>({p:S.txs.map(t=>cname(t.party_id)),c:S.cfg.contractors.map(c=>c.name)}));T('التطبيق ينقل الحركات ويحذف الاسم الخاطئ',r2.p.join()==='سيد استرجي,مقاول غير محدد,حسن محمود'&&!r2.c.includes('تكسير ونقلة رمل'),r2);
+const s1=await st();T('العدد والتكلفة ورصيد الحساب لم تتغير',JSON.stringify(s0)===JSON.stringify(s1),[s0,s1]);
+await ev(()=>ACT.cnmUndo());const r3=await ev(()=>({p:S.txs.map(t=>cname(t.party_id)),c:S.cfg.contractors.map(c=>c.name)}));T('التراجع يعيد الأسماء',r3.p.join()==='تكسير ونقلة رمل,مقاول غير محدد,مقاول غير محدد'&&!r3.c.includes('حسن محمود'),r3);
+await pg.screenshot({path:'/tmp/shot/names.png',fullPage:true});
 await b.close();console.log('نجح '+ok+' فشل '+bad);process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});
