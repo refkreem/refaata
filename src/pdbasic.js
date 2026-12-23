@@ -13,14 +13,14 @@ function pbForm(p){var sg=pbSuggest(p),fin=isFin()||S.role==='supervisor';if(!fi
  if(!p.client)miss.push(f('pb_client','العميل / الجهة','','text','list="dl_pbcust"','اختر أو اكتب')+dlist('dl_pbcust',(S.cfg.customers||[]).map(function(c){return c.name})));
  if(!p.start)miss.push(f('pb_start','تاريخ بدء التنفيذ','','date','',sg.start?pbUseBtn('pb_start',sg.start):''));
  if(!num(p.months))miss.push(f('pb_months','مدة التنفيذ (شهر)','','number','min="1"',sg.months?pbUseBtn('pb_months',sg.months):''));
- if(!(p.exp_manual||num(p.expected_cost)>0))miss.push(f('pb_exp','التكلفة المتوقعة (الميزانية)','','number','placeholder="فارغ = 75% من قيمة العقد"','اتركها فارغة لتُحسب 75% من العقد'));
+ if(!(p.exp_manual||num(p.expected_cost)>0))miss.push(f('pb_exp','التكلفة المتوقعة (الميزانية)','','number','',num(p.value)>0?pbUseBtn('pb_exp',{v:r2(num(p.value)*0.75),why:'75% من قيمة العقد — اقتراح فقط'}):'اكتبها إن كانت معروفة، أو اتركها فارغة'));
  if(!miss.length)return'';
  return'<div class="card" style="border-inline-start:4px solid #d68910"><h3 style="margin-top:0">✍️ أكمل أساسيات المشروع</h3><div class="fnt" style="font-size:13px;margin-bottom:6px">بدونها لا تُحسب الأرباح والتأخير ونسبة الصرف. اكتب ما تعرفه فقط واترك الباقي فارغًا. الاقتراحات من حركات المشروع ولا تُحفظ إلا إذا ضغطتها ثم «حفظ».</div><div style="display:flex;flex-wrap:wrap;gap:10px">'+miss.join('')+'</div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn p" data-a="pbSave" data-p="'+p.id+'">حفظ الأساسيات</button>'+(!(p.boq||[]).length?'<button class="btn" data-a="projBoq" data-p="'+p.id+'">⬆ رفع المقايسة</button>':'')+(isFin()?'<button class="btn" data-a="go" data-p="ipcflow">🧾 تسجيل مستخلص العميل</button>':'')+'</div></div>'}
 ACT.pbSave=async function(id){var p=proj(id);if(!p)return;var g=function(k){var e=$(k);return e?e.value.trim():null},ch=[];
  var v=g('pb_value');if(v!=null&&v!==''){p.value=num(v);ch.push('قيمة العقد')}
  var c=g('pb_client');if(c){p.client=c;var cu=(S.cfg.customers||[]).filter(function(x){return x.name===c})[0];if(!cu){cu={id:uid(),name:c};S.cfg.customers=S.cfg.customers||[];S.cfg.customers.push(cu);if(typeof saveCfg==='function')await saveCfg()}p.customer_id=cu.id;ch.push('العميل')}
  var s=g('pb_start');if(s){p.start=s;ch.push('تاريخ البدء')}var m=g('pb_months');if(m!=null&&m!==''&&num(m)>0){p.months=num(m);ch.push('المدة')}
- var x=g('pb_exp');if(x!=null&&x!==''){p.expected_cost=num(x);p.exp_manual=true;ch.push('الميزانية')}else if(v&&!p.exp_manual){p.expected_cost=r2(pval(p)*0.75)}
+ var x=g('pb_exp');if(x!=null&&x!==''){p.expected_cost=num(x);p.exp_manual=true;ch.push('الميزانية')}
  if(!ch.length){toast('لم تكتب شيئًا — كل الخانات اختيارية');return}
  if(await dbSet('projects',p)){if(window.perfClear)perfClear();toast('حُفظ: '+ch.join('، ')+' ← الآن تُحسب الأرباح ونسبة الصرف والتأخير');render()}};
 /* اللوحة: نموذج الأساسيات قبل البطاقات */

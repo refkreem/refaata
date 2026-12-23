@@ -14,7 +14,7 @@ const R=await pg.evaluate(async()=>{S.user='a@x.com';S.role='admin';window.toast
  /* حفظ فارغ لا يغيّر شيئًا */
  document.getElementById('pb_start').value='';document.getElementById('pb_months').value='';await ACT.pbSave('p1');o.emptyMsg=window.__t;o.unchanged=!S.projects[0].start&&!S.projects[0].value;
  go('projects','p1','dash');document.getElementById('pb_value').value='2000000';document.getElementById('pb_client').value='جهة جديدة';await ACT.pbSave('p1');
- var p=S.projects[0];o.saved={v:p.value,c:p.client,start:p.start||'',months:p.months||0,exp:p.expected_cost,cust:S.cfg.customers.length};
+ var p=S.projects[0];var B=pdCalc('p1');o.bAss=B.bAss&&B.B===0;o.saved={v:p.value,c:p.client,start:p.start||'',months:p.months||0,exp:p.expected_cost,cust:S.cfg.customers.length};
  go('projects','p1','dash');o.formAfter=!!document.getElementById('pb_value');o.startStill=!!document.getElementById('pb_start');
  go('projects','p2','dash');o.noFormFull=!document.getElementById('pb_value')&&!document.getElementById('pb_start');
  S.role='engineer';PD_M.v=-5;go('projects','p1','dash');o.engNoForm=!document.getElementById('pb_start');S.role='admin';
@@ -23,7 +23,7 @@ const R=await pg.evaluate(async()=>{S.user='a@x.com';S.role='admin';window.toast
 console.log(JSON.stringify(R));
 T('النموذج يظهر بالخانات الناقصة',R.form,R);T('اقتراح البدء = أول حركة (لا المستقبلية)',R.startSug===R.first,R);T('اقتراح مدة',+R.monSug>=6,R.monSug);
 T('حفظ فارغ لا يغيّر شيئًا',R.unchanged&&/اختيارية/.test(R.emptyMsg),R);
-T('حفظ القيمة والعميل والميزانية 75% بلا حفظ المقترح الذي لم يُضغط',R.saved.v===2000000&&R.saved.c==='جهة جديدة'&&R.saved.exp===1500000&&R.saved.cust===2&&!R.saved.start&&!R.saved.months,R.saved);T('الخانات فارغة والمقترح زر',R.emptyInputs,R);
+T('حفظ القيمة والعميل بلا ميزانية مفترضة وبلا حفظ المقترح الذي لم يُضغط',R.saved.v===2000000&&R.saved.c==='جهة جديدة'&&!(R.saved.exp>0)&&R.saved.cust===2&&!R.saved.start&&!R.saved.months,R.saved);T('الخانات فارغة والمقترح زر',R.emptyInputs,R);T('الميزانية غير محددة بدل 75% مفترض',R.bAss,R);
 T('الخانات المحفوظة تختفي والباقي يبقى',!R.formAfter&&R.startStill,R);T('لا نموذج لمشروع مكتمل',R.noFormFull,R);T('المهندس لا يرى النموذج',R.engNoForm,R);
 T('بيانات المشاريع: اقتراح البدء بلا حفظ',R.fill!=='none'&&R.notSaved,R);
 console.log('نجح',ok,'فشل',bad);await b.close();process.exit(bad?1:0)})();
