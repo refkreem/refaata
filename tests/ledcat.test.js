@@ -38,7 +38,7 @@ const want={'سداد مستحقات›ضرائب':300,'سداد مستحقات�
 T('التصنيفات تطابق الشيت بعد التصحيح',Object.keys(want).every(k=>s1.g[k]===want[k]),s1.g);
 T('ما عُدّل يدويًا لا يُمس',s1.g['مصروف غير مباشر›نثريات خاصة']===10,s1.g);
 T('المقاول أخذ حركته',(await ev(()=>{const c=S.cfg.contractors.find(c=>c.name==='شركة تبريد النيل');return c?contractorLedger(c.id).work:0}))===1000);
-await read([H,...rows].join('\n'));await pg.click('[data-a=ledGo]');await pg.waitForTimeout(300);T('مرة ثالثة: لا شيء يتغير',(await snap()).n===s0.n&&!/صحّحتُ تصنيف/.test(await ev(()=>S.led.done)),await ev(()=>S.led.done));
+await read([H,...rows].join('\n'));await pg.click('[data-a=ledGo]');await pg.waitForTimeout(300);T('مرة ثالثة: لا شيء يتغير',(await snap()).n===s0.n&&!/صحّحتُ/.test(await ev(()=>S.led.done)),await ev(()=>S.led.done));
 // ٤) تحميل جديد من الصفر + تصنيف يكتبه المستخدم
 await ev(()=>{S.txs=[];S.cfg.contractors=[];perfClear()});await read([H,...rows].join('\n'));
 await pg.fill('[data-ledc="سداد مستحقات › مرتبات"]','رواتب المكتب');await ev(()=>document.querySelector('[data-ledc="سداد مستحقات › مرتبات"]').dispatchEvent(new Event('change',{bubbles:true})));
