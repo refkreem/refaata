@@ -13,7 +13,7 @@ await ev(()=>{S.user='a@x.com';S.role='admin';window.saveCfg=async()=>true;windo
   {id:'s1',type:'sub',status:'approved',project_id:'p1',party_id:'c1',date:'2026-11-06',gross:600,net:600,paid:600,paid_set:true,boq_general:1,imp_batch:'سجل مجمّع 2026-11',work:'اعمال المباني',lines:[{boq_id:'br',name:'',qty:1,qty_prev:0,price:600}],desc:'مباني'}];
  perfClear();go('reports')});
 const r=await ev(()=>{const P=projTotals('p1'),M=csModel({project:'p1'}),o={};M.L.forEach(s=>s.items.forEach(i=>o[i.b.id]=[Math.round(i.u.total*100)/100,Math.round(i.al*100)/100]));const mx=profitMatrix({}).rows[0],pt=REPS.ptypes.run({project:'p1'}).rows,ic=REPS.itemcost.run({project:'p1'}),sc=REPS.seccost.run({project:'p1'});const col=(R,i)=>Math.round(R.rows.reduce((a,x)=>a+num((x.c||x)[i]),0)*100)/100;
- return{P,o,mx,pt,ic:[col(ic,11),col(ic,12),ic.cols.length,ic.rows.every(x=>(x.c||x).length===ic.cols.length)],sc:col(sc,8),secs:sc.rows.map(x=>x.c[0]+'='+Math.round(x.c[8])),note:ic.note,li:M.lnk,di:M.dist}});
+ return{P,o,mx,pt,ic:[col(ic,12),col(ic,11),ic.cols.length,ic.rows.every(x=>(x.c||x).length===ic.cols.length)],sc:col(sc,8),secs:sc.rows.map(x=>x.c[0]+'='+Math.round(x.c[8])),note:ic.note,li:M.lnk,di:M.dist}});
 T('مشتريات وعمالة السجل في أعمدتها',r.P.purchase===2750&&r.P.labor===400&&r.P.sub===600&&r.P.expense===1050&&r.P.cost===4800,r.P);T('جدول النوع كذلك',JSON.stringify(r.mx.slice(1))==='[2750,600,400,1050,4800]',r.mx);T('تفصيل النوع يساوي التكلفة',Math.round(r.pt.reduce((a,x)=>a+x[1],0))===4800&&r.pt.some(x=>/^عمالة ›/.test(x[0])),r.pt);
 // سلك 3مم على الإنارة 100 والبريزة 50 (3مم) فقط: 200/100، سلك 4مم على بريزة 4مم
 T('السلك على المخارج حسب الكمية والمقاس',r.o.li[1]===200&&r.o.so[1]===100&&r.o.so4[1]===90,r.o);
@@ -40,4 +40,15 @@ T('غير المباشر لا يُطالَب ببند، والبند المحذ�
 await ev(()=>{S.lf.lk={pid:'p1'};S.lk=null;go('boqlink')});const g=await ev(()=>lkModel('p1').groups.map(x=>[x.k,x.n,x.amt]));T('التجميع حسب بند الشيت',g.some(x=>/اعمال الكهرباء|كهرباء/.test(x[0])&&x[1]===2&&x[2]===390),g);
 T('اقتراح المجموعة لا يُحدَّد وحده',await ev(()=>[...document.querySelectorAll('.lk_c')].every(x=>!x.checked)));
 await ev(()=>{const k=lkModel('p1').groups.find(x=>x.amt===390).k,s=lkSt();s.sel[k]='li';s.chk[k]=true});await ev(()=>ACT.lkApply());await pg.waitForTimeout(200);T('الربط المجمّع يغلب التوزيع',await ev(()=>{let v;csModel({project:'p1'}).L.forEach(s=>s.items.forEach(x=>{if(x.b.id==='li')v=[x.u.purchase,x.al]}));return v[0]===390&&v[1]===0&&projTotals('p1').cost===4800}));
+/* عناوين ملف المقايسة العامة + مقاولون بلا ربط */
+}{const pg=await b.newPage();await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForFunction(()=>window.S&&S.db);
+const r=await pg.evaluate(()=>{S.role='admin';S.user='a';S.cfg.contractors=[{id:'c',name:'مقاول أ'}];const g='خامساً: أعمال الأرضيات',I=(id,name,q,p,group)=>({id,name,unit:'م2',qty:q,price:p,group:group||g});S.projects=[{id:'p',name:'م',boq:[I('ce','سيراميك أرضيات – مقاس 45×45 سم',100,1000),I('po','بورسلين أرضيات – مقاس 60×60',100,3000),I('vi','أرضيات فينيل رولات 2 مم',200,5000),I('ma','أرضيات رخام مستورد',250,5500),I('ra','أرضيات مرتفعة – مقاس 600×600',12,12000),I('ac','محبس مياه',2,500,'أعمال التكييف المركزي')]}];
+ const T=(id,desc,a,w)=>({id,type:'sub',status:'approved',project_id:'p',party_id:'c',date:'2026-10-01',gross:a,net:a,paid:a,paid_set:true,work:w||'',imp_batch:'سجل مجمّع 2026-10',desc,lines:[{name:(w?w+' — ':'')+desc,qty:1,qty_prev:0,price:a}]});
+ S.txs=[T('1','تركيب سيراميك',400,'اعمال سيرميك'),T('2','تركيب بورسلين 60×60',900,'اعمال سيرميك'),T('3','تركيب رخام',700,'اعمال رخام وجرانيت'),T('4','لصق فينيل',300,'اعمال الارضيات'),T('5','ارضيات مرتفعة',120,'اعمال الارضيات'),T('6','تركيب مصعد',50,'اعمال مصاعد')];perfClear();
+ const o={},R=REPS.itemcost.run({project:'p'}).rows.filter(x=>!x.cls);R.forEach(x=>o[x[1].slice(0,14)]=[Math.round(num(x[8])),Math.round(num(x[12]))]);return{o,ac:csOfItem(S.projects[0].boq[5]),tot:csModel({project:'p'}).tot}});
+const g=k=>Object.entries(r.o).find(([n])=>n.startsWith(k))[1];
+T('كل مقاول على بنده تحت عنوان عام، وفي عمود المقاولين',g('سيراميك')[0]===400&&g('بورسلين')[0]===900&&g('أرضيات رخام')[0]===700&&g('أرضيات فينيل')[0]===300&&g('أرضيات مرتفعة')[0]===120&&g('سيراميك')[1]===400,r);
+T('ما لا بند له لا يُوزَّع بالتخمين',g('بلا بند')[0]===50&&r.tot===2470,r);const v=await pg.evaluate(()=>{S.boqView='cost';S.boqViewSet=1;go('projects','p','boq');const m=document.getElementById('main').innerText,r=bvRow(S.projects[0],S.projects[0].boq[0]);return{c:r.c,sub:r.u.sub,msg:r.msg,al:r.al,t:/منها 400 تقديري/.test(m),iu:itemUse('p','ce').total}});
+T('جدول المشروع يعرض نفس الأرقام ومكتوب أنها تقديرية',v.c===400&&v.sub===400&&v.msg==='تقديري'&&v.t&&v.iu===0,v);
+T('عنوان التكييف يغلب اسم البند',r.ac==='أعمال تكييف',r.ac);
 }console.log('نجح '+ok+' / فشل '+bad);await b.close();process.exit(bad?1:0)})();

@@ -12,7 +12,7 @@ function bvCostTable(p,canEdit){var f=S.bvf=S.bvf||{q:'',m:''},R=p.boq.map(funct
   '<div class="bc"><span class="nmx">'+h(b.name)+'</span><small>'+(b.code?h(b.code)+' · ':'')+fq(b.qty)+' '+h(b.unit||'')+' × '+fmt(b.price)+(b.group?' · '+h(b.group):'')+'</small></div>',
   fmt(r.val),
   barHtml(r.prog,true)+'<small><b>'+r.prog+'%</b> منفّذ'+(r.pq?' ('+fq(r.pq)+' '+h(b.unit||'')+')':'')+'</small>',
-  '<div class="bc"><b>'+fmt(r.c)+'</b><small>'+(u.purchase?'مواد '+fmt(u.purchase)+' · ':'')+(u.sub?'مقاول '+fmt(u.sub)+' · ':'')+((u.labor+u.expense)?'عمالة وأخرى '+fmt(u.labor+u.expense):'')+(r.c?'':'—')+'</small></div>',
+  '<div class="bc"><b>'+fmt(r.c)+'</b>'+(r.al?'<small class="warn">منها '+fmt(r.al)+' تقديري</small>':'')+'<small>'+(u.purchase?'مواد '+fmt(u.purchase)+' · ':'')+(u.sub?'مقاول '+fmt(u.sub)+' · ':'')+((u.labor+u.expense)?'عمالة وأخرى '+fmt(u.labor+u.expense):'')+(r.c?'':'—')+'</small></div>',
   r.bud?barHtml(r.cp)+'<small>'+r.cp+'% من '+fmt(r.bud)+' — '+(r.bud-r.c>=0?'متبقي '+fmt(r.bud-r.c):'<b class="bad">زيادة '+fmt(r.c-r.bud)+'</b>')+'</small>':'<small>بلا ميزانية</small>',
   bvTag(r),'<button class="btn sm" data-a="boqTx" data-p="'+h(b.id)+'">🔍 الحركات</button>'+(canEdit?' <button class="btn sm" data-a="boqEdit" data-p="'+h(b.id)+'">✎</button>':'')]}});
  var un=T2(p.id)-sum(p.boq,function(b){return itemUse(p.id,b.id).total});
