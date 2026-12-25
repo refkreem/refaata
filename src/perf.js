@@ -48,7 +48,7 @@
    if(t.type==='purchase')(t.lines||[]).forEach(function(l){if(l.boq_id==null)return;var r=R(pid,l.boq_id);r.purchase+=lineVal(l);var u=l.unit||'';r.pqty[u]=(r.pqty[u]||0)+num(l.qty)});
    else if(t.type==='sub')(t.lines||[]).forEach(function(l){if(l.boq_id==null)return;var r=R(pid,l.boq_id),q=num(l.qty)-num(l.qty_prev);r.sub+=q*num(l.price);r.subQty+=q});
    else if(t.type==='labor'){if(t.rows&&t.rows.length)t.rows.forEach(function(w){var b=w.boq_id||t.boq_id;if(b==null)return;R(pid,b).labor+=num(w.total)});else if(t.boq_id!=null)R(pid,t.boq_id).labor+=num(t.total)}
-   else if(t.type==='expense'){if(t.boq_id!=null&&t.project_id)R(pid,t.boq_id).expense+=num(t.amount)}
+   else if(t.type==='expense'){if(t.boq_id!=null&&t.project_id)R(pid,t.boq_id)[costShare(t)]+=num(t.amount)}
    else if(t.type==='stock'){if(t.kind==='out'&&t.boq_id!=null){var r=R(pid,t.boq_id);r.purchase+=num(t.amount);r.stock+=num(t.amount);var u2=t.unit||'';r.pqty[u2]=(r.pqty[u2]||0)+num(t.qty)}}
    else if(t.type==='progress'){if(t.boq_id!=null)R(pid,t.boq_id).progQty+=num(t.qty)}});
   Object.keys(M).forEach(function(k){var r=M[k];r.total=r.purchase+r.sub+r.labor+r.expense});return M}

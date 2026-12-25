@@ -175,14 +175,10 @@ function pdState(r){var fin=isFin(),B=[],W=[],bad=r.checks.filter(function(c){re
 function pdN(v){return fmt(Math.round(num(v)))}
 function pdName(p){return h(String(p.name||'').replace(/[.\s]+$/,''))}
 /* أجور العمالة المحمّلة من السجل المجمّع مسجلة كمصروف «أجور عمالة»: تُعرض مع العمالة لا مع المصروفات (المجموع لا يتغير) */
-function pdLabX(pid){var C=pdCache(),k='labx|'+pid;if(C[k]!=null)return C[k];var o=0;TX().forEach(function(t){if(t.project_id===pid&&t.type==='expense'&&(t.category==='أجور عمالة'||expKind(t)==='labor'||(!pdIsMat(t)&&ecGroup(t)==='عمالة')))o+=costOf(t)});return C[k]=r2(o)}
-/* خامات السجل المجمّع مسجّلة كمصروف: تظهر في نصيب الخامات (الإجمالي لا يتغير) */
-function pdIsMat(t){return t.type==='expense'&&t.category!=='أجور عمالة'&&expKind(t)!=='labor'&&(/خامات/.test(t.category||'')||/^(purchase|stock)$/.test(expKind(t)))}
-function pdMatX(pid){var C=pdCache(),k='matx|'+pid;if(C[k]!=null)return C[k];var o=0;TX().forEach(function(t){if(t.project_id===pid&&pdIsMat(t))o+=costOf(t)});return C[k]=r2(o)}
 function pdCard(p){var r=pdCalc(p.id),fin=isFin(),z=pdState(r),un=pdUnrec(r),T=r.T;
  function s(l,v,c){return'<div><div class="l">'+l+'</div><b class="'+(c||'')+'">'+v+'</b></div>'}
  function b(l,v,col){return'<span>'+l+'</span><span class="tk"><i style="width:'+(v==null?0:Math.max(0,Math.min(100,v)))+'%;background:'+col+'"></i></span><b>'+(v==null?'—':Math.round(v)+'%')+'</b>'}
- var lx=pdLabX(p.id),mx=pdMatX(p.id),M=[['مقاولون',num(T.sub),'--c1'],['خامات',num(T.purchase)+mx,'--c2'],['عمالة',num(T.labor)+lx,'--c3'],['مصروفات',num(T.expense)-lx-mx,'--c4']],tot=sum(M,function(x){return Math.max(0,x[1])});
+ var M=[['مقاولون',num(T.sub),'--c1'],['خامات',num(T.purchase),'--c2'],['عمالة',num(T.labor),'--c3'],['مصروفات',num(T.expense),'--c4']],tot=sum(M,function(x){return Math.max(0,x[1])});
  var cash=r.coll||r.cash?s('المحصَّل − المدفوع',pdN(r.profitCash),r.profitCash<0?'bad':'good'):s('المحصَّل − المدفوع','—');
  return'<div class="card clk pjc '+z.k+'" data-a="openProj" data-p="'+p.id+'"><div class="hd">'+(fin&&typeof pjCk==='function'?pjCk(p.id):'')+'<span class="nm">'+pdName(p)+'</span></div><span class="st '+z.k+'">'+z.t+'</span>'+
   '<div class="big"><div><span class="l">تكلفة المشروع</span><b>'+pdN(r.cost)+'</b></div><div><span class="l">قيمة العقد</span><b>'+(r.V?pdN(r.V):'—')+'</b></div></div>'+

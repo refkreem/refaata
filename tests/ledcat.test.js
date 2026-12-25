@@ -44,7 +44,7 @@ await ev(()=>{S.txs=[];S.cfg.contractors=[];perfClear()});await read([H,...rows]
 await pg.fill('[data-ledc="سداد مستحقات › مرتبات"]','رواتب المكتب');await ev(()=>document.querySelector('[data-ledc="سداد مستحقات › مرتبات"]').dispatchEvent(new Event('change',{bubbles:true})));
 await pg.click('[data-a=ledGo]');await pg.waitForTimeout(400);const s2=await snap();
 T('جديد: التكلفة 2,200 والتصنيف المكتوب محفوظ',s2.cost===2200&&s2.g['سداد مستحقات›رواتب المكتب']===250&&(await ev(()=>S.cfg.ecats.includes('رواتب المكتب'))),s2);
-T('بطاقة المشروع: خامات وعمالة',await ev(()=>pdMatX('p1')===100&&pdLabX('p1')===40),await ev(()=>[pdMatX('p1'),pdLabX('p1')]));
+T('بطاقة المشروع: خامات وعمالة',await ev(()=>projTotals('p1').purchase===100&&projTotals('p1').labor===40),await ev(()=>projTotals('p1')));
 T('كل حركة تحت نوع واحد',await ev(()=>Object.keys(EXP_KINDS).reduce((a,k)=>a+expList({type:k}).length,0)===expList({}).length));
 // ٥) «تُضاف إلى كشف حساب» لا يغيّر حساب الشجرة ولا التكلفة
 const gl=async k=>{await ev(()=>{S.txs=[];S.cfg.contractors=[];S.cfg.docMap={};perfClear()});await read([H,...rows].join('\n'));await ev(k=>{Object.keys(S.led.dm).forEach(x=>{S.led.dm[x].kind=k});render()},k);await pg.click('[data-a=ledGo]');await pg.waitForTimeout(400);

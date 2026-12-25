@@ -111,12 +111,12 @@ function cashMoves(t){var m=[];function o(a,v){if(num(v)&&a)m.push({acc:a,amt:-n
  case'transfer':o(t.from,t.amount);if(t.to&&num(t.amount))m.push({acc:t.to,amt:num(t.amount)});break}
  return m}
 function accStats(a){var inn=0,out=0,n=0;TX().forEach(function(t){cashMoves(t).forEach(function(m){if(m.acc===a.id){n++;if(m.amt>0)inn+=m.amt;else out-=m.amt}})});return{opening:num(a.opening),inn:inn,out:out,n:n,bal:num(a.opening)+inn-out}}
-function projTotals(pid){var rm=retRelMap();var r={purchase:0,stock:0,sub:0,labor:0,expense:0,cost:0,revenue:0};TX().forEach(function(t){if(t.project_id!==pid)return;var c=costOf(t);if(t.type==='stock'){r.stock+=c;r.purchase+=c}else if(r[t.type]!=null&&t.type!=='revenue')r[t.type]+=c;r.cost+=c;if(t.type==='revenue')r.revenue+=revOf(t,rm)});return r}
+function projTotals(pid){var rm=retRelMap();var r={purchase:0,stock:0,sub:0,labor:0,expense:0,cost:0,revenue:0};TX().forEach(function(t){if(t.project_id!==pid)return;var c=costOf(t);if(t.type==='stock'){r.stock+=c;r.purchase+=c}else if(t.type==='expense')r[costShare(t)]+=c;else if(r[t.type]!=null&&t.type!=='revenue')r[t.type]+=c;r.cost+=c;if(t.type==='revenue')r.revenue+=revOf(t,rm)});return r}
 function itemUse(pid,bid,excl){var r={purchase:0,stock:0,sub:0,labor:0,expense:0,pqty:{},subQty:0,progQty:0,total:0};TX().forEach(function(t){if(t.project_id!==pid||t.id===excl)return;
  if(t.type==='purchase')(t.lines||[]).forEach(function(l){if(l.boq_id===bid){r.purchase+=lineVal(l);var u=l.unit||'';r.pqty[u]=(r.pqty[u]||0)+num(l.qty)}});
  else if(t.type==='sub')(t.lines||[]).forEach(function(l){if(l.boq_id===bid){var q=num(l.qty)-num(l.qty_prev);r.sub+=q*num(l.price);r.subQty+=q}});
  else if(t.type==='labor'){if(t.rows&&t.rows.length)t.rows.forEach(function(w){if((w.boq_id||t.boq_id)===bid)r.labor+=num(w.total)});else if(t.boq_id===bid)r.labor+=num(t.total)}
- else if(t.type==='expense'){if(t.boq_id===bid&&t.project_id)r.expense+=num(t.amount)}
+ else if(t.type==='expense'){if(t.boq_id===bid&&t.project_id)r[costShare(t)]+=num(t.amount)}
  else if(t.type==='stock'){if(t.kind==='out'&&t.boq_id===bid){r.purchase+=num(t.amount);r.stock+=num(t.amount);var u2=t.unit||'';r.pqty[u2]=(r.pqty[u2]||0)+num(t.qty)}}
  else if(t.type==='progress'){if(t.boq_id===bid)r.progQty+=num(t.qty)}});
  r.total=r.purchase+r.sub+r.labor+r.expense;return r}

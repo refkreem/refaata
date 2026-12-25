@@ -62,6 +62,8 @@ function ecOf(t,l){var o=l||t,k=ecKind(t),g;
  if(t.type==='labor')g={nat:'daily',why:'كشف أجور',conf:'high'};
  else if(t.type==='stock')g={nat:'mat',why:'صرف من المخزن',conf:'high'};
  else if(t.type==='revenue')return null;
+ else if(t.type==='expense'&&!t.refund&&/^(labor|purchase|stock)$/.test(expLedKind(t)))g={nat:expLedKind(t)==='labor'?'daily':'mat',why:'نوع المستند في الشيت',conf:'high',led:1};
+ else if(t.type==='expense'&&!t.refund&&/^(اجور عماله|شراء خامات)$/.test(boqNorm(t.category||'')))g={nat:/خامات/.test(t.category)?'mat':'daily',why:'تصنيف الحركة',conf:'high',led:1};
  else g=ecGuess(ecTxText(t,l),k);
  var nat=o.cls_nature||t.cls_nature||g.nat,man=!!(o.cls_nature||t.cls_nature);
  var tr=typeof boqTrade==='function'?boqTrade(ecTxText(t,l)):'',bid=o.boq_id||t.boq_id||'';
@@ -74,7 +76,7 @@ function ecGroup(t,l){var c=ecOf(t,l);if(!c)return'';if(t.payroll_id)return'رو
 function ecWarn(t){var W=[];if(!t||t.refund||t.type==='revenue'||t.type==='transfer'||t.type==='payment'||t.type==='adv')return W;
  var L=(t.type==='sub'||t.type==='purchase')&&t.lines&&t.lines.length?t.lines:[null];
  L.forEach(function(l){var c=ecOf(t,l);if(!c)return;var N=EC_NAT[c.nat]||{},txt=String((l&&(l.name||l.item))||t.desc||t.category||'').slice(0,60);
-  if(c.man&&c.manA)return; /* اختاره المستخدم بنفسه */
+  if((c.man&&c.manA)||(c.guess||{}).led)return; /* اختاره المستخدم بنفسه */
   if(t.type==='expense'&&!c.man&&(c.nat==='mat'||c.nat==='si'||c.nat==='lab'||c.nat==='daily'||c.nat==='equip'||c.nat==='trans'))
    W.push({sev:2,code:'ind',err:'«'+txt+'» '+N.n+' مسجّل مصروفًا غير مباشر',why:'يظهر في «مصروفات غير مباشرة» فتنقص تكلفة '+(c.trade?'«'+c.trade+'»':'البنود')+' وتزيد المصروفات العامة',ok:'صنّفه '+N.n+' — '+EC_ATT[c.att]+(c.att==='item'&&!c.bid?' واربطه ببند':''),fix:{nature:c.nat,attach:c.att}});
   if(t.type==='expense'&&c.nat==='conpay'&&!c.man)
