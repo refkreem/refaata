@@ -55,7 +55,7 @@ function pdCalc(pid){var C=pdCache();if(C[pid])return C[pid];var p=proj(pid);if(
   if(t.type==='progress'&&t.date>lastProg)lastProg=t.date;if((t.type==='ipc'||(t.type==='revenue'&&/مستخلص/.test(t.kind||'')))&&t.date>lastIpc)lastIpc=t.date;
   var mv=cashMoves(t);mv.forEach(function(m){if(m.amt<0)cash-=m.amt});
   /* مدفوع مسجّل بلا خزينة/بنك: خرج فعلًا فلا يُعرض التزامًا، ويُنبَّه عليه وحده */
-  if(!t.account_id&&t.type!=='transfer'&&t.type!=='revenue'){var z=0;cashMoves(Object.assign({},t,{account_id:'__none'})).forEach(function(m){if(m.acc==='__none'&&m.amt<0)z-=m.amt});if(z>0){noAcc+=z;noAccN++}}
+  if(!t.account_id&&t.type!=='transfer'&&t.type!=='revenue'&&cashLive(t)){var z=0;cashMoves(Object.assign({},t,{account_id:'__none'})).forEach(function(m){if(m.acc==='__none'&&m.amt<0)z-=m.amt});if(z>0){noAcc+=z;noAccN++}}
   var c=costOf(t);
   if(t.type==='expense'&&c>0&&typeof ecOf==='function'){var e=ecOf(t);if(e){natOf[t.id]=e.nat;var nk=(!e.man&&e.guess&&e.guess.conf==='low')?'unk':e.nat;nat[nk]=(nat[nk]||0)+c}}
   if(t.type==='sub'||(t.type==='payment'&&t.kind==='contractor')){var k=t.party_id||'?',o=con[k]=con[k]||{work:0,paid:0,txs:[]};if(t.type==='sub'){o.work+=c;o.paid+=num(t.paid)}else o.paid+=num(t.amount);o.txs.push(t)}

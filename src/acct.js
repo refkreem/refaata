@@ -45,7 +45,7 @@ function revOf(t,rm){return num(t.amount)-((rm||retRelMap())[t.id]||0)}
 /* حركة محمّلة من سجل: حسابها في الشجرة من تصنيفها وحده، سواء أُضيفت لكشف مقاول أو مورد أو لم تُضف. «مقاولين» = الحساب القياسي 5102 */
 function ledCatAcc(cat,proj){if(cat===VAT_SETTLE)return'2301';return/^(ال)?مقاول(ين|ون|ي|و)?( (ال)?باطن)?$/.test(boqNorm(cat))?'5102':(proj?'D:':'X:')+cat}
 function ledAccOf(t,def){return t.led_cat&&(t.imp_batch||'').indexOf('سجل مجمّع')===0&&!t.to_stock?ledCatAcc(t.led_cat,t.project_id):def}
-function jeLines(t,rm){var L=[];function P(a,x,p,w){x=r2(x);if(!x)return;L.push({a:a,d:x>0?x:0,c:x<0?-x:0,p:p===undefined?(t.project_id||null):p,w:w||''})}var cash=cashAcc(t.account_id),a=num(t.amount);
+function jeLines(t,rm){var L=[];function P(a,x,p,w){x=r2(x);if(!x)return;L.push({a:a,d:x>0?x:0,c:x<0?-x:0,p:p===undefined?(t.project_id||null):p,w:w||''})}var cash=cashLive(t)?cashAcc(t.account_id):'3101',a=num(t.amount);
  switch(t.type){
  case'stock':{if(t.kind==='out'){var sa=num(t.amount);P('5101',sa);P('1601',-sa)}break}
  case'purchase':{var tot=num(t.total),v=num(t.vat),pd=num(t.paid);P(t.to_stock?'1601':ledAccOf(t,'5101'),tot-v);P('1402',v);P(cash,-pd);P('2101',-(tot-pd),undefined,t.supplier);break}
@@ -55,7 +55,7 @@ function jeLines(t,rm){var L=[];function P(a,x,p,w){x=r2(x);if(!x)return;L.push(
  case'adv':P(t.kind==='worker'?'1302':'1301',a,undefined,t.party||cname(t.party_id));P(cash,-a);break;
  case'payment':P(t.kind==='supplier'?'2101':'2102',a,undefined,t.party||cname(t.party_id));P(cash,-a);break;
  case'revenue':{var w=whOf(t),vo=num(t.vat_out),rel=(rm||retRelMap())[t.id]||0;P(cash,a-w.sum);var wck=whCostKeys();WH_TYPES.forEach(function(x){if(w[x.k])P(wck.indexOf(x.k)>=0?(t.project_id?'D:':'X:')+'استقطاعات غير مستردة من العميل':x.a,w[x.k])});if(rel)P('1305',-rel);P((S.cfg.rcatAcc||{})[t.kind]||'4101',-(a-rel-vo));P('2301',-vo);break}
- case'transfer':P(cashAcc(t.to),a,null);P(cashAcc(t.from),-a,null);break}
+ case'transfer':if(!cashLive(t))break;P(cashAcc(t.to),a,null);P(cashAcc(t.from),-a,null);break}
  return L}
 function openingLines(){var L=[],tot=0;function P(a,x,w){x=r2(x);if(!x)return;L.push({a:a,d:x>0?x:0,c:x<0?-x:0,p:null,w:w||''});tot+=x}
  S.accounts.forEach(function(a){P('T:'+a.id,num(a.opening))});S.cfg.suppliers.forEach(function(n){P('2101',-num(supInfo(n).open),n)});S.cfg.contractors.forEach(function(c){P('2102',-num(c.open),c.name)});P('3101',-tot);return L}

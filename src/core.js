@@ -110,7 +110,11 @@ function cashMoves(t){var m=[];function o(a,v){if(num(v)&&a)m.push({acc:a,amt:-n
  case'revenue':if(t.account_id&&num(revNet(t)))m.push({acc:t.account_id,amt:revNet(t)});break;
  case'transfer':o(t.from,t.amount);if(t.to&&num(t.amount))m.push({acc:t.to,amt:num(t.amount)});break}
  return m}
-function accStats(a){var inn=0,out=0,n=0;TX().forEach(function(t){cashMoves(t).forEach(function(m){if(m.acc===a.id){n++;if(m.amt>0)inn+=m.amt;else out-=m.amt}})});return{opening:num(a.opening),inn:inn,out:out,n:n,bal:num(a.opening)+inn-out}}
+/* تاريخ بدء الخزن: ما قبله حركات تاريخية — تبقى تكلفة على المشاريع ومدفوعة، لكنها لا تدخل أرصدة الخزائن والبنوك؛ الرصيد الافتتاحي لكل حساب = رصيده الفعلي (عدّ أو كشف بنك) في هذا التاريخ */
+function cashStart(){return(S.cfg&&S.cfg.cashStart)||''}
+function cashLive(t){var d=cashStart();return!d||!t||!t.date||String(t.date)>=d}
+function cashMovesLive(t){return cashLive(t)?cashMoves(t):[]}
+function accStats(a){var inn=0,out=0,n=0,hn=0;TX().forEach(function(t){if(!cashLive(t)){if(cashMoves(t).some(function(m){return m.acc===a.id}))hn++;return}cashMoves(t).forEach(function(m){if(m.acc===a.id){n++;if(m.amt>0)inn+=m.amt;else out-=m.amt}})});return{opening:num(a.opening),inn:inn,out:out,n:n,hist:hn,bal:num(a.opening)+inn-out}}
 function projTotals(pid){var rm=retRelMap();var r={purchase:0,stock:0,sub:0,labor:0,expense:0,cost:0,revenue:0};TX().forEach(function(t){if(t.project_id!==pid)return;var c=costOf(t);if(t.type==='stock'){r.stock+=c;r.purchase+=c}else if(t.type==='expense')r[costShare(t)]+=c;else if(r[t.type]!=null&&t.type!=='revenue')r[t.type]+=c;r.cost+=c;if(t.type==='revenue')r.revenue+=revOf(t,rm)});return r}
 function itemUse(pid,bid,excl){var r={purchase:0,stock:0,sub:0,labor:0,expense:0,pqty:{},subQty:0,progQty:0,total:0};TX().forEach(function(t){if(t.project_id!==pid||t.id===excl)return;
  if(t.type==='purchase')(t.lines||[]).forEach(function(l){if(l.boq_id===bid){r.purchase+=lineVal(l);var u=l.unit||'';r.pqty[u]=(r.pqty[u]||0)+num(l.qty)}});

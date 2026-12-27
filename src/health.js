@@ -3,7 +3,7 @@ MENU.push(['health','🩺','سلامة النظام','fin','التقارير و�
 (function(){var h8=HUBS.filter(function(x){return x.id==='h8'})[0];if(h8)h8.v.unshift('health');HUB_SHORT.health='سلامة النظام'})();
 function hlNorm(s){return String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[ًٌٍَُِّْ]/g,'').replace(/\s+/g,' ').trim()}
 /* مدفوعة أو محصَّلة بلا حساب. المنصرف منها يُجمَّع في cashbox.js بدل ملاحظة لكل حركة */
-function hlNoAcc(t){return cbOut(t)||cbIn(t)}
+function hlNoAcc(t){return cashLive(t)&&(cbOut(t)||cbIn(t))}
 function hlAll(){var o=[],T=today(),tomorrow=new Date(Date.now()+864e5*2).toISOString().slice(0,10);
  function A(sev,area,what,why,right,act,p,lbl){o.push({sev:sev,area:area,what:what,why:why,right:right,act:act||'',p:p||'',lbl:lbl||'فتح'})}
 

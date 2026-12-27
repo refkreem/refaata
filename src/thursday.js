@@ -23,7 +23,7 @@ function thuData(w){var from=impAdd(w,-6),cf=thuSet(w),L=[],notes=[];
   fin(Object.assign({kind:'w',key:'w|'+s.id+'|'+i,sid:s.id,pid:s.pid,pname:s.pname,con:'',who:x.name||'(بدون اسم)',adv:num(x.adv),dedOnly:num(x.ded),gross:g,ded:ded,net:r2(g-ded),paid:s.acc?num(x.net):0,st:'review',warn:'',pend:s.pend},c))})});
  var C=L.filter(function(o){return o.kind==='c'}),Wk=L.filter(function(o){return o.kind==='w'});
  /* العهدة: رصيد أول الأسبوع + الوارد − المنصرف = الباقي المرحَّل للأسبوع التالي */
- var a=cwAcc(),cu=null;if(a){var openB=0,mv=[],byP={},byC={};TX().forEach(function(t){if(!t.date)return;cashMoves(t).forEach(function(m){if(m.acc!==a.id)return;if(t.date<from){openB+=m.amt;return}if(t.date>w)return;
+ var a=cwAcc(),cu=null;if(a){var openB=0,mv=[],byP={},byC={};TX().forEach(function(t){if(!t.date)return;cashMovesLive(t).forEach(function(m){if(m.acc!==a.id)return;if(t.date<from){openB+=m.amt;return}if(t.date>w)return;
    var cat=m.amt>0?(t.type==='transfer'?'عهدة واردة':'وارد'):t.type==='payment'?(t.kind==='contractor'?'سداد مقاولين':'سداد موردين'):t.type==='adv'?(t.kind==='worker'?'سلف عمال':'سلف مقاولين'):t.type==='purchase'?'مشتريات':t.type==='expense'?(t.category||'مصروفات'):t.type==='transfer'?'مرتجع/تحويل':t.type==='labor'?'أجور':t.type;
    var pn=t.project_id?pname(t.project_id):'بدون موقع';mv.push({date:t.date,desc:t.desc||'',pid:t.project_id||'',pname:pn,cat:cat,out:m.amt<0?-m.amt:0,inn:m.amt>0?m.amt:0,who:t.party_id?cname(t.party_id):(t.party||'')});
    if(m.amt<0){byP[pn]=r2((byP[pn]||0)-m.amt);byC[cat]=r2((byC[cat]||0)-m.amt)}})});
