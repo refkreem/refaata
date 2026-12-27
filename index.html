@@ -3350,7 +3350,7 @@ function ledDocCard(docs,TE,TR){var L=S.led,rows=[],hasC=L.rows.some(function(r)
    c.push(ledAccSel('data-leda',ck,d.acc,'<option value="">بدون خزينة</option>'));rows.push(c)})});
  var cols=[{h:'نوع المستند'}];if(hasC)cols.push({h:'التصنيف في الشيت'});cols=cols.concat([{h:'صفوف',n:1},{h:'مصروفات',n:1},{h:'إيرادات',n:1},{h:'التصنيف وحسابه في الشجرة'},{h:'تُضاف إلى كشف حساب'},{h:'الخزينة / البنك'}]);
  var foot=['الإجمالي'];if(hasC)foot.push(n+' تصنيفًا');foot=foot.concat([L.rows.length,fmt(TE),fmt(TR),'','','']);
- return'<div class="card"><h3>٣) أنواع المستندات وتصنيفاتها</h3><div class="hint"><b>التصنيف</b>: على ماذا صُرف المبلغ، وهو وحده الذي يحدد الحساب في الشجرة'+(hasC?'، ويُقرأ من عمود «التصنيف» في الشيت':' — الشيت بلا عمود «التصنيف»، فيُؤخذ من البند')+'، ويمكنك تغييره أو كتابة غيره. <b>تُضاف إلى كشف حساب</b>: هل تظهر الحركة أيضًا في كشف مقاول أو مورد؟ لا يغيّر التصنيف ولا التكلفة. <b>الخزينة / البنك</b> اختياري: بدونه لا يتغير رصيد أي خزينة'+(fr.length?' (المكتوب في الشيت: '+h(fr.slice(0,3).join('، '))+')':'')+'.</div>'+tbl(cols,rows,{foot:foot,cls:'led-t',noauto:1})}
+ return'<div class="card"><h3>٣) أنواع المستندات وتصنيفاتها</h3><div class="hint"><b>التصنيف</b>: على ماذا صُرف المبلغ، وهو وحده الذي يحدد الحساب في الشجرة'+(hasC?'، ويُقرأ من عمود «التصنيف» في الشيت':' — الشيت بلا عمود «التصنيف»، فيُؤخذ من البند')+'، ويمكنك تغييره أو كتابة غيره. <b>تُضاف إلى كشف حساب</b>: هل تظهر الحركة أيضًا في كشف مقاول أو مورد؟ لا يغيّر التصنيف ولا التكلفة. <b>الخزينة / البنك</b> اختياري: بدونه يُخصم المذكور في العهدة من عهدة محمد عصام وباقي النقدي من خزنة الشركة (بعد اعتماد ذلك مرة في «سلامة النظام»)'+(fr.length?' (المكتوب في الشيت: '+h(fr.slice(0,3).join('، '))+')':'')+'.</div>'+tbl(cols,rows,{foot:foot,cls:'led-t',noauto:1})}
 document.addEventListener('change',function(e){var t=e.target,L=S.led;if(!t||!t.dataset||t.dataset.ledad===undefined||!L||!L.rows||!t.value)return;var v=t.value==='__none'?'':t.value;L.rows.forEach(function(r){if(r.doc===t.dataset.ledad&&L.dm[ledKey(r)])L.dm[ledKey(r)].acc=v});ledKeep(render)});
 S.led=S.led||{rows:null,map:{},dm:{}};
 VIEWS.ledimp=function(){var L=S.led,body='<div class="card"><h3>١) الصق الجدول أو اختر الملف</h3><div class="hint">انسخ الجدول من Excel (مع صف العناوين: التاريخ، نوع المستند، التصنيف، رقم المستند، المشروع، بنود الأعمال، الوحدة، الكمية، تفاصيل البند، قيمة الدفعات/المستخلصات، المبلغ المنصرف) والصقه هنا، أو اختر ملف Excel.</div><textarea id="led_ta" rows="6" style="width:100%" placeholder="الصق هنا"></textarea><div class="flt"><button class="btn p" data-a="ledRead">قراءة الصق</button><label class="btn">📂 ملف Excel<input id="led_f" type="file" accept=".xlsx,.xlsm,.xlsb,.xls,.ods,.csv,.txt" style="display:none"></label></div>'+(L.err?'<div class="hint b"><b>'+h(L.err)+'</b>'+((L.peek||[]).length?'<br><small>أول صفوف رأيتها في الملف:</small><br><small>'+(L.peek||[]).map(h).join('<br>')+'</small>':'')+'</div>':'')+(L.info&&L.info.length?'<div class="hint">قُرئت الصفحات: '+L.info.map(h).join(' — ')+'</div>':'')+'</div>';
@@ -3412,7 +3412,7 @@ ACT.ledGo=async function(){var L=S.led;if(!L.rows||L.busy)return;L.busy=true;L.d
  if(MVB2.length&&!await dbSetMany('txs',MVB2)){MVB2.forEach(function(t){t.party_id=MVB2o[t.id]});MVB2=[]}
  if(MVC.length&&!await dbSetMany('txs',MVC)){MVC.forEach(function(t){var o=MVCo[t.id];Object.keys(t).forEach(function(k){delete t[k]});Object.assign(t,o)});MVC=[]}if(MVC.length){cfgCh=true;if(typeof perfClear==='function')perfClear()}
  if(MVB2.length)cfgCh=true;if(!S.scope){var us2={};S.txs.concat(buf).forEach(function(t){us2[t.party_id]=1});S.cfg.contractors=S.cfg.contractors.filter(function(c){if(us2[c.id]||num(c.open))return true;if(CN0[c.id])return!(MVB2.length&&cnmBadC(c));cc--;return false})}
- if(!await dbSetMany('txs',buf)){S.txs=S.txs.filter(function(x){return buf.indexOf(x)<0});L.done='<b>تعذّر الحفظ</b> — لم يُحمَّل شيء، تحقق من الاتصال وأعد المحاولة';render();return}
+ buf.forEach(cbFill);if(!await dbSetMany('txs',buf)){S.txs=S.txs.filter(function(x){return buf.indexOf(x)<0});L.done='<b>تعذّر الحفظ</b> — لم يُحمَّل شيء، تحقق من الاتصال وأعد المحاولة';render();return}
  if(lend&&lend>(S.cfg.ledgerEnd||'')){S.cfg.ledgerEnd=lend;cfgCh=true}if(cfgCh)await saveCfg();var nl=typeof ngSlots==='function'?ngSlots().length:0;L.done='تم تحميل <b>'+made+'</b> حركة (منها <b>'+rev+'</b> إيراد)'+(wkSkip?' — وتجاهل <b>'+wkSkip+'</b> صفًا يقع بعد بداية الكشوف الأسبوعية المحمَّلة (الأسبوعي هو المرجع)':'')+(lend?' — السجل يغطي حتى <b>'+lend+'</b>':'')+(MVN?' — ونقلت <b>'+MVN+'</b> حركة كانت محمَّلة سابقًا على مشروع آخر إلى المشروع الصحيح (لا تكرار)':'')+(MVB2.length?' — وصحّحتُ اسم المقاول في <b>'+MVB2.length+'</b> حركة سابقة من الشيت (بلا تكرار)':'')+(MVC.length?' — وصحّحتُ تصنيف أو جهة <b>'+MVC.length+'</b> حركة سابقة من الشيت (بلا تكرار، والمبالغ كما هي)':'')+(dup?' — وتجاهل '+dup+' مكررة':'')+(acN?' — منها <b>'+acN+'</b> مصروف شركة بلا مشروع ('+fmt(acT)+') سُجِّلت تلقائيًا':'')+(asK?' — وتجاوزت <b>'+asK+'</b> حركة تحويل داخلي/عهدة/شراء أرض/وارد بلا مشروع ('+fmt(asT)+') لأنها حركات حسابات لا تكلفة':'')+(dedN?' — وضمَمتُ <b>'+dedN+'</b> استقطاع ('+fmt(dedT)+') إلى مستخلصاتها كخصم من الإجمالي (ليست تكلفة)':'')+(retN?' — وتجاهلت <b>'+retN+'</b> مرتجع بضاعة (ليس إيرادًا)':'')+(skip?' — و'+skip+' صفًا ناقصًا (بلا تاريخ أو مبلغ) لم يُحمَّل':'')+(ign?' — وتجاهلت '+ign+' صفًا بقرارك':'')+(blk?' — و'+blk+' في فترة مقفلة':'')+(pc?' — وأُنشئ '+pc+' مشروع':'')+(cc?' — وأُضيف '+cc+' مقاول':'')+(nl?' — <b>'+nl+'</b> سطر ما زال بلا بند مقايسة: اضغط «استكمل الآن» في البانر الأحمر.':'')+'. كل دفعة شهرية يمكن حذفها لوحدها من «دفعات الاستيراد».';if(ldT+dedT>0)L.done+='<div style="margin-top:8px"><b>مطابقة مع الملف:</b> إجمالي المصروف المقروء <b>'+fmt(r2(ldT+dedT))+'</b> = تكلفة مشاريع <b>'+fmt(r2(ldT-coT-refT))+'</b>'+(coT?' + مصروف شركة بلا مشروع <b>'+fmt(r2(coT))+'</b>':'')+(refT?' + تأمين ابتدائي مسترد (أصل لا تكلفة) <b>'+fmt(r2(refT))+'</b>':'')+(dedT?' + استقطاعات العميل مضمومة للمستخلصات (خصم من الإيراد لا تكلفة) <b>'+fmt(r2(dedT))+'</b>':'')+(coT||refT||dedT?'. هذا هو سبب أن تكلفة المشروع أقل من إجمالي مصروفات المحاسب.</div>':'.</div>');L.loaded=(L.loaded||0)+made;L.busy=false;toast('✅ اكتمل التحميل: '+made+' حركة'+(MVN?' + نقل '+MVN:'')+(MVB2.length?' + تصحيح اسم المقاول في '+MVB2.length:'')+(MVC.length?' + تصحيح '+MVC.length:'')+(dup&&!made&&!MVN&&!MVB2.length&&!MVC.length?' (كلها موجودة سابقًا)':''));render();try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}}finally{L.busy=false}};
 (function(){var _v=VIEWS.import;VIEWS.import=function(){var o=_v();return o.replace('<div class="card"><h3>بداية جديدة</h3>','<div class="card"><h3>سجل مصروفات مجمّع</h3><div class="hint">عندك جدول واحد فيه كل المصروفات (تاريخ، نوع مستند، مشروع، بند، تفاصيل، مبلغ)؟ حمّله من هنا مباشرة.</div><div class="flt"><button class="btn p" data-a="go" data-p="ledimp">📥 استيراد سجل مجمّع</button></div></div><div class="card"><h3>بداية جديدة</h3>')}})();
 
@@ -3771,6 +3771,8 @@ var _st=saveTx;saveTx=function(o,e){var m=$('modal');if(m&&o&&m.contains(m.query
 MENU.push(['health','🩺','سلامة النظام','fin','التقارير والإعدادات']);
 (function(){var h8=HUBS.filter(function(x){return x.id==='h8'})[0];if(h8)h8.v.unshift('health');HUB_SHORT.health='سلامة النظام'})();
 function hlNorm(s){return String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[ًٌٍَُِّْ]/g,'').replace(/\s+/g,' ').trim()}
+/* مدفوعة أو محصَّلة بلا حساب. المنصرف منها يُجمَّع في cashbox.js بدل ملاحظة لكل حركة */
+function hlNoAcc(t){return cbOut(t)||(['revenue','adv'].indexOf(t.type)>=0&&(t.type==='revenue'||t.kind==='repay')&&t.status!=='cancelled'&&t.status!=='rejected'&&paidTx(t)>0&&!t.account_id&&!t.no_acct&&t.pay_method!=='آجل'&&!t.payroll_id)}
 function hlAll(){var o=[],T=today(),tomorrow=new Date(Date.now()+864e5*2).toISOString().slice(0,10);
  function A(sev,area,what,why,right,act,p,lbl){o.push({sev:sev,area:area,what:what,why:why,right:right,act:act||'',p:p||'',lbl:lbl||'فتح'})}
 
@@ -3782,13 +3784,14 @@ function hlAll(){var o=[],T=today(),tomorrow=new Date(Date.now()+864e5*2).toISOS
   if(!(amt>0)&&['expense','purchase','revenue','payment','sub','adv'].indexOf(t.type)>=0)A(2,'مبالغ','«'+nm+'» مبلغها صفر أو سالب','حركة بلا قيمة تزيد الزحام ولا تغيّر أي رصيد','احذفها أو اكتب المبلغ الصحيح','txEdit',t.id,'تعديل');
   if(t.date&&t.date>tomorrow)A(2,'تواريخ','«'+nm+'» بتاريخ مستقبلي '+t.date,'تدخل في تقارير فترة لم تحدث بعد وتُربك الأسبوع الجاري','صحّح التاريخ إلى يوم حدوثها الفعلي','txEdit',t.id,'تعديل');
   if(!t.date||!/^\d{4}-\d{2}-\d{2}$/.test(t.date))A(3,'تواريخ','حركة بلا تاريخ صحيح: «'+nm+'»','لا تظهر في أي تقرير فترة أو كشف حساب','اكتب تاريخها','txEdit',t.id,'تعديل');
-  if(['expense','purchase','revenue','payment','adv'].indexOf(t.type)>=0&&paidTx(t)>0&&!t.account_id&&!t.no_acct&&t.pay_method!=='آجل'&&!t.payroll_id&&!(t.type==='purchase'&&t.to_stock&&!num(t.paid)))A(2,'خزائن','«'+nm+'» ('+fmt(paidTx(t))+') بلا حساب خزينة/بنك','أرصدة الخزائن والبنوك لا تعكس هذه الحركة فيظهر رصيد أعلى أو أقل من الحقيقة','اختر الحساب الذي خرج منه (أو دخل إليه) المبلغ','txEdit',t.id,'تعديل');
+  if(hlNoAcc(t)&&!cbOut(t))A(2,'خزائن','«'+nm+'» ('+fmt(paidTx(t))+') بلا حساب خزينة/بنك','أرصدة الخزائن والبنوك لا تعكس هذه الحركة فيظهر رصيد أعلى أو أقل من الحقيقة','اختر الحساب الذي خرج منه (أو دخل إليه) المبلغ','txEdit',t.id,'تعديل');
   if(t.type==='expense'&&!t.project_id&&amt>0&&!t.category)A(1,'تصنيف','مصروف عام بلا تصنيف: «'+nm+'»','لن يظهر في تحليل المصروفات العامة حسب البند','اختر التصنيف (إيجار، مرتبات إدارية…)','txEdit',t.id,'تعديل');
   if(t.type==='purchase'&&t.to_stock&&!(t.lines||[]).some(function(l){return l.item&&num(l.qty)>0}))A(2,'مخزن','فاتورة «للمخزن» بلا أصناف بكميات','لن تدخل أي كمية المخزن رغم أنها لا تُحمَّل على مشروع — فتضيع التكلفة من الحسابين','أضف الأصناف والكميات أو اختر المشروع','txEdit',t.id,'تعديل')});
  /* مكررات محتملة */
  var seen={};live.forEach(function(t){if(['expense','purchase','payment','revenue'].indexOf(t.type)<0)return;var k=[t.type,t.date,t.project_id||'',num(sumTx(t)),hlNorm(t.desc||t.supplier||t.party||t.category||'')].join('|');if(!(sumTx(t)>0))return;if(t.type==='expense'&&(t.site||t.src==='quick'||t.unclassified)&&sumTx(t)<1000)return;(seen[k]=seen[k]||[]).push(t)});
  Object.keys(seen).forEach(function(k){var L=seen[k];if(L.length>1)A(1,'مكرر','احتمال تكرار: '+L.length+' حركات متطابقة — «'+describe(L[0])+'» '+fmt(sumTx(L[0]))+' بتاريخ '+L[0].date,'التكرار يضاعف التكلفة أو الإيراد ويقلّل الربح (أو يرفعه) بلا حقيقة','إن كانت مكررة بالخطأ احذف الزائد؛ وإن كانت حقيقية فتجاهل','healthDup',L.slice(1).map(function(x){return x.id}).join(','),'حذف الزائد')});
  /* خزائن */
+ cbNotes(A);
  S.accounts.forEach(function(a){var b=accStats(a).bal;if(b<-0.5)A(3,'خزائن','رصيد «'+a.name+'» سالب '+fmt(b),'لا يمكن أن يكون في الخزينة أقل من صفر: يعني حركة وارد ناقصة أو مصروف زائد أو رصيد افتتاحي خاطئ','راجع الرصيد الافتتاحي وسجّل التحويل/الإيداع الناقص','go','accounts','الحسابات')});
  /* موردون */
  var sn={};(S.cfg.suppliers||[]).forEach(function(n){var k=hlNorm(n);(sn[k]=sn[k]||[]).push(n)});Object.keys(sn).forEach(function(k){if(sn[k].length>1)A(2,'موردون','مورد مكرر بأسماء متقاربة: '+sn[k].join(' / '),'يتشتت كشف حساب المورد على اسمين فلا يظهر رصيده الحقيقي','ادمجهم في اسم واحد من شاشة «الموردون»','go','suppliers','الموردون')});
@@ -3808,7 +3811,7 @@ VIEWS.health=function(){var AL=hlAll(),muted=AL.filter(function(x){return x.mute
  var head=L.length?'<div class="hint '+(L.some(function(x){return x.sev>=3})?'w':'g')+'">وُجد <b>'+L.length+'</b> ملاحظة. لكل ملاحظة ثلاثة أسطر: <b>الخطأ</b> ← <b>لماذا يضر</b> ← <b>الصحيح</b>، وزر يفتح الحركة لتصحيحها فورًا.</div>':'<div class="hint g">✔ لا توجد ملاحظات: الحركات مترابطة والأرصدة منطقية.</div>';
  var fl='<div class="flt noprint"><a class="btn sm'+(f?'':' p')+'" data-a="hlF" data-p="">الكل ('+L.length+')</a>'+Object.keys(cats).map(function(k){return'<a class="btn sm'+(f===k?' p':'')+'" data-a="hlF" data-p="'+h(k)+'">'+h(k)+' ('+cats[k]+')</a>'}).join('')+'</div>';
  var cards=V.slice(0,150).map(function(x){var s=SEV[x.sev];return'<div class="card" style="margin-bottom:8px;border-inline-start:5px solid '+(x.sev>=3?'#c0392b':x.sev===2?'#e0a100':'#2e8b57')+'"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="tag '+(s[1]||'')+'">'+s[0]+' — '+h(x.area)+'</span>'+(x.act?'<button class="btn sm p" data-a="'+x.act+'" data-p="'+h(x.p)+'">'+x.lbl+'</button>':'')+'</div><div style="margin-top:6px">❌ <b>الخطأ:</b> '+h(x.what)+'</div><div class="mut" style="margin-top:3px">⚠ <b>لماذا يضر:</b> '+h(x.why)+'</div><div style="margin-top:3px;color:var(--ok,#1e7e4f)">✔ <b>الصحيح:</b> '+h(x.right)+'</div></div>'}).join('');
- return pg('سلامة النظام','',head+fl+hlBulkBar(f,V)+cards+(V.length>150?'<div class="hint">يظهر أول 150 — صحّح ثم أعد الفتح.</div>':'')+(f&&L.length?'<div class="flt"><button class="btn sm" data-a="hlMute" data-p="'+h(f)+'">🔕 إخفاء ملاحظات «'+h(f)+'» (لا تهمني الآن)</button></div>':'')+((S.cfg.hlMute||[]).length?'<div class="hint" style="margin-top:10px">مخفي: '+(S.cfg.hlMute||[]).map(function(a){return h(a)+' <button class="btn sm" data-a="hlUnmute" data-p="'+h(a)+'">إظهار</button>'}).join(' — ')+' ('+muted.length+' ملاحظة)</div>':''))};
+ return pg('سلامة النظام','',head+fl+(!f||f==='خزائن'?cbBar():'')+hlBulkBar(f,V)+cards+(V.length>150?'<div class="hint">يظهر أول 150 — صحّح ثم أعد الفتح.</div>':'')+(f&&L.length?'<div class="flt"><button class="btn sm" data-a="hlMute" data-p="'+h(f)+'">🔕 إخفاء ملاحظات «'+h(f)+'» (لا تهمني الآن)</button></div>':'')+((S.cfg.hlMute||[]).length?'<div class="hint" style="margin-top:10px">مخفي: '+(S.cfg.hlMute||[]).map(function(a){return h(a)+' <button class="btn sm" data-a="hlUnmute" data-p="'+h(a)+'">إظهار</button>'}).join(' — ')+' ('+muted.length+' ملاحظة)</div>':''))};
 ACT.hlMute=async function(a){S.cfg.hlMute=(S.cfg.hlMute||[]).concat([a]);S.hlf='';await saveCfg();render()};
 ACT.hlUnmute=async function(a){S.cfg.hlMute=(S.cfg.hlMute||[]).filter(function(x){return x!==a});await saveCfg();render()};
 ACT.hlF=function(p){S.hlf=p;render()};
@@ -3816,8 +3819,8 @@ ACT.healthDup=async function(ids){var L=ids.split(',');if(!confirm('حذف '+L.l
 ACT.go=ACT.go||function(v){go(v)};
 
 /* إصلاح جماعي لـ«بلا حساب خزينة»: اختياري تمامًا — اختر حسابًا أو اعتبرها بلا خزينة، ويمكن حصره في مشروع */
-function hlBulkItems(){var pj=($('hb_p')||{}).value||'';var ids=hlAll().filter(function(x){return!x.muted&&x.area==='خزائن'&&x.act==='txEdit'}).map(function(x){return x.p});var set={};ids.forEach(function(i){set[i]=1});return S.txs.filter(function(t){return set[t.id]&&(!pj||t.project_id===pj)})}
-function hlBulkBar(f,V){if(f!=='خزائن'||!V.length||!isFin())return'';return'<div class="card noprint" style="margin-bottom:10px;border:2px solid var(--pri,#0b6fa4)"><h3 style="margin:0 0 6px">إصلاح جماعي لـ«بلا حساب خزينة» ('+V.length+')</h3><div class="hint" style="margin-bottom:8px">كل الخانات اختيارية. اختر المشروع لحصر التعيين فيه (أو اتركه فارغًا للكل)، ثم إما حسابًا يُنسب إليه الصرف، أو «بلا خزينة» إن كان الصرف من عهدة أو لا يُراد ربطه بحساب.</div><div class="flt" style="align-items:flex-end"><label>المشروع (اختياري)<select id="hb_p">'+projOpts('','كل المشاريع')+'</select></label><label>الحساب<select id="hb_a">'+accOpts('','— بلا اختيار —')+'</select></label><button class="btn p" data-a="hlBulk" data-p="acc">تعيين الحساب</button><button class="btn" data-a="hlBulk" data-p="none">اعتبرها بلا خزينة</button></div></div>'}
+function hlBulkItems(){var pj=($('hb_p')||{}).value||'';return S.txs.filter(function(t){return hlNoAcc(t)&&(!pj||t.project_id===pj)})}
+function hlBulkBar(f,V){var nb=S.txs.filter(hlNoAcc).length;if(f!=='خزائن'||!nb||!isFin())return'';return'<details class="noprint" style="margin-bottom:10px"><summary>تعيين يدوي لمشروع أو حساب محدد (اختياري)</summary><div class="card noprint" style="margin-bottom:10px;border:2px solid var(--pri,#0b6fa4)"><h3 style="margin:0 0 6px">إصلاح جماعي لـ«بلا حساب خزينة» ('+nb+')</h3><div class="hint" style="margin-bottom:8px">كل الخانات اختيارية. اختر المشروع لحصر التعيين فيه (أو اتركه فارغًا للكل)، ثم إما حسابًا يُنسب إليه الصرف، أو «بلا خزينة» إن كان الصرف من عهدة أو لا يُراد ربطه بحساب.</div><div class="flt" style="align-items:flex-end"><label>المشروع (اختياري)<select id="hb_p">'+projOpts('','كل المشاريع')+'</select></label><label>الحساب<select id="hb_a">'+accOpts('','— بلا اختيار —')+'</select></label><button class="btn p" data-a="hlBulk" data-p="acc">تعيين الحساب</button><button class="btn" data-a="hlBulk" data-p="none">اعتبرها بلا خزينة</button></div></div></details>'}
 ACT.hlBulk=async function(mode){var L=hlBulkItems(),acc=($('hb_a')||{}).value||'';if(!L.length){toast('لا حركات مطابقة');return}
  if(mode==='acc'&&!acc){toast('اختر الحساب أولًا (أو استخدم «اعتبرها بلا خزينة»)');return}
  var tot=sum(L,function(t){return paidTx(t)}),nm=mode==='acc'?aname(acc):'';
@@ -3826,6 +3829,70 @@ ACT.hlBulk=async function(mode){var L=hlBulkItems(),acc=($('hb_a')||{}).value||'
  L.forEach(function(t){if(cl&&closedBlock(t.date)){skip++;return}if(mode==='acc'){t.account_id=acc;delete t.no_acct}else t.no_acct=1;A.push(t)});
  if(A.length&&!await dbSetMany('txs',A)){toast('تعذّر الحفظ');return}
  if(window.perfClear)perfClear();toast('تم لـ'+A.length+' حركة'+(skip?' — '+skip+' في فترة مقفلة لم تُمس':''));render()};
+/* ===== قاعدة الخزنتين: كل مصروف نقدي خرج إما من خزنة الشركة أو من خزنة الموقع (عهدة محمد عصام) =====
+   مذكور في العهدة ← عهدة محمد عصام، أيًّا كان نوعه (خامات، مستحقات عمال أو مقاولين، سلف). غير مذكور ← خزنة الشركة.
+   ليس نقديًا: شيك/تحويل/مستند بنك ← حساب البنك. استقطاع العميل وصرف المخزن والتأمين المخصوم من مستحقاتنا ← لا يخرج نقد أصلًا. */
+/* حركة منصرفة مدفوعة بلا حساب (الوارد والأجور غير المصروفة لا تدخل). دفعات شهادات المقاولين الأسبوعية التاريخية لا تُلمس */
+function cbOut(t){if(!t||t.account_id||t.no_acct||t.payroll_id||t.pay_method==='آجل'||t.status==='cancelled'||t.status==='rejected'||(t.status==='pending'&&t.req))return false;
+ if(t.type==='sub'){if(t.imp_key&&!isLedTx(t))return false}else if(['expense','purchase','payment','adv'].indexOf(t.type)<0||(t.type==='adv'&&t.kind==='repay'))return false;
+ if(t.type==='purchase'&&t.to_stock&&!num(t.paid))return false;return paidTx(t)>0}
+function cbKind(t){var d=hlNorm(t.led_doc),x=hlNorm([t.desc,t.batch_note,t.ref].join(' '));
+ if(t.ipc_ded||/استقطاع|مخزن|مخازن/.test(d))return'none';
+ if(/^(شيك|تحويل بنكي)$/.test(t.pay_method||''))return'bk';
+ if(t.from_custody||/عهد|عصام/.test(d))return'cu';
+ if(/بنك|شيك|حواله|انستا|محفظه/.test(d))return'bk';
+ if(t.refund)return'none';
+ if(/عهد[هت]\S* (م |ا |المهندس |مهندس |باشمهندس )?(محمد|عصام)|محمد عصام|من (ال)?عهده/.test(x))return'cu';
+ return'co'}
+function cbCfg(){return S.cfg.cashBox||{}}
+function cbAcc(k){var c=acc(cbCfg()[k]);if(c)return c;var L=S.accounts.filter(function(a){return!a.debt&&a.kind!=='bank'}),cu=function(a){return a.cust||/عصام/.test(a.name||'')};
+ if(k==='cu')return L.filter(function(a){return/عصام/.test(a.name||'')})[0]||L.filter(function(a){return a.cust})[0]||null;
+ L=L.filter(function(a){return!cu(a)});return L.filter(function(a){return/شرك|رئيس/.test(a.name||'')})[0]||L[0]||null}
+/* مستند بنك: يُعيَّن تلقائيًا فقط إذا طابق بنكًا واحدًا بالاسم، وإلا يختاره المستخدم (اختياري) */
+function cbDoc(t){return String(t.led_doc||'').trim()||t.pay_method||'بنك'}
+function cbBank(doc){var c=acc((cbCfg().bk||{})[doc]);if(c)return c;var W=function(s){return hlNorm(s).split(' ').filter(function(w){return w.length>2&&!/^(بنك|البنك|شركه|الشركه|حساب|شيك|تحويل|بنكي)$/.test(w)})},d=W(doc);if(!d.length)return null;
+ var L=S.accounts.filter(function(a){return a.kind==='bank'&&W(a.name).some(function(w){return d.indexOf(w)>=0})});return L.length===1?L[0]:null}
+function cbPlan(){var P={cu:[],co:[],bk:{},none:[],lock:0};S.txs.forEach(function(t){if(!cbOut(t))return;if(closedBlock(t.date)){P.lock++;return}var k=cbKind(t);if(k==='bk'){var d=cbDoc(t);(P.bk[d]=P.bk[d]||[]).push(t)}else P[k].push(t)});return P}
+function cbTot(L){return r2(sum(L,paidTx))}
+/* أثر القائمة على الرصيد: المعتمد فقط هو ما يخصم */
+function cbHit(L,id){return r2(sum(L.filter(apr),function(t){return-sum(cashMoves(Object.assign({},t,{account_id:id})),function(m){return m.amt})}))}
+/* يُستخدم عند الحفظ والاستيراد بعد اعتماد القاعدة مرة واحدة */
+function cbFill(t){if(!S.cfg.cashBox||!cbOut(t))return t;var k=cbKind(t);if(k==='none'){t.no_acct=1;return t}var a=k==='bk'?cbBank(cbDoc(t)):cbAcc(k);if(a){t.account_id=a.id;if(!t.pay_method&&k!=='bk')t.pay_method='نقدي'}return t}
+(function(){var _s=saveTx;saveTx=function(o,ex){if(!ex&&isFin())cbFill(o);return _s(o,ex)}})();
+
+function cbNotes(A){var P=cbPlan(),W='أرصدة الخزائن لا تعكس هذه المبالغ فتظهر أعلى من الحقيقة';function N(L,what,right){if(L.length)A(2,'خزائن',L.length+' حركة ('+fmt(cbTot(L))+') '+what,W,right,'cbOpen','','تطبيق')}
+ N(P.cu,'مذكورة في العهدة ولم تُخصم منها','تُخصم من عهدة محمد عصام، أيًّا كان نوعها');
+ N(P.co,'مصروفات نقدية غير مذكورة في العهدة ولم تُخصم من خزنة','تُخصم من خزنة الشركة');
+ Object.keys(P.bk).forEach(function(d){N(P.bk[d],'مدفوعة عن طريق «'+d+'» بلا حساب بنك','ليست نقدية: تُخصم من حساب البنك')});
+ if(P.none.length)A(1,'خزائن',P.none.length+' حركة ('+fmt(cbTot(P.none))+') لم يخرج فيها نقد (استقطاع عميل / صرف مخزن / تأمين مخصوم من مستحقاتنا)','لو خُصمت من خزنة لظهر رصيدها أقل من الحقيقة','تُعلَّم «بلا خزنة» وتبقى تكلفتها كما هي','cbOpen','','تطبيق')}
+function cbLast(){var b='';S.txs.forEach(function(t){if(t.cb_batch&&t.cb_batch>b)b=t.cb_batch});return b}
+function cbBar(){if(!isFin())return'';var P=cbPlan(),B=Object.keys(P.bk),n=P.cu.length+P.co.length+P.none.length,u=cbLast();B.forEach(function(d){n+=P.bk[d].length});
+ var undo=u?'<button class="btn" data-a="cbUndo">↩ تراجع عن آخر توزيع</button>':'';if(!n)return undo?'<div class="flt noprint">'+undo+'</div>':'';
+ function sel(id,a,list,mk){return'<select id="'+id+'"><option value="">— اتركها بلا حساب —</option>'+list.map(function(x){return'<option value="'+x.id+'"'+(a&&a.id===x.id?' selected':'')+'>'+h(x.name)+'</option>'}).join('')+(mk?'<option value="__new"'+(a?'':' selected')+'>➕ إنشاء «'+mk+'»</option>':'')+'</select>'}
+ function row(nm,L,s,a){var b=a?accStats(a).bal:0,v=r2(b-cbHit(L,a?a.id:'x'));return['<b>'+nm+'</b>',L.length,fmt(cbTot(L)),s,a||s?fmt(b):'—',a||s?'<b class="'+(v<0?'neg':'')+'">'+fmt(v)+'</b>':'—']}
+ var cash=S.accounts.filter(function(a){return!a.debt&&a.kind!=='bank'}),bank=S.accounts.filter(function(a){return a.kind==='bank'}),R=[],a;
+ if(P.cu.length)R.push(row('مذكور في العهدة',P.cu,sel('cb_cu',a=cbAcc('cu'),cash,'عهدة محمد عصام'),a));
+ if(P.co.length)R.push(row('نقدي غير مذكور في العهدة',P.co,sel('cb_co',a=cbAcc('co'),cash,'خزنة الشركة'),a));
+ B.forEach(function(d,i){a=cbBank(d);var r=row(h(/بنك/.test(d)?d:'بنك — '+d),P.bk[d],sel('cb_bk'+i,a,bank,''),a);if(!a)r[4]=r[5]='—';R.push(r)});
+ if(P.none.length)R.push(row('لم يخرج فيه نقد',P.none,'',null));
+ return'<div class="card noprint" id="cb_card" style="margin-bottom:10px;border:2px solid var(--pri,#0b6fa4)"><h3 style="margin:0 0 6px">من أي خزنة خرجت المصروفات؟ ('+n+' حركة)</h3><div class="hint" style="margin-bottom:8px">المذكور في العهدة يخرج من <b>عهدة محمد عصام</b>، سواء خامات أو مستحقات عمال ومقاولين أو سلف. وباقي النقدي يخرج من <b>خزنة الشركة</b>. راجع الحسابات ثم اضغط «تطبيق»، وبعدها يُطبَّق هذا تلقائيًا على كل مصروف جديد. تكلفة المشاريع لا تتغير.</div>'+tbl([{h:'المصروفات'},{h:'العدد',n:1},{h:'الإجمالي',n:1},{h:'تُخصم من'},{h:'الرصيد الآن',n:1},{h:'الرصيد بعدها',n:1}],R)+'<div class="flt" style="margin-top:8px"><button class="btn p" data-a="cbApply">✔ تطبيق على الكل</button>'+undo+'</div>'+(P.lock?'<div class="hint w">'+P.lock+' حركة أخرى بلا حساب تقع في فترة مقفلة ولن تُمس. افتح الفترة من «المحاسبة» إن أردت توزيعها.</div>':'')+'</div>'}
+ACT.cbOpen=function(){S.hlf='خزائن';render();var e=$('cb_card');if(e&&e.scrollIntoView)e.scrollIntoView()};
+ACT.cbApply=async function(){if(!isFin())return;var P=cbPlan(),B=Object.keys(P.bk),pick={cu:P.cu.length?v$('cb_cu'):(cbAcc('cu')||{}).id||'',co:P.co.length?v$('cb_co'):(cbAcc('co')||{}).id||''},bk=B.map(function(d,i){return v$('cb_bk'+i)});
+ if(pick.cu&&pick.cu!=='__new'&&pick.cu===pick.co){toast('اختر حسابين مختلفين: خزنة الشركة غير عهدة محمد عصام');return}
+ var NM={cu:'عهدة محمد عصام',co:'خزنة الشركة'},ln=[];['cu','co'].forEach(function(k){if(P[k].length&&pick[k])ln.push('• '+P[k].length+' حركة ('+fmt(cbTot(P[k]))+') ← '+(pick[k]==='__new'?NM[k]:aname(pick[k])))});
+ B.forEach(function(d,i){if(bk[i])ln.push('• '+P.bk[d].length+' حركة ('+fmt(cbTot(P.bk[d]))+') ← '+aname(bk[i]))});if(P.none.length)ln.push('• '+P.none.length+' حركة ('+fmt(cbTot(P.none))+') ← بلا خزنة (لم يخرج نقد)');
+ if(!ln.length){toast('لم تختر أي حساب');return}
+ if(!confirm('سيُخصم من الأرصدة:\n'+ln.join('\n')+'\n\nتكلفة المشاريع لا تتغير، ويمكن التراجع. متابعة؟'))return;
+ for(var k of ['cu','co'])if(pick[k]==='__new'){var na={id:uid(),name:NM[k],kind:'cash',opening:0};if(k==='cu')na.cust=1;if(!await dbSet('accounts',na)){toast('تعذّر إنشاء الحساب');return}S.accounts.push(na);pick[k]=na.id}
+ var at=new Date().toISOString(),A=[],old=[];function put(L,id,pm){L.forEach(function(t){old.push(Object.assign({},t));if(id)t.account_id=id;else t.no_acct=1;if(pm&&!t.pay_method){t.pay_method=pm;t.cb_pm=1}t.cb_batch=at;t.updated=at;A.push(t)})}
+ if(pick.cu)put(P.cu,pick.cu,'نقدي');if(pick.co)put(P.co,pick.co,'نقدي');B.forEach(function(d,i){if(bk[i])put(P.bk[d],bk[i],'')});put(P.none,'','');
+ if(!await dbSetMany('txs',A)){A.forEach(function(t,i){Object.keys(t).forEach(function(q){delete t[q]});Object.assign(t,old[i])});if(window.perfClear)perfClear();render();toast('تعذّر الحفظ كاملًا — تحقق من الاتصال وأعد «تطبيق»');return}
+ var m=Object.assign({},cbCfg().bk||{});B.forEach(function(d,i){if(bk[i])m[d]=bk[i]});S.cfg.cashBox={cu:pick.cu,co:pick.co,bk:m};await saveCfg();
+ if(window.perfClear)perfClear();render();toast('✔ وُزّعت '+A.length+' حركة على الخزن'+(P.lock?' — و'+P.lock+' في فترة مقفلة لم تُمس':''))};
+ACT.cbUndo=async function(){if(!isFin())return;var b=cbLast(),L=S.txs.filter(function(t){return t.cb_batch===b&&!closedBlock(t.date)});if(!b||!L.length){toast('لا يوجد ما يُتراجع عنه');return}
+ if(!confirm('إلغاء توزيع '+L.length+' حركة وإرجاعها بلا حساب؟'))return;var old=L.map(function(t){return Object.assign({},t)});L.forEach(function(t){t.account_id='';delete t.no_acct;if(t.cb_pm)t.pay_method='';delete t.cb_pm;delete t.cb_batch;t.updated=new Date().toISOString()});
+ if(!await dbSetMany('txs',L)){L.forEach(function(t,i){Object.assign(t,old[i])});toast('تعذّر الحفظ — أعد المحاولة');return}
+ delete S.cfg.cashBox;await saveCfg();if(window.perfClear)perfClear();render();toast('تم التراجع عن '+L.length+' حركة')};
 /* ===== حسابات العمال حسب المشروع + كشوف عمال بلا مشروع/معلّقة: ربطها بمشروعها دفعة واحدة ===== */
 MENU.push(['wkproj','👷','العمال حسب المشروع','fin','العمالة والرواتب']);
 (function(){var h5=HUBS.filter(function(x){return x.id==='h5'})[0];if(h5)h5.v.unshift('wkproj');HUB_SHORT.wkproj='العمال حسب المشروع'})();
@@ -5655,7 +5722,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261225-0206';
+var BUILD='20261227-0106';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}

@@ -9,17 +9,17 @@ await ev(async()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.account
  for(let i=0;i<30;i++)S.txs.push({id:'e'+i,type:'expense',project_id:i<20?'p1':'p2',amount:100+i,date:'2026-12-0'+(1+i%9),status:'approved',category:'مصروفات موقع',desc:'م'+i});
  for(const t of S.txs)await dbSet('txs',t);S.hlf='خزائن';go('health')});
 await pg.waitForTimeout(300);
-let r=await ev(()=>({n:hlAll().filter(x=>x.area==='خزائن').length,bar:!!document.getElementById('hb_a')}));
+let r=await ev(()=>({n:S.txs.filter(hlNoAcc).length,bar:!!document.getElementById('hb_a')}));
 T('30 ملاحظة بلا حساب + شريط الإصلاح الجماعي',r.n===30&&r.bar,r);
 // بدون اختيار حساب: لا يفعل شيئًا
 await ev(()=>ACT.hlBulk('acc'));r=await ev(()=>S.txs.filter(t=>t.account_id).length);T('بلا اختيار الحساب لا يتغير شيء',r===0,r);
 // مشروع 2 فقط ← حساب
 await ev(()=>{$('hb_p').value='p2';$('hb_a').value='ac'});await ev(()=>ACT.hlBulk('acc'));await pg.waitForTimeout(200);
-r=await ev(()=>({withAcc:S.txs.filter(t=>t.account_id==='ac').length,p2:S.txs.filter(t=>t.project_id==='p2'&&t.account_id==='ac').length,left:hlAll().filter(x=>x.area==='خزائن'&&x.act==='txEdit').length,bal:accStats(S.accounts[0]).bal}));
+r=await ev(()=>({withAcc:S.txs.filter(t=>t.account_id==='ac').length,p2:S.txs.filter(t=>t.project_id==='p2'&&t.account_id==='ac').length,left:S.txs.filter(hlNoAcc).length,bal:accStats(S.accounts[0]).bal}));
 T('عُيّن حساب لمشروع 2 فقط (10 حركات)',r.withAcc===10&&r.p2===10&&r.left===20,r);T('رصيد الحساب نقص بقيمتها 1245',Math.round(r.bal)===-1245,r.bal);
 // الباقي (مشروع 1) بلا خزينة: لا تتغير الأرصدة وتختفي الملاحظة
 await ev(()=>{$('hb_p').value='';});await ev(()=>ACT.hlBulk('none'));await pg.waitForTimeout(200);
-r=await ev(()=>({left:hlAll().filter(x=>x.area==='خزائن'&&x.act==='txEdit').length,bal:accStats(S.accounts[0]).bal,bank:accStats(S.accounts[1]).bal,flag:S.txs.filter(t=>t.no_acct).length,cost:projTotals('p1').cost}));
+r=await ev(()=>({left:S.txs.filter(hlNoAcc).length,bal:accStats(S.accounts[0]).bal,bank:accStats(S.accounts[1]).bal,flag:S.txs.filter(t=>t.no_acct).length,cost:projTotals('p1').cost}));
 T('اختفت ملاحظات «بلا حساب» كلها',r.left===0,r);T('لا تغيّر أرصدة الحسابات',Math.round(r.bal)===-1245&&r.bank===0,r);T('20 حركة موسومة بلا خزينة',r.flag===20,r.flag);
 T('تكلفة المشروع لم تتغير',Math.round(r.cost)===2190,r.cost);
 // الحركات المقفلة لا تُمس
