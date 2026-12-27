@@ -2,7 +2,7 @@
    التسجيل صار يوميًا، وبعض المصروفات أسبوعية أو شهرية. كل الأرقام هنا من الحركات نفسها، سواء سُجّلت يدويًا أو حُمّلت من كشف. */
 /* مستحق كل مقاول على كل مشروع حتى اليوم: المستخلص العادي (صافي − مدفوع)، والتراكمي من آخر شهادة */
 function cyConDues(){var o=[];S.cfg.contractors.forEach(function(c){var last={},pids={},np=0;TX().forEach(function(t){if(t.party_id!==c.id)return;if(t.type==='sub'){pids[t.project_id||'']=1;if(t.cum&&t.project_id&&(!last[t.project_id]||t.date>last[t.project_id].date||(t.date===last[t.project_id].date&&num(t.cum_value)>=num(last[t.project_id].cum_value))))last[t.project_id]=t}else if(t.type==='payment'&&t.kind==='contractor'){if(t.project_id)pids[t.project_id]=1;else np+=num(t.amount)}});
-  var L=Object.keys(pids).map(function(pid){if(last[pid])return{con:c,pid:pid,due:r2(wkCalc(last[pid],today()).rem)};var net=0;TX().forEach(function(t){if(t.party_id!==c.id||String(t.project_id||'')!==pid)return;if(t.type==='sub')net+=num(t.net)-num(t.paid);else if(t.type==='payment'&&t.kind==='contractor'&&t.project_id)net-=num(t.amount)});return{con:c,pid:pid,due:r2(net)}});
+  var L=Object.keys(pids).map(function(pid){if(last[pid]){var ls=last[pid],nw=0;/* أعمال سُجّلت مباشرة بعد آخر شهادة تراكمية */TX().forEach(function(t){if(t.type==='sub'&&!t.cum&&t.party_id===c.id&&t.project_id===pid&&t.date>ls.date)nw+=num(t.net)});return{con:c,pid:pid,due:r2(wkCalc(ls,today()).rem+nw)}}var net=0;TX().forEach(function(t){if(t.party_id!==c.id||String(t.project_id||'')!==pid)return;if(t.type==='sub')net+=num(t.net)-num(t.paid);else if(t.type==='payment'&&t.kind==='contractor'&&t.project_id)net-=num(t.amount)});return{con:c,pid:pid,due:r2(net)}});
   if(num(c.open))L.push({con:c,pid:'',due:num(c.open),open:1});
   /* دفعة بلا مشروع: تُخصم من أكبر مستحق له حتى لا يظهر مستحقًا وهو مدفوع */
   by(L,function(x){return-x.due}).forEach(function(x){if(np>0&&x.due>0){var k=Math.min(np,x.due);x.due=r2(x.due-k);np=r2(np-k)}});L.forEach(function(x){if(x.due>0.5)o.push(x)})});return by(o,function(x){return-x.due})}
@@ -15,7 +15,7 @@ function cyRange(k,d){if(k==='day')return[d,d];if(k==='month'){var y=+d.slice(0,
  var g=new Date(d+'T00:00:00Z').getUTCDay(),f=(cyWkEnd()-g+7)%7;return[impAdd(d,f-6),impAdd(d,f)]}
 function cyShift(k,d,n){if(k==='day')return impAdd(d,n);if(k==='week')return impAdd(d,7*n);var y=+d.slice(0,4),m=+d.slice(5,7)-1+n;return new Date(Date.UTC(y,m,1)).toISOString().slice(0,10)}
 S.cy={k:'day',d:''};
-function cyIn(r){return S.txs.filter(function(t){return t.date>=r[0]&&t.date<=r[1]&&t.status!=='cancelled'&&t.status!=='rejected'&&t.type!=='progress'&&t.type!=='ipc'})}
+function cyIn(r){return S.txs.filter(function(t){return t.date>=r[0]&&t.date<=r[1]&&t.status!=='cancelled'&&t.status!=='rejected'&&['progress','ipc','attend','tsheet','matreq'].indexOf(t.type)<0})}
 /* حركة النقد الفعلية في الفترة. التحويل بين الحسابات ليس مصروفًا ولا إيرادًا */
 function cyFlow(L){var i=0,o=0;L.filter(apr).forEach(function(t){if(t.type==='transfer')return;cashMoves(t).forEach(function(m){if(m.amt>0)i+=m.amt;else o-=m.amt})});return{i:r2(i),o:r2(o)}}
 

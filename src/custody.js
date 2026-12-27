@@ -3,7 +3,7 @@ S.cu={acc:'',days:'14'};
 function cuAccs(){return S.accounts.filter(function(a){return a.cust})}
 function cuLbl(t){var k=t.type;if(k==='purchase')return'مشتريات';if(k==='payment')return t.kind==='contractor'?'سداد مقاول':'سداد مورد';if(k==='adv')return t.kind==='worker'?'سلفة عامل':'سلفة مقاول';if(k==='expense')return t.cust_log?'تسوية جرد':'مصروف';if(k==='labor')return'أجور عمال';if(k==='transfer')return t.custody?'تمويل/إرجاع عهدة':'تحويل';if(k==='revenue')return'إيراد';return k}
 /* حركات عهدة: معتمدة (تغيّر الرصيد) + معلّقة (تنتظر الاعتماد) مرتبة بالتاريخ */
-function cuMoves(a){var o=[];S.txs.forEach(function(t){if(t.status==='rejected'||t.status==='cancelled')return;if(t.status==='pending'){if(t.account_id===a.id&&num(t.amount)>0)o.push({t:t,amt:-num(t.amount),pend:1});return}
+function cuMoves(a){var o=[];S.txs.forEach(function(t){if(cbPre(t))return;if(t.status==='rejected'||t.status==='cancelled')return;if(t.status==='pending'){if(t.account_id===a.id&&num(t.amount)>0)o.push({t:t,amt:-num(t.amount),pend:1});return}
   cashMoves(t).forEach(function(m){if(m.acc===a.id)o.push({t:t,amt:m.amt})})});o.sort(function(x,y){return(x.t.date||'')<(y.t.date||'')?-1:(x.t.date||'')>(y.t.date||'')?1:(x.t.at||'')<(y.t.at||'')?-1:1});return o}
 function cuSel(){var L=cuAccs();if(!L.length)return null;var a=L.filter(function(x){return x.id===S.cu.acc})[0];return a||L[0]}
 VIEWS.custrec=function(){var L=cuAccs(),fin=isFin();

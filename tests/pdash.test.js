@@ -5,7 +5,7 @@ let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.s
 pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
 await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForFunction(()=>window.S&&S.db);
 const ev=(f,a)=>pg.evaluate(f,a);
-const R=await ev(async()=>{S.user='a@x.com';S.role='admin';window.toast=function(m){window.__t=m};S.accounts=[{id:'bk',name:'بنك',kind:'bank',opening:1e7}];S.cfg.contractors=[{id:'c1',name:'محمد الكهربائي'},{id:'c2',name:'علي الجبس'}];
+const R=await ev(async()=>{S.user='a@x.com';S.role='admin';S.cfg.guard={min:0};window.toast=function(m){window.__t=m};S.accounts=[{id:'bk',name:'بنك',kind:'bank',opening:1e7}];S.cfg.contractors=[{id:'c1',name:'محمد الكهربائي'},{id:'c2',name:'علي الجبس'}];
  var d=function(n){var x=new Date();x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
  S.projects=[{id:'p1',name:'رعاية مركزة',client:'جامعة',value:1000000,months:6,start:d(-150),boq:[{id:'b1',code:'1',name:'كهرباء',group:'كهرباء',unit:'م',qty:100,price:5000,cost_price:3000},{id:'b2',code:'2',name:'جبس',group:'تشطيبات',unit:'م2',qty:100,price:5000,cost_price:3000}]}];
  S.txs=[

@@ -4,7 +4,7 @@ let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.s
 (async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext({viewport:{width:1300,height:900}})).newPage();
 pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
 await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));await pg.waitForFunction(()=>window.S&&S.db);
-const R=await pg.evaluate(async()=>{S.user='a@x.com';S.role='admin';window.toast=function(){};var d=function(n){var x=new Date();x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const R=await pg.evaluate(async()=>{S.user='a@x.com';S.role='admin';window.toast=function(){};S.cfg.guard={min:0};var d=function(n){var x=new Date();x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
  S.accounts=[{id:'bk',name:'بنك',kind:'bank',opening:1e6},{id:'cu',name:'عهدة محمد',kind:'cash',cust:1,opening:0}];S.cfg.contractors=[{id:'c1',name:'م'}];
  S.projects=[{id:'p1',name:'أ',value:1e6,start:d(-800),months:6,boq:[]},{id:'p2',name:'ب',boq:[]}];
  var tx=[{id:'f1',type:'transfer',date:d(-60),from:'bk',to:'cu',amount:50000,custody:1,status:'approved'},

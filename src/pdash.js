@@ -12,7 +12,7 @@ function pdChecks(p,all,ctx){var notes={},o=[],T=today(),start=p.start||'';
  var live=all.filter(function(t){return t.status!=='rejected'&&t.status!=='cancelled'});
  /* 1) مكرر: نفس النوع والتاريخ والمبلغ والطرف */
  var seen={},dup=[],dupA=0;live.forEach(function(t){var a=r2(sumTx(t));if(!(a>0)||t.type==='progress')return;var k=[t.type,t.date,a,pdParty(t),pdKey(t.desc||t.no||'')].join('|');(seen[k]=seen[k]||[]).push(t)});
- Object.keys(seen).forEach(function(k){var L=seen[k];if(L.length>1){L.slice(1).forEach(function(t){dup.push(t);dupA+=sumTx(t)})}});
+ Object.keys(seen).forEach(function(k){var L=seen[k];if(L.length>1){L.slice(1).forEach(function(t){dup.push(t);dupA+=sumTx(t)})}});if(dupA<gdMin())dup=[];/* الإجمالي أقل من الحد: يبقى سطرًا مجمّعًا في سلامة النظام */
  C(3,'حركات متطابقة (نفس النوع والتاريخ والمبلغ والطرف)','تُحسب التكلفة أو الإيراد مرتين فيظهر ربح أو خسارة غير حقيقية','افتح الحركة: إن كانت مكررة احذفها، وإن كانت حقيقية اكتب رقم المستند في البيان ليفرّق بينهما',dup,dupA);
  /* 2) تاريخ خارج المعقول */
  var fut=live.filter(function(t){return t.date&&t.date>T}),old=start?live.filter(function(t){return t.date&&t.date<start&&pdDays(t.date,start)>60}):[],nod=live.filter(function(t){return!t.date&&sumTx(t)>0});
@@ -33,7 +33,7 @@ function pdChecks(p,all,ctx){var notes={},o=[],T=today(),start=p.start||'';
  var inv={},invD=[];live.forEach(function(t){if(t.type!=='purchase')return;var n=String(t.inv_no||t.no||t.ref||'').trim();if(!n||!t.supplier)return;var k=pdKey(t.supplier)+'|'+n;if(inv[k])invD.push(t);else inv[k]=t});
  C(3,'نفس رقم الفاتورة لنفس المورد مرتين','الفاتورة الواحدة تُدفع وتُحمَّل مرتين','تأكد من الفاتورة الأصلية واحذف التكرار',invD,sum(invD,sumTx));
  /* 7) مدفوع لمقاول أكثر من أعماله المعتمدة في المشروع (بدون السلف) */
- var over=[],overA=0;Object.keys(ctx.con).forEach(function(cid){var c=ctx.con[cid];if(c.paid>c.work+1&&c.work>=0){var x=c.txs.filter(function(t){return t.type==='payment'||t.type==='sub'}).slice(-1)[0];if(x){notes[x.id]=cname(cid)+': مدفوع '+fmt(c.paid)+' مقابل أعمال '+fmt(c.work);over.push(x);overA+=c.paid-c.work}}});
+ var over=[],overA=0;Object.keys(ctx.con).forEach(function(cid){var c=ctx.con[cid];if(c.paid>c.work+Math.max(1,gdMin())&&c.work>=0){var x=c.txs.filter(function(t){return t.type==='payment'||t.type==='sub'}).slice(-1)[0];if(x){notes[x.id]=cname(cid)+': مدفوع '+fmt(c.paid)+' مقابل أعمال '+fmt(c.work);over.push(x);overA+=c.paid-c.work}}});
  C(3,'مدفوع لمقاول أكثر من أعماله المعتمدة في هذا المشروع','المبلغ الزائد ذمة على المقاول؛ إن لم يُسجَّل سلفة يضيع أو يُدفع مرة أخرى','سجّل الزيادة سلفة تُخصم من مستخلصه القادم، أو راجع مستخلصًا ناقصًا لم يُسجَّل',over,overA);
  /* 8) حركات معلّقة لا تدخل التكلفة */
  var pend=all.filter(function(t){return t.status==='pending'&&costOf(t)>0});
@@ -42,6 +42,7 @@ function pdChecks(p,all,ctx){var notes={},o=[],T=today(),start=p.start||'';
  if((p.boq||[]).length&&ctx.unlinked>0.5)o.push({sev:1,what:'تكلفة غير مربوطة ببنود المقايسة',why:'لا تظهر في تحليل البنود فيبدو البند رابحًا وهو ليس كذلك',right:'اربطها من «ربط المقايسة» دفعة واحدة',n:ctx.unlinkedN,amt:r2(ctx.unlinked),ids:[],go:'boqlink'});
  /* 10) مصروف محمّل تكلفة وطبيعته ليست تكلفة (سلفة/يخصم من مقاول/تأمين مسترد) */
  var nc=live.filter(function(t){return t.type==='expense'&&costOf(t)>0&&ctx.natOf[t.id]&&EC_NAT[ctx.natOf[t.id]]&&EC_NAT[ctx.natOf[t.id]].a==='none'});
+ if(sum(nc,costOf)<gdMin())nc=[];
  C(2,'مصروف محمّل على المشروع وهو ليس تكلفة (سلفة/على حساب مقاول/تأمين مسترد)','يرفع التكلفة ويخفي ذمة يجب استردادها','غيّر طبيعته من «تصنيف المصروفات» لتُسجَّل ذمة لا تكلفة',nc,sum(nc,costOf));
  /* 11) تحصيل أكبر من المستخلصات الصافية */
  if(ctx.I.net>0&&ctx.I.coll>ctx.I.net+1)o.push({sev:2,what:'المحصَّل أكبر من صافي مستخلصات العميل',why:'إيراد مسجل مرتين أو مستخلص لم يُسجَّل، فيبدو المشروع رابحًا أكثر من الحقيقة',right:'سجّل المستخلص الناقص أو احذف التحصيل المكرر',n:1,amt:r2(ctx.I.coll-ctx.I.net),ids:[],go:'ipcflow'});
