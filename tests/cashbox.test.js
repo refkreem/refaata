@@ -7,7 +7,7 @@ await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('
 const ev=(f,a)=>pg.evaluate(f,a),Z=()=>pg.waitForTimeout(250);
 await ev(async()=>{S.user='a@x.com';S.role='admin';S.accounts=[{id:'co',name:'الخزينة الرئيسية',kind:'cash',opening:100000},{id:'cu',name:'محمد عصام',kind:'cash',cust:1,opening:50000},{id:'f',name:'بنك فيصل',kind:'bank',opening:90000},{id:'m',name:'بنك مصر',kind:'bank',opening:0}];
  S.projects=[{id:'p1',name:'مدرج الدور الرابع',value:1e6,boq:[]}];S.cfg.contractors=[{id:'c1',name:'ابراهيم الحداد'}];
- const x=(id,o)=>Object.assign({id,date:'2026-12-01',project_id:'p1',status:'approved',imp_key:'L|'+id,src:'import',imp_batch:'سجل مجمّع 2026-12',account_id:'',pay_method:''},o);
+ const x=(id,o)=>Object.assign({id,date:'2026-12-01',project_id:'p1',status:'approved',imp_key:'L|'+id,src:'import',imp_batch:'سجل مجمّع 2026-12',account_id:'',pay_method:'',led_from:''},o);
  S.txs=[x('a',{type:'purchase',led_doc:'عهدة محمد عصام',supplier:'س',lines:[],total:1000,paid:1000}),
  x('b',{type:'sub',led_doc:'عهده محمد',party_id:'c1',lines:[],gross:2000,net:2000,paid:2000}),
  x('c',{type:'expense',led_doc:'العمالة',category:'أجور',amount:300,desc:'أجور من عهدة محمد عصام'}),
@@ -23,28 +23,46 @@ await ev(async()=>{S.user='a@x.com';S.role='admin';S.accounts=[{id:'co',name:'ا
  {id:'w',type:'sub',imp_key:'cw|1',imp_batch:'x',date:'2026-12-01',project_id:'p1',party_id:'c1',status:'approved',lines:[],gross:10,net:10,paid:10,account_id:''},
  {id:'lab',type:'labor',date:'2026-12-01',project_id:'p1',status:'approved',rows:[],total:70,net:70,account_id:''}];
  for(const a of S.accounts)await dbSet('accounts',a);for(const t of S.txs)await dbSet('txs',t);delete S.cfg.cashBox;perfClear();S.hlf='';go('health')});await Z();
-let r=await ev(()=>{const k={};S.txs.forEach(t=>k[t.id]=cbOut(t)?cbKind(t):'-');return{k,cards:hlAll().filter(x=>x.area==='خزائن').length,bar:!!$('cb_card'),cost:projTotals('p1').cost}});const cost=r.cost;
+let r=await ev(()=>{const k={};S.txs.forEach(t=>k[t.id]=cbOut(t)?cbKind(t):'-');return{k,sev:hlAll().filter(x=>x.area==='خزائن').every(x=>x.sev===1),cards:hlAll().filter(x=>x.area==='خزائن').length,bar:!!$('cb_card'),cost:projTotals('p1').cost}});const cost=r.cost;
 T('التصنيف',JSON.stringify(r.k)===JSON.stringify({a:'cu',b:'cu',c:'cu',d:'cu',e:'co',g:'co',i:'bk',j:'none',k:'none',l:'bk',n:'-',q:'-',w:'-',lab:'-'}),r.k);
-T('ملاحظات مجمّعة لا ملاحظة لكل حركة',r.cards===6&&r.bar,r);
+T('ملاحظة واحدة (تحسين لا خطأ) وبطاقة القرار',r.cards===1&&r.bar&&r.sev,r);
 if(process.env.SHOT)await pg.screenshot({path:process.env.SHOT,fullPage:true});
 await pg.click('[data-a=cbApply]');await Z();
-const st=()=>ev(()=>({co:accStats(acc('co')).bal,cu:accStats(acc('cu')).bal,f:accStats(acc('f')).bal,m:accStats(acc('m')).bal,cost:projTotals('p1').cost,left:S.txs.filter(cbOut).map(t=>t.id).join(),w:S.txs.find(t=>t.id==='w').account_id+S.txs.find(t=>t.id==='lab').account_id}));
-r=await st();T('العهدة خُصم منها 3700 والشركة 12000 وفيصل 6000',r.cu===46300&&r.co===88000&&r.f===84000&&r.m===0,r);T('التكلفة لم تتغير',r.cost===cost,r);T('الشيك بلا بنك محدد يبقى للاختيار، والأجور غير المصروفة لم تُمس',r.left==='l'&&r.w==='',r);
+const st=()=>ev(()=>({co:accStats(acc('co')).bal,cu:accStats(acc('cu')).bal,f:accStats(acc('f')).bal,m:accStats(acc('m')).bal,cost:projTotals('p1').cost,left:S.txs.filter(cbOut).map(t=>t.id).join(),w:S.txs.find(t=>t.id==='w').account_id+S.txs.find(t=>t.id==='lab').account_id,l:S.txs.find(t=>t.id==='l').pay_method,notes:hlAll().filter(x=>x.area==='خزائن').length}));
+r=await st();T('العهدة 3700، والشركة 12000 + شيك بلا بنك محدد 1100، وفيصل 6000',r.cu===46300&&r.co===86900&&r.f===84000&&r.m===0&&r.l==='شيك',r);T('التكلفة لم تتغير',r.cost===cost,r);T('لا شيء معلَّق، والأجور غير المصروفة لم تُمس',r.left===''&&r.w===''&&r.notes===0,r);
 r=await ev(async()=>{const d=(await S.db.collection(COL.txs).get()).docs.map(x=>x.data?x.data():x);return d.filter(t=>t.account_id==='cu').length});T('حُفظ في قاعدة البيانات',r===4,r);
-await ev(()=>saveTx({type:'expense',date:'2026-12-02',project_id:'p1',category:'x',amount:10,pay_method:'نقدي',account_id:'',desc:'مسامير'}));await ev(()=>saveTx({type:'adv',kind:'worker',party:'علي',date:'2026-12-02',project_id:'p1',amount:20,pay_method:'نقدي',account_id:'',desc:'سلفة من العهدة'}));
-r=await st();T('الجديد يُوزَّع تلقائيًا',r.co===87990&&r.cu===46280,r);
+await ev(()=>saveTx({type:'expense',date:'2026-12-02',project_id:'p1',category:'x',amount:10,pay_method:'',account_id:'',desc:'مسامير'}));await ev(()=>saveTx({type:'adv',kind:'worker',party:'علي',date:'2026-12-02',project_id:'p1',amount:20,pay_method:'',account_id:'',desc:'سلفة من العهدة'}));
+r=await st();T('الجديد يُحدَّد تلقائيًا عند الحفظ بلا زر',r.co===86890&&r.cu===46280,r);
 await ev(()=>ACT.cbUndo());await Z();r=await st();T('التراجع يعيد الأرصدة ولا يمس الجديد',r.co===99990&&r.cu===49980&&r.f===90000&&r.left.split(',').length===10,r);
 // بلا خزن: تُنشأ الخزنتان، والفترة المقفلة لا تُمس
 await ev(()=>{S.accounts=[];S.cfg.closedTo='2026-12-01';S.txs=S.txs.filter(t=>!t.account_id);S.txs.push({id:'z',type:'expense',date:'2026-12-05',amount:5,category:'x',status:'approved',desc:'من عهدة محمد عصام'},{id:'y',type:'expense',date:'2026-12-05',amount:6,category:'x',status:'approved'});perfClear();S.hlf='خزائن';render()});
-await ev(()=>ACT.cbApply());await Z();r=await ev(()=>({a:S.accounts.map(a=>a.name+accStats(a).bal),e:S.txs.find(t=>t.id==='e').account_id}));T('إنشاء الخزنتين واحترام الإقفال',r.a.join()==='عهدة محمد عصام-5,خزنة الشركة-6'&&!r.e,r);
-// المرحلة الأولى قبل الخزنة + الإيراد + السالب
-await ev(()=>{S.cfg.closedTo='';S.cfg.cashBox=null;S.accounts=[{id:'co',name:'خزنة الشركة',kind:'cash',opening:0},{id:'cu',name:'محمد عصام',kind:'cash',cust:1,opening:0},{id:'f',name:'بنك فيصل',kind:'bank',opening:0}];S.projects=[{id:'p1',name:'العميد',value:1e6,boq:[{id:'b1',name:'توريد وتركيب سيراميك حوائط',qty:1,price:1},{id:'b2',name:'توريد وتركيب سيراميك ارضيات',qty:1,price:1}]}];
- const x=(id,o)=>Object.assign({id,type:'expense',date:'2026-12-01',project_id:'p1',status:'approved',amount:100,category:'مصروفات موقع',desc:id},o);S.txs=[x('ok',{boq_id:'b1'}),x('noitem',{}),x('lost',{project_id:'zz'}),x('ind',{indirect:1}),x('gen',{project_id:''}),{id:'rv',type:'revenue',project_id:'p1',date:'2026-12-01',status:'approved',amount:1000,wh:[]}];perfClear();S.cbAll=false;render()});
-r=await ev(()=>({p:S.txs.map(cbPlace).join(),neg:hlAll().filter(x=>/سالب/.test(x.what)).length,sug:[ngSug('p1','توريد وتركيب سيراميك حوائط قاعة','توريد وتركيب سيراميك حوائط'),ngSug('p1','توريد وتركيب سيراميك')]}));
-T('المكان: مشروع/بند/غير مباشر/عام',r.p==='ok,item,proj,ok,gen,ok',r);T('المطابق حرفيًا يُربط، والملتبس يُترك',r.sug.join('|')==='b1|',r);
-await ev(()=>{$('cb_rv').value='f'});if(process.env.SHOT2)await pg.screenshot({path:process.env.SHOT2,fullPage:true});await pg.click('[data-a=cbApply]');await Z();
-r=await ev(()=>({co:accStats(acc('co')).bal,f:accStats(acc('f')).bal,left:S.txs.filter(t=>!t.account_id).map(t=>t.id).join(),neg:hlAll().filter(x=>/سالب/.test(x.what)).length}));T('يتحرك المسجَّل في مكانه والإيراد للبنك، وغيره ينتظر',r.co===-300&&r.f===1000&&r.left==='noitem,lost',r);T('لا تنبيه للسالب قبل ضبط الخزن',r.neg===0,r);
-await ev(()=>ACT.cbTune());r=await ev(()=>hlAll().filter(x=>/سالب/.test(x.what)).length);T('التنبيه يعود بعد الضبط',r===1,r);
-await ev(()=>{S.cbAll=true;render()});await ev(()=>ACT.cbApply());await Z();r=await ev(()=>accStats(acc('co')).bal);T('تحريك الكل اختياري',r===-500,r);
+await ev(()=>ACT.cbApply());await Z();r=await ev(()=>({a:S.accounts.map(a=>a.name+accStats(a).bal).sort(),e:S.txs.find(t=>t.id==='e').account_id}));T('إنشاء الخزنتين واحترام الإقفال',r.a.join()==='الخزينة الرئيسية-6,عهدة محمد عصام-5'&&!r.e,r);
+// عمود «من» في الشيت
+r=await ev(()=>{S.cfg.closedTo='';S.accounts=[{id:'co',name:'الخزينة الرئيسية',kind:'cash',opening:0},{id:'cu',name:'عهدة محمد عصام',kind:'cash',cust:1,opening:0},{id:'f',name:'بنك فيصل',kind:'bank',opening:0}];
+ const y=o=>cbKind(Object.assign({type:'expense',amount:1,status:'approved',date:'2026-12-01'},o));
+ return[y({led_from:'عهدة محمد عصام',led_doc:'مشتريات'}),y({led_from:'عهدة محمد عصام',desc:'بشيك'}),y({led_from:'مخزن المساحة',led_doc:'صرف من المخزن'}),y({led_from:'الخزينة الرئيسية',led_doc:'صرف من المخزن'}),y({led_from:'بنك فيصل شركة'}),y({led_from:'مقاولين',desc:'دفعة'}),y({led_from:'مقاولين',desc:'دفعة بشيك'}),y({led_from:'عهدة إداريه'}),y({led_doc:'صرف من المخزن'})].join()});
+T('قراءة «من»: العهدة تغلب الشيك، والمخزن بلا خزنة، والبنك بالاسم',r==='cu,cu,none,acc,bk,co,bk,co,none',r);
+// التحميل من الشيت: إكرامية بلا مشروع ← المشاريع المفتوحة، وكل صف محدد خزنته
+await ev(()=>{S.txs=[];S.projects=[{id:'p1',name:'العميد',value:0,boq:[]},{id:'p2',name:'المدرج',value:0,boq:[]},{id:'p3',name:'مغلق',value:0,boq:[],status:'closed'}];S.cfg.contractors=[];perfClear();S.led={rows:null,map:{},dm:{}};go('ledimp')});
+const TSV=['التاريخ\tالنوع\tالتصنيف\tمن\tالمشروع\tتفاصيل البند\tالمبلغ المنصرف','2026-12-01\tمشتريات\tشراء خامات\tعهدة محمد عصام\tالعميد\tاسمنت\t3000','2026-12-01\tسداد مستحقات\tصيانة\tالخزينة الرئيسية\tالمدرج\tصيانة\t1000','2026-12-02\tمصروف غير مباشر\tإكراميات\tعهدة محمد عصام\t\tإكرامية الأمن\t400','2026-12-03\tسداد مستحقات\tمرتبات\tبنك فيصل شركة\tالعميد\tمرتب\t500','2026-12-03\tصرف من المخزن\tشراء خامات\tمخزن المساحة\tالمدرج\tمواسير\t200'].join('\n');
+await ev(t=>{$('led_ta').value=t;ACT.ledRead();S.led.map['العميد']='p1';S.led.map['المدرج']='p2'},TSV);await ev(()=>ACT.ledGo());await Z();
+r=await ev(()=>({tip:S.txs.filter(t=>t.tip_of).map(t=>t.project_id+':'+t.amount+':'+aname(t.account_id)).sort().join(),cost:projTotals('p1').cost+projTotals('p2').cost+projTotals('p3').cost,left:S.txs.filter(t=>cbOut(t)).length,cu:accStats(acc('cu')).bal,co:accStats(acc('co')).bal,f:accStats(acc('f')).bal,notes:hlAll().filter(x=>x.area==='خزائن').length,done:/إكرامية/.test(S.led.done)}));
+T('الإكرامية بلا مشروع على العميد والمدرج بنسبة تكلفتهما حتى تاريخها (3000:1000) ومن العهدة',r.tip==='p1:300:عهدة محمد عصام,p2:100:عهدة محمد عصام'&&r.done,r);T('كل التكلفة على المشاريع 5100',r.cost===5100,r);
+T('لا مصروف معلّق ولا ملاحظة خزائن',r.left===0&&r.notes===0&&r.cu===-3400&&r.co===-1000&&r.f===-500,r);
+// إعادة تحميل نفس الشيت: لا تكرار
+await ev(()=>{S.led={rows:null,map:{},dm:{}};go('ledimp')});await ev(t=>{$('led_ta').value=t;ACT.ledRead();S.led.map['العميد']='p1';S.led.map['المدرج']='p2'},TSV);await ev(()=>ACT.ledGo());await Z();
+r=await ev(()=>({n:S.txs.length,cost:projTotals('p1').cost+projTotals('p2').cost}));T('إعادة التحميل بلا تكرار',r.n===6&&r.cost===5100,r);
+// محمّل قبل القاعدة: إعادة تحميل الشيت تكمل «من»، وإكرامية قديمة بلا مشروع تُوزَّع بضغطة ويمكن التراجع
+await ev(()=>{S.txs.forEach(t=>{t.account_id='';delete t.no_acct;delete t.led_from;t.pay_method=''});const g=S.txs.filter(t=>t.tip_of);const k=g.find(t=>!/#/.test(t.imp_key));S.txs=S.txs.filter(t=>!t.tip_of||t===k);Object.assign(k,{project_id:'',amount:400,indirect:1,desc:'إكرامية الأمن'});delete k.tip_of;perfClear()});
+r=await ev(()=>({n:hlAll().filter(x=>x.area==='خزائن').map(x=>x.sev+x.what).join('|'),cost:projTotals('p1').cost+projTotals('p2').cost}));T('القديم بلا «من»: لا تخمين، بل ملاحظة تحسين لإعادة تحميل الشيت + الإكرامية',r.n.split('|').length===2&&r.n.split('|').every(x=>/^1/.test(x))&&/عمود «من»/.test(r.n)&&r.cost===4700,r);
+r=await ev(()=>{S.hlf='خزائن';go('health');return{bar:/أعد تحميل نفس الشيت/.test($('cb_card').textContent),plan:cbPlan().n,g:Object.keys(cbPlan().G).join()}});T('بلا «من» لا تخمين، إلا الواضح من نوعه (صرف من المخزن)',r.bar&&r.plan===1&&r.g==='none',r);
+await ev(()=>{S.led={rows:null,map:{},dm:{}};go('ledimp')});await ev(t=>{$('led_ta').value=t;ACT.ledRead();S.led.map['العميد']='p1';S.led.map['المدرج']='p2'},TSV);await ev(()=>ACT.ledGo());await Z();
+r=await ev(()=>({from:S.txs.filter(t=>t.led_from).length,cu:accStats(acc('cu')).bal,n:S.txs.length}));T('إعادة التحميل تكمل «من» وتحدد الخزنة بلا تكرار',r.from===5&&r.cu===-3400&&r.n===5,r);
+await ev(()=>{S.hlf='خزائن';render()});await ev(()=>ACT.cbApply());await Z();
+r=await ev(()=>({cost:projTotals('p1').cost+projTotals('p2').cost,n:S.txs.length,notes:hlAll().filter(x=>x.area==='خزائن').length}));T('توزيع الإكرامية القديمة بضغطة',r.cost===5100&&r.n===6&&r.notes===0,r);
+await ev(()=>ACT.cbUndo());await Z();r=await ev(()=>({cost:projTotals('p1').cost+projTotals('p2').cost,n:S.txs.length,gen:S.txs.filter(t=>!t.project_id).map(t=>t.amount).join()}));T('التراجع يعيد الإكرامية مصروفًا عامًا',r.cost===4700&&r.n===5&&r.gen==='400',r);
+// الرصيد السالب لا يُنبَّه قبل ضبط الخزن
+r=await ev(()=>hlAll().filter(x=>/سالب/.test(x.what)&&x.area==='خزائن').length);T('لا تنبيه للسالب قبل ضبط الخزن',r===0,r);
+await ev(()=>ACT.cbTune());r=await ev(()=>hlAll().filter(x=>/سالب/.test(x.what)&&x.area==='خزائن').length);T('التنبيه يعود بعد الضبط',r>=1,r);
 r=await ev(()=>{S.role='engineer';render();return!!$('cb_card')});T('لا تظهر لغير المالية',!r,r);
 console.log('نجح',ok,'فشل',bad);await b.close();process.exit(bad?1:0)})();
