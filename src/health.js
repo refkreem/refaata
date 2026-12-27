@@ -3,7 +3,7 @@ MENU.push(['health','🩺','سلامة النظام','fin','التقارير و�
 (function(){var h8=HUBS.filter(function(x){return x.id==='h8'})[0];if(h8)h8.v.unshift('health');HUB_SHORT.health='سلامة النظام'})();
 function hlNorm(s){return String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[ًٌٍَُِّْ]/g,'').replace(/\s+/g,' ').trim()}
 /* مدفوعة أو محصَّلة بلا حساب. المنصرف منها يُجمَّع في cashbox.js بدل ملاحظة لكل حركة */
-function hlNoAcc(t){return cbOut(t)||(['revenue','adv'].indexOf(t.type)>=0&&(t.type==='revenue'||t.kind==='repay')&&t.status!=='cancelled'&&t.status!=='rejected'&&paidTx(t)>0&&!t.account_id&&!t.no_acct&&t.pay_method!=='آجل'&&!t.payroll_id)}
+function hlNoAcc(t){return cbOut(t)||cbIn(t)}
 function hlAll(){var o=[],T=today(),tomorrow=new Date(Date.now()+864e5*2).toISOString().slice(0,10);
  function A(sev,area,what,why,right,act,p,lbl){o.push({sev:sev,area:area,what:what,why:why,right:right,act:act||'',p:p||'',lbl:lbl||'فتح'})}
 
@@ -15,7 +15,6 @@ function hlAll(){var o=[],T=today(),tomorrow=new Date(Date.now()+864e5*2).toISOS
   if(!(amt>0)&&['expense','purchase','revenue','payment','sub','adv'].indexOf(t.type)>=0)A(2,'مبالغ','«'+nm+'» مبلغها صفر أو سالب','حركة بلا قيمة تزيد الزحام ولا تغيّر أي رصيد','احذفها أو اكتب المبلغ الصحيح','txEdit',t.id,'تعديل');
   if(t.date&&t.date>tomorrow)A(2,'تواريخ','«'+nm+'» بتاريخ مستقبلي '+t.date,'تدخل في تقارير فترة لم تحدث بعد وتُربك الأسبوع الجاري','صحّح التاريخ إلى يوم حدوثها الفعلي','txEdit',t.id,'تعديل');
   if(!t.date||!/^\d{4}-\d{2}-\d{2}$/.test(t.date))A(3,'تواريخ','حركة بلا تاريخ صحيح: «'+nm+'»','لا تظهر في أي تقرير فترة أو كشف حساب','اكتب تاريخها','txEdit',t.id,'تعديل');
-  if(hlNoAcc(t)&&!cbOut(t))A(2,'خزائن','«'+nm+'» ('+fmt(paidTx(t))+') بلا حساب خزينة/بنك','أرصدة الخزائن والبنوك لا تعكس هذه الحركة فيظهر رصيد أعلى أو أقل من الحقيقة','اختر الحساب الذي خرج منه (أو دخل إليه) المبلغ','txEdit',t.id,'تعديل');
   if(t.type==='expense'&&!t.project_id&&amt>0&&!t.category)A(1,'تصنيف','مصروف عام بلا تصنيف: «'+nm+'»','لن يظهر في تحليل المصروفات العامة حسب البند','اختر التصنيف (إيجار، مرتبات إدارية…)','txEdit',t.id,'تعديل');
   if(t.type==='purchase'&&t.to_stock&&!(t.lines||[]).some(function(l){return l.item&&num(l.qty)>0}))A(2,'مخزن','فاتورة «للمخزن» بلا أصناف بكميات','لن تدخل أي كمية المخزن رغم أنها لا تُحمَّل على مشروع — فتضيع التكلفة من الحسابين','أضف الأصناف والكميات أو اختر المشروع','txEdit',t.id,'تعديل')});
  /* مكررات محتملة */
@@ -23,7 +22,7 @@ function hlAll(){var o=[],T=today(),tomorrow=new Date(Date.now()+864e5*2).toISOS
  Object.keys(seen).forEach(function(k){var L=seen[k];if(L.length>1)A(1,'مكرر','احتمال تكرار: '+L.length+' حركات متطابقة — «'+describe(L[0])+'» '+fmt(sumTx(L[0]))+' بتاريخ '+L[0].date,'التكرار يضاعف التكلفة أو الإيراد ويقلّل الربح (أو يرفعه) بلا حقيقة','إن كانت مكررة بالخطأ احذف الزائد؛ وإن كانت حقيقية فتجاهل','healthDup',L.slice(1).map(function(x){return x.id}).join(','),'حذف الزائد')});
  /* خزائن */
  cbNotes(A);
- S.accounts.forEach(function(a){var b=accStats(a).bal;if(b<-0.5)A(3,'خزائن','رصيد «'+a.name+'» سالب '+fmt(b),'لا يمكن أن يكون في الخزينة أقل من صفر: يعني حركة وارد ناقصة أو مصروف زائد أو رصيد افتتاحي خاطئ','راجع الرصيد الافتتاحي وسجّل التحويل/الإيداع الناقص','go','accounts','الحسابات')});
+ if(cbTuned())S.accounts.forEach(function(a){var b=accStats(a).bal;if(b<-0.5)A(3,'خزائن','رصيد «'+a.name+'» سالب '+fmt(b),'لا يمكن أن يكون في الخزينة أقل من صفر: يعني حركة وارد ناقصة أو مصروف زائد أو رصيد افتتاحي خاطئ','راجع الرصيد الافتتاحي وسجّل التحويل/الإيداع الناقص','go','accounts','الحسابات')});
  /* موردون */
  var sn={};(S.cfg.suppliers||[]).forEach(function(n){var k=hlNorm(n);(sn[k]=sn[k]||[]).push(n)});Object.keys(sn).forEach(function(k){if(sn[k].length>1)A(2,'موردون','مورد مكرر بأسماء متقاربة: '+sn[k].join(' / '),'يتشتت كشف حساب المورد على اسمين فلا يظهر رصيده الحقيقي','ادمجهم في اسم واحد من شاشة «الموردون»','go','suppliers','الموردون')});
  (S.cfg.suppliers||[]).forEach(function(n){var l=supplierLedger(n);if(l.bal<-0.5)A(2,'موردون','المورد «'+n+'» رصيده بالسالب '+fmt(l.bal)+' (دفعنا أكثر من فواتيره)','قد يكون سداد بلا فاتورة مسجّلة أو فاتورة ناقصة، فيُعتبر المورد مديونًا لنا','سجّل الفاتورة الناقصة أو راجع دفعة السداد','go','suppliers','الموردون')});

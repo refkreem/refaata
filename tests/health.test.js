@@ -3,7 +3,7 @@ let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('✗',n,JSON.s
 (async()=>{const b=await chromium.launch({args:['--no-sandbox']});const pg=await(await b.newContext({viewport:{width:1300,height:900}})).newPage();
 pg.on('pageerror',e=>{bad++;console.log('PAGEERR',e.message)});pg.on('dialog',d=>d.accept());
 await pg.route(/gstatic|cdnjs|googleapis|jsdelivr/,r=>r.abort());await pg.goto('file://'+process.cwd()+'/index.html');await pg.waitForFunction(()=>window.S&&S.db);
-const r=await pg.evaluate(async()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.accounts=[{id:'ac',name:'خزينة',type:'cash',open:0}];S.cfg.suppliers=['مورد','مورد '];
+const r=await pg.evaluate(async()=>{S.user='a@x.com';S.role='admin';S.cfg.cashTuned=true;window.toast=()=>{};S.accounts=[{id:'ac',name:'خزينة',type:'cash',open:0}];S.cfg.suppliers=['مورد','مورد '];
 S.projects=[{id:'p1',name:'أ',value:100,boq:[]}];
 S.txs=[{id:'a',type:'expense',project_id:'zz',amount:50,date:'2026-12-01',status:'approved',account_id:'ac',category:'x'},
 {id:'b',type:'expense',project_id:'p1',amount:500,date:'2026-12-01',status:'approved',category:'x',desc:'د'},
