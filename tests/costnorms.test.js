@@ -50,7 +50,7 @@ let P = 0, F = 0; const T = (n, c, x) => { if (c) { P++; console.log('✓', n) }
   T('زر من المقاول الذكي إلى أسعار التكلفة', await ev(() => document.querySelector('#main').innerHTML.includes("go('costnorms')")));
   // الشاشة
   await ev(() => go('costnorms')); await pg.waitForTimeout(150);
-  T('الشاشة في تبويبات المالية', await ev(() => HUBS.filter(h => h.id === 'h7')[0].v.indexOf('costnorms') >= 0));
+  T('الشاشة في تبويبات المالية', await ev(() => toolIds().indexOf('costnorms') >= 0));
   T('الشاشة تعرض القاموس وسطور التنبيه', await ev(() => { const t = document.querySelector('#main').textContent; return t.includes('قاموس أسعار التكلفة') && t.includes('أسعار وحدة خارج') }));
   await ev(() => { S.lf.cn = { p: 'p1' }; render() });
   T('اختيار مشروع يعرض سقف البند', await ev(() => document.querySelector('#main').textContent.includes('143,000')));

@@ -21,7 +21,7 @@ T('الإجمالي العام 9200',t.T.pay===9200,t.T);
 T('إجمالي المقاول على مشروعين',t.bc[0][0]==='مقاول ألوميتال'&&t.bc[0][1]===4000&&t.bc[0][2]===2,t.bc);
 T('العهدة: 1000 + 500 − 400 = 1100',t.cu.open===1000&&t.cu.inn===500&&t.cu.out===400&&t.cu.close===1100,t.cu);
 T('الشاشة تعرض لوحة الإجماليات وتبويب مركز الصرف',await pg.evaluate(()=>{var m=document.getElementById('main').innerHTML;return m.includes('لوحة الإجماليات')&&m.includes('إجمالي حساب كل مقاول')&&m.includes('wktabs')}));
-T('مدرجة في الشاشات الرئيسية',await pg.evaluate(()=>HUBS.some(h=>h.v.indexOf('thu')>=0)&&MENU.some(m=>m[0]==='thu')));
+T('مدرجة في الشاشات الرئيسية',await pg.evaluate(()=>toolIds().indexOf('thu')>=0&&MENU.some(m=>m[0]==='thu')));
 const off=await pg.evaluate(()=>{S.thu.ot=false;var x=thuTot(thuData('2026-12-16').L).w;S.thu.ot=true;return x});
 T('إيقاف احتساب السهرات يرجع لإجمالي الشيت',off===3700,off);
 const ex=await pg.evaluate(async()=>{var D=thuData('2026-12-16'),k=D.C.filter(o=>o.pid==='p2')[0].key;ACT.thuEx(k);await new Promise(r=>setTimeout(r,50));var a=thuTot(thuData('2026-12-16').L).pay;ACT.thuEx(k);await new Promise(r=>setTimeout(r,50));return[a,thuTot(thuData('2026-12-16').L).pay]});

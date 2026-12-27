@@ -10,7 +10,7 @@ function dxDraftSet(v){try{if(v)localStorage.setItem('dx_draft_'+S.user,JSON.str
 S.dx={photos:[],busy:false};
 function dxRead(){return{date:v$('dx_date'),project_id:v$('dx_proj'),account_id:v$('dx_acc'),desc:v$('dx_desc').trim(),supplier:v$('dx_sup').trim(),category:v$('dx_cat'),qty:v$('dx_qty'),unit:v$('dx_unit'),price:v$('dx_price'),amount:v$('dx_amt'),boq_id:v$('dx_boq')}}
 function dxTotal(){var q=num(v$('dx_qty')),p=num(v$('dx_price'));if(q&&p){$('dx_amt').value=r2(q*p)}}
-ACT.dxCalc=dxTotal;
+
 ACT.dxBoq=function(){var p=v$('dx_proj');$('dx_boq').innerHTML=boqOpts(p,'')};
 ACT.dxPhoto=async function(){var fs=Array.prototype.slice.call($('dx_ph').files||[]);for(var f of fs){if(S.dx.photos.length>=3){toast('الحد 3 مرفقات');break}S.dx.photos.push(await srShrink(f))}$('dx_pc').textContent=S.dx.photos.length+' مرفق'};
 ACT.dxDraft=function(){var d=dxRead();d.photos=S.dx.photos;dxDraftSet(d);toast('تم حفظ المسودة على هذا الجهاز')};

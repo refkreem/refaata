@@ -9,13 +9,13 @@ await ev(async()=>{S.user='a@x.com';S.role='admin';window.toast=()=>{};S.account
  await saveTx({type:'purchase',date:today(),project_id:'p1',supplier:'مورد',lines:[{item:'سيراميك مقاس 60',unit:'م2',qty:50,price:200},{item:'مادة غير معروفة',unit:'ك',qty:1,price:100,boq_id:'b1'}],total:10100,paid:10100,account_id:'cash',cat:'مواد'});
  await saveTx({type:'expense',date:today(),project_id:'p1',category:'وقود',amount:500,desc:'بنزين',pay_method:'نقدي',account_id:'cash'});
  await saveTx({type:'expense',date:today(),project_id:'p1',category:'مصروفات موقع',amount:700,desc:'لحام',pay_method:'نقدي',account_id:'cash'});
- go('mgr')});
+ go('home')});
 const a=await ev(()=>({n:ngSlots().length,ban:/لم يُربط ببند مقايسة/.test(document.querySelector('#main').innerText),sug:ngSug('p1','سيراميك مقاس 60')}));
-T('سطران بلا بند (وقود معفى)',a.n===2,a);T('التنبيه الأحمر يظهر في كل شاشة',a.ban,a);T('اقتراح تلقائي للسيراميك',a.sug==='b2',a.sug);
+T('سطران بلا بند (وقود معفى)',a.n===2,a);T('التنبيه الأحمر يظهر في الرئيسية وشاشات التكلفة',a.ban,a);T('اقتراح تلقائي للسيراميك',a.sug==='b2',a.sug);
 await ev(()=>ACT.ngOpen());const sel=await ev(()=>[...document.querySelectorAll('.ng_s')].map(e=>e.value));T('الاقتراح محدد مسبقًا',sel[0]==='b2',sel);
 await pg.selectOption('.ng_s[data-i="1"]','__ind');await pg.click('#msaveBtn');await pg.waitForTimeout(300);
 const r=await ev(()=>({n:ngSlots().length,pl:S.txs.find(t=>t.type==='purchase').lines[0].boq_id,ind:S.txs.find(t=>t.desc==='لحام').indirect}));
-T('الربط حُفظ والغير مباشر معفى',r.n===0&&r.pl==='b2'&&r.ind===1,r);T('التنبيه يختفي',await ev(()=>{go('mgr');return!/لم يُربط ببند/.test(document.querySelector('#main').innerText)}));
+T('الربط حُفظ والغير مباشر معفى',r.n===0&&r.pl==='b2'&&r.ind===1,r);T('التنبيه يختفي',await ev(()=>{go('home');return!/لم يُربط ببند/.test(document.querySelector('#main').innerText)}));
 // كميات إضافية وميزانيات
 await ev(async()=>{await saveTx({type:'progress',date:today(),project_id:'p1',boq_id:'b1',qty:130});S.vp='p1';S.tab='boq';S.boqView='cost';go('projects','p1','boq')});
 const o=await ev(()=>{var p=proj('p1'),b=p.boq[0];return{ov:bvOver(p,b),row:bvRow(p,b).msg,bud0:boqBudget(b)}});T('كمية منفذة تتجاوز العقد 30',o.ov===30&&/تتجاوز العقد/.test(o.row),o);
