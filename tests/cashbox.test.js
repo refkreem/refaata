@@ -25,11 +25,11 @@ await ev(async()=>{S.user='a@x.com';S.role='admin';S.accounts=[{id:'co',name:'ا
  for(const a of S.accounts)await dbSet('accounts',a);for(const t of S.txs)await dbSet('txs',t);delete S.cfg.cashBox;perfClear();S.hlf='';go('health')});await Z();
 let r=await ev(()=>{const k={};S.txs.forEach(t=>k[t.id]=cbOut(t)?cbKind(t):'-');return{k,sev:hlAll().filter(x=>x.area==='خزائن').every(x=>x.sev===1),cards:hlAll().filter(x=>x.area==='خزائن').length,bar:!!$('cb_card'),cost:projTotals('p1').cost}});const cost=r.cost;
 T('التصنيف',JSON.stringify(r.k)===JSON.stringify({a:'cu',b:'cu',c:'cu',d:'cu',e:'co',g:'co',i:'bk',j:'none',k:'none',l:'bk',n:'-',q:'-',w:'-',lab:'-'}),r.k);
-T('ملاحظة واحدة (تحسين لا خطأ) وبطاقة القرار',r.cards===1&&r.bar&&r.sev,r);
+T('ملاحظة واحدة (تحسين لا خطأ) وبطاقة القرار',r.cards===2&&r.bar&&r.sev,r);
 if(process.env.SHOT)await pg.screenshot({path:process.env.SHOT,fullPage:true});
 await pg.click('[data-a=cbApply]');await Z();
 const st=()=>ev(()=>({co:accStats(acc('co')).bal,cu:accStats(acc('cu')).bal,f:accStats(acc('f')).bal,m:accStats(acc('m')).bal,cost:projTotals('p1').cost,left:S.txs.filter(cbOut).map(t=>t.id).join(),w:S.txs.find(t=>t.id==='w').account_id+S.txs.find(t=>t.id==='lab').account_id,l:S.txs.find(t=>t.id==='l').pay_method,notes:hlAll().filter(x=>x.area==='خزائن').length}));
-r=await st();T('العهدة 3700، والشركة 12000 + شيك بلا بنك محدد 1100، وفيصل 6000',r.cu===46300&&r.co===86900&&r.f===84000&&r.m===0&&r.l==='شيك',r);T('التكلفة لم تتغير',r.cost===cost,r);T('لا شيء معلَّق، والأجور غير المصروفة لم تُمس',r.left===''&&r.w===''&&r.notes===0,r);
+r=await st();T('العهدة 3700، والشركة 12000 + شيك بلا بنك محدد 1100، وفيصل 6000',r.cu===46300&&r.co===86900&&r.f===84000&&r.m===0&&r.l==='شيك',r);T('التكلفة لم تتغير',r.cost===cost,r);T('لا شيء معلَّق، والأجور غير المصروفة لم تُمس',r.left===''&&r.w===''&&r.notes===1,r);
 r=await ev(async()=>{const d=(await S.db.collection(COL.txs).get()).docs.map(x=>x.data?x.data():x);return d.filter(t=>t.account_id==='cu').length});T('حُفظ في قاعدة البيانات',r===4,r);
 await ev(()=>saveTx({type:'expense',date:'2026-12-02',project_id:'p1',category:'x',amount:10,pay_method:'',account_id:'',desc:'مسامير'}));await ev(()=>saveTx({type:'adv',kind:'worker',party:'علي',date:'2026-12-02',project_id:'p1',amount:20,pay_method:'',account_id:'',desc:'سلفة من العهدة'}));
 r=await st();T('الجديد يُحدَّد تلقائيًا عند الحفظ بلا زر',r.co===86890&&r.cu===46280,r);
@@ -64,5 +64,15 @@ await ev(()=>ACT.cbUndo());await Z();r=await ev(()=>({cost:projTotals('p1').cost
 // الرصيد السالب لا يُنبَّه قبل ضبط الخزن
 r=await ev(()=>hlAll().filter(x=>/سالب/.test(x.what)&&x.area==='خزائن').length);T('لا تنبيه للسالب قبل ضبط الخزن',r===0,r);
 await ev(()=>ACT.cbTune());r=await ev(()=>hlAll().filter(x=>/سالب/.test(x.what)&&x.area==='خزائن').length);T('التنبيه يعود بعد الضبط',r>=1,r);
+// مراجعة: ما عيّنته النسخة الأولى يُصحَّح بإعادة التحميل، واليدوي لا يُمس، و«من» الصريح يغلب ذكر الاسم
+await ev(()=>{S.cfg.cashBox={co:'co',cu:'cu',bk:{}};S.accounts.find(a=>a.id==='f').name='بنك فيصل شركة';S.txs=[];S.projects=[{id:'p1',name:'العميد',value:0,boq:[]},{id:'p2',name:'المدرج',value:0,boq:[]}];perfClear()});
+const RL=async()=>{await ev(()=>{S.led={rows:null,map:{},dm:{}};go('ledimp')});await ev(t=>{$('led_ta').value=t;ACT.ledRead();S.led.map['العميد']='p1';S.led.map['المدرج']='p2'},TSV);await ev(()=>ACT.ledGo());await Z()};await RL();
+await ev(()=>{S.txs.filter(t=>!/#/.test(t.imp_key)).forEach((t,i)=>{delete t.led_from;delete t.cb_auto;delete t.no_acct;t.account_id='co';t.pay_method='نقدي';if(t.desc!=='صيانة'){t.cb_pm=1;t.cb_batch='2026-12-27T01:30:00Z'}else{t.account_id='f';t.updated='z'}});perfClear()});
+r=await ev(()=>projTotals('p1').cost+projTotals('p2').cost);await RL();
+r=await ev(c=>({c:projTotals('p1').cost+projTotals('p2').cost===c,n:S.txs.length,m:S.txs.map(t=>(t.account_id||'-')).sort().join()}),r);T('إعادة التحميل تصحّح التعيين الخاطئ القديم وتترك اليدوي',r.c&&r.n===6&&r.m==='-,cu,cu,cu,f,f',r);
+r=await ev(()=>{const y=o=>{const t=Object.assign({type:'expense',amount:1,status:'approved',date:'2026-12-01',project_id:'p1',account_id:''},o);cbFill(t);return t.account_id+':'+t.pay_method};return[y({led_from:'الشركة'}),y({led_from:'بنك فيصل',desc:'توريد استلام محمد عصام'}),y({led_from:'الخزينة الرئيسية',desc:'صرف من عهدة محمد عصام'}),y({led_from:'عهدة إدارية',led_doc:'عهدة إدارية'}),y({led_from:'الخزينة الرئيسية',desc:'دفعة بشيك'}),y({led_from:'عهدة محمد عصام',desc:'بشيك'})].join()});
+T('حالات «من»',r==='co:نقدي,f:تحويل بنكي,cu:نقدي,co:نقدي,co:شيك,cu:نقدي',r);
+await ev(()=>{S.txs.push({id:'rv',type:'revenue',project_id:'p1',date:'2026-12-01',status:'approved',amount:1000,wh:[],desc:'مستخلص'});perfClear();S.hlf='خزائن';go('health')});await ev(()=>{$('cb_rv').value='f'});const bf=await ev(()=>accStats(acc('f')).bal);await ev(()=>ACT.cbRvGo());await Z();
+r=await ev(b=>({d:accStats(acc('f')).bal-b,left:cbRv().length}),bf);T('الإيراد يظهر ويُضاف للحساب المختار',r.d===1000&&r.left===0,r);await ev(()=>ACT.cbUndo());await Z();r=await ev(b=>accStats(acc('f')).bal-b,bf);T('التراجع عن الإيراد',r===0,r);
 r=await ev(()=>{S.role='engineer';render();return!!$('cb_card')});T('لا تظهر لغير المالية',!r,r);
 console.log('نجح',ok,'فشل',bad);await b.close();process.exit(bad?1:0)})();
