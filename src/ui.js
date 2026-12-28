@@ -160,9 +160,12 @@ function boqForm(b){var p=proj(S.vp);var groups=boqCats();
  init:function(){$('b_name').oninput=function(){if(!$('b_group').value||$('b_group').dataset.auto){var t=boqTrade(this.value);$('b_group').value=t;$('b_group').dataset.auto=t?'1':''}};$('b_group').oninput=function(){this.dataset.auto=''};var f=function(){var q=num(v$('b_qty'));$('b_val').textContent=fmt(q*num(v$('b_price')));$('b_bud').textContent=fmt(q*(num(v$('b_cost'))||num(v$('b_price'))))};['b_qty','b_price','b_cost'].forEach(function(i){$(i).oninput=f});f()}})}
 ACT.boqDel=async function(id){var p=proj(S.vp);var use=itemUse(p.id,id).total;if(!confirm(use?'عليه تكاليف '+fmt(use)+'؛ بعد الحذف ستظهر كتكاليف غير مربوطة ببند. متابعة؟':'حذف هذا البند؟'))return;p.boq=p.boq.filter(function(x){return x.id!==id});await dbSet('projects',p);closeModal();render()};
 ACT.boqClear=async function(){var p=proj(S.vp);if(!p.boq.length||!confirm('مسح كل بنود مقايسة "'+p.name+'"؟'))return;p.boq=[];await dbSet('projects',p);render()};
-function boqColMap(r){var m={code:-1,group:-1,name:-1,unit:-1,qty:-1,price:-1};r.forEach(function(t,i){if(!t)return;
+function boqColMap(r){var m={code:-1,group:-1,name:-1,unit:-1,qty:-1,price:-1};r=r.map(function(t){return String(t||'').replace(/ـ/g,'').trim()});r.forEach(function(t,i){if(!t)return;
  if(m.qty<0&&/كمي|qty|quantity/i.test(t))m.qty=i;else if(m.price<0&&/فئ|سعر|price|rate/i.test(t))m.price=i;else if(m.unit<0&&/وحد|unit/i.test(t))m.unit=i;else if(m.group<0&&/باب|مجموعة|قسم/.test(t))m.group=i;
- else if(m.name<0&&/وصف|بيان|الاعمال|الأعمال|اسم البند|description|item/i.test(t))m.name=i;else if(m.code<0&&/^(م|رقم|كود|بند|رقم البند|مسلسل|code|no)\.?$/i.test(t))m.code=i});return m}
+ else if(m.name<0&&/وصف|بيان|الاعمال|الأعمال|اسم البند|description|item/i.test(t))m.name=i;else if(m.code<0&&/^(م|رقم|كود|بند|رقم البند|مسلسل|code|no)\.?$/i.test(t))m.code=i});
+ /* عمود وصف باسم آخر: «البند» بجوار «مسلسل»، «الصنف»، «التوصيف»… */
+ if(m.name<0){var us=[m.code,m.group,m.unit,m.qty,m.price];r.forEach(function(t,i){if(m.name<0&&us.indexOf(i)<0&&/^(ال)?(بند|صنف|توصيف|شرح|نوع)|توصيف|الاصناف|الأصناف/.test(t)&&!/رقم/.test(t))m.name=i})}
+ return m}
 function boqSmartParse(aoa){var cl=function(c){return String(c==null?'':c).replace(/\s+/g,' ').trim()};var pn=function(v){var x=parseFloat(String(v==null?'':v).replace(/[,٬\s]/g,''));return isNaN(x)?NaN:x};
  var rows=aoa.map(function(r){return(r||[]).map(cl)});var hdr=-1,map=null;
  for(var i=0;i<Math.min(rows.length,30);i++){var m=boqColMap(rows[i]);if(m.qty>=0&&(m.name>=0||m.code>=0)){hdr=i;map=m;break}}
