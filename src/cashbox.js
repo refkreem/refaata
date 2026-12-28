@@ -11,7 +11,7 @@ function cbOut(t){if(!t||cbPre(t)||t.account_id||t.no_acct||t.payroll_id||t.pay_
  if(t.type==='sub'){if(t.imp_key&&!isLedTx(t))return false}else if(['expense','purchase','payment','adv'].indexOf(t.type)<0||(t.type==='adv'&&t.kind==='repay'))return false;
  if(t.type==='purchase'&&t.to_stock&&!num(t.paid))return false;return paidTx(t)>0}
 /* وارد بلا حساب: إيراد محصَّل أو رد سلفة */
-function cbIn(t){return!!t&&!cbPre(t)&&(t.type==='revenue'||(t.type==='adv'&&t.kind==='repay'))&&!t.account_id&&!t.no_acct&&t.pay_method!=='آجل'&&t.status!=='cancelled'&&t.status!=='rejected'&&paidTx(t)>0}
+function cbIn(t){return!!t&&!cbPre(t)&&(t.type==='revenue'||t.ret_in||(t.type==='adv'&&t.kind==='repay'))&&!t.account_id&&!t.no_acct&&t.pay_method!=='آجل'&&t.status!=='cancelled'&&t.status!=='rejected'&&(t.ret_in?-paidTx(t):paidTx(t))>0}
 /* المرحلة الأولى قبل الخزنة: الحركة مسجلة في مكانها = مشروع قائم وبند (أو غير مباشر/مصروف عام بلا مشروع). الإيراد يلزمه المشروع فقط */
 function cbPlace(t){if(t.project_id&&!proj(t.project_id))return'proj';if(!t.project_id)return t.type==='revenue'?'proj':'gen';if(t.type==='revenue')return'ok';var o=[];ngSlotsTx(t,o);return o.length?'item':'ok'}
 function cbReady(t){var p=cbPlace(t);return p==='ok'||p==='gen'}

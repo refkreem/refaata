@@ -14,9 +14,10 @@ pad.addEventListener('click',function(ev){var b=ev.target.closest('[data-nv]');i
 /* --- أثر العملية --- */
 function box(){var mb=$('mbody');if(!mb)return null;var b=$('impact');if(!b){b=document.createElement('div');b.id='impact';b.className='impact';mb.appendChild(b)}return b}
 function calc(){var m=$('modal');if(!m||!m.classList.contains('show')||!$('t_amt')){var o=$('impact');if(o)o.remove();return}
- var title=(m.querySelector('.mhead span')||{}).textContent||'',amt=num(v$('t_amt'));var inn=/تحصيل|إيراد|دفعة مستلمة/.test(title),pid=$('t_proj')?v$('t_proj'):'',acc=$('f_acc')?v$('f_acc'):'',pm=$('f_pm')?v$('f_pm'):'',d=$('t_date')?v$('t_date'):'',L=[];
+ var title=(m.querySelector('.mhead span')||{}).textContent||'',amt=num(v$('t_amt'));var inn=/تحصيل|إيراد|دفعة مستلمة/.test(title),pid=$('t_proj')?v$('t_proj'):'',acc=$('f_acc')?v$('f_acc'):'',pm=$('f_pm')?v$('f_pm'):'',d=$('t_date')?v$('t_date'):'',L=[],rt=!!($('t_ret')&&$('t_ret').checked);
  if(!(amt>0)){var o=$('impact');if(o)o.remove();return}
- if(inn){L.push(['gd','✔ يُحسب كإيراد/تحصيل'+(pid?' على «'+h(pname(pid))+'»':'')+' بمبلغ <b>'+fmt(amt)+'</b>'+(pid?' ويرفع ما حُصّل من العميل':'')]);}
+ if(rt){L.push(['gd','✔ مرتجع: يُنقص '+(pid?'تكلفة «'+h(pname(pid))+'»':'المصروفات العامة')+' بمقدار <b>'+fmt(amt)+'</b> ولا يُحسب إيرادًا']);inn=true}
+ else if(inn){L.push(['gd','✔ يُحسب كإيراد/تحصيل'+(pid?' على «'+h(pname(pid))+'»':'')+' بمبلغ <b>'+fmt(amt)+'</b>'+(pid?' ويرفع ما حُصّل من العميل':'')]);}
  else if(/مصروف/.test(title)||/فاتورة مشتريات/.test(title)||/سداد|مقاول|مورد/.test(title)){
   if(/فاتورة مشتريات/.test(title)&&!pid)L.push(['gd','📦 بلا مشروع ← تدخل المخزن ولا تُحمَّل تكلفة الآن؛ تُحمَّل على المشاريع عند الصرف من المخزن']);
   else if(pid&&!/سداد/.test(title))L.push(['gd','✔ تُحمَّل كتكلفة على «'+h(pname(pid))+'» فتنقص ربحيته بمقدار <b>'+fmt(amt)+'</b>']);

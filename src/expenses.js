@@ -9,11 +9,11 @@ var EXP_LIST_TYPES=['purchase','stock','sub','labor','expense','payment','adv','
 function expAmt(t){return t.type==='whx'?num(t.amount):t.type==='payroll'?num(t.total):t.type==='stock'?num(t.amount):sumTx(t)}
 function expPaid(t){return t.type==='stock'||t.type==='whx'?num(t.amount):paidTx(t)}
 /* النوع = طبيعة العملية (قائمة ثابتة). التصنيف / الحساب = على ماذا صُرف (قابل للإضافة). لا يظهر أحدهما في قائمة الآخر. */
-var EXP_KINDS={purchase:'مشتريات',sub:'مستخلص مقاول',labor:'عمالة',payroll:'كشف رواتب','x:item':'مصروف مباشر على بند','x:proj':'مصروف مشروع بلا بند','x:ind':'مصروف غير مباشر','x:co':'مصروف شركة','x:ref':'تأمين مسترد',stock:'صرف من المخزن',payment:'سداد مستحقات',adv:'سلفة / دفعة مقدمة',whx:'استقطاع من المستخلص'};
-var EXP_KGRP=[['أعمال وتوريدات',['purchase','sub','labor','payroll']],['مصروفات',['x:item','x:proj','x:ind','x:co','x:ref','whx']],['مخزن وتسويات',['stock','payment','adv']]];
+var EXP_KINDS={purchase:'مشتريات',sub:'مستخلص مقاول',labor:'عمالة',payroll:'كشف رواتب','x:item':'مصروف مباشر على بند','x:proj':'مصروف مشروع بلا بند','x:ind':'مصروف غير مباشر','x:co':'مصروف شركة','x:ref':'تأمين مسترد','x:ret':'مرتجع خامات',stock:'صرف من المخزن',payment:'سداد مستحقات',adv:'سلفة / دفعة مقدمة',whx:'استقطاع من المستخلص'};
+var EXP_KGRP=[['أعمال وتوريدات',['purchase','sub','labor','payroll']],['مصروفات',['x:item','x:proj','x:ind','x:co','x:ref','x:ret','whx']],['مخزن وتسويات',['stock','payment','adv']]];
 /* حركة محمّلة من سجل: نوعها هو «نوع المستند» المكتوب في الشيت إن طابق اسم نوع هنا، فتتساوى الإجماليات مع الشيت */
 var EXP_KBYN=null;function expLedKind(t){if((t.imp_batch||'').indexOf('سجل مجمّع')!==0)return'';if(!EXP_KBYN){EXP_KBYN={};Object.keys(EXP_KINDS).forEach(function(k){EXP_KBYN[boqNorm(EXP_KINDS[k])]=k})}var d=t.led_doc||(String(t.imp_key||'').indexOf('L|')===0?String(t.imp_key).split('|')[2]:'');return EXP_KBYN[boqNorm(d)]||''}
-function expKind(t){var lk=t.refund?'':expLedKind(t);if(lk)return lk;if(t.type!=='expense')return t.type;if(t.refund)return'x:ref';if(!t.project_id)return'x:co';if(t.indirect)return'x:ind';return t.boq_id||t.boq_text?'x:item':'x:proj'}
+function expKind(t){if(t.type==='expense'&&t.ret_in)return'x:ret';var lk=t.refund?'':expLedKind(t);if(lk)return lk;if(t.type!=='expense')return t.type;if(t.refund)return'x:ref';if(!t.project_id)return'x:co';if(t.indirect)return'x:ind';return t.boq_id||t.boq_text?'x:item':'x:proj'}
 function expKindOk(t,k){return!k||(k==='expense'?t.type==='expense':k===expKind(t))}
 function expTypeLabel(t){return EXP_KINDS[expKind(t)]||TYPE_NAMES[t.type]||t.type}
 /* عمود التصنيف / الحساب: ما يُحمَّل عليه المصروف في دليل الحسابات */
