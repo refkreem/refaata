@@ -53,11 +53,17 @@ async function dbDelMany(col,ids){if(!ids.length)return true;var code='',parts=[
  try{await dbPar(parts.map(function(part,x){return async function(){var b=S.db.batch();part.forEach(function(id){b.delete(S.db.collection(COL[col]).doc(id))});await b.commit();ok[x]=1;n++;if(parts.length>3)toast('جارٍ الحذف… '+n+'/'+parts.length)}}));return true}catch(e){console.error(e);code=(e&&e.code)||(e&&e.message)||'error';
  if(col==='txs'&&/permission/i.test(code)){try{await dbPar(parts.map(function(part,x){return async function(){if(ok[x])return;var b2=S.db.batch();part.forEach(function(id){b2.set(S.db.collection(COL[col]).doc(id),{purged:true,status:'cancelled',purged_at:new Date().toISOString()},{merge:true})});await b2.commit()}}));S.softDel=true;toast('حُذفت الحركات حذفًا منطقيًا — قواعد قاعدة البيانات تمنع الحذف النهائي (تظهر الحركات محذوفة ولا تُحسب)');return true}catch(e2){code=(e2&&e2.code)||code}}
  dbDelFail(col,code);return false}}
-function dbDelFail(col,code){var perm=/permission/i.test(code);toast('⚠ تعذر الحذف ('+code+')');if(typeof modal!=='function')return;modal('تعذّر الحذف','<div class="hint"><b>رمز الخطأ:</b> '+h(code)+'</div>'+(perm?'<p>قاعدة البيانات رفضت الحذف (صلاحيات Firestore). الحل: افتح <b>Firebase Console ← Firestore Database ← Rules</b>، ثم الصق القواعد التالية واضغط <b>Publish</b>، وأعد المحاولة:</p><pre dir="ltr" style="user-select:all;background:#f4f4f4;padding:8px;border-radius:6px">rules_version = \'2\';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if request.auth != null;\n    }\n  }\n}</pre>':'<p>تحقق من الاتصال بالإنترنت وأعد المحاولة. إن تكرر، أرسل رمز الخطأ أعلاه.</p>'),{saveLabel:'حسنًا',save:async function(){closeModal();return true}})}
+function dbDelFail(col,code){var perm=/permission/i.test(code);toast('⚠ تعذر الحذف ('+code+')');if(typeof modal!=='function')return;modal('تعذّر الحذف','<div class="hint"><b>رمز الخطأ:</b> '+h(code)+'</div>'+(perm?'<p>قاعدة البيانات رفضت الحذف لأن حسابك ليس له هذه الصلاحية. الحذف للمدير فقط؛ إن كنت المدير فراجع دورك من الإعدادات ← المستخدمون والصلاحيات.</p>':'<p>تحقق من الاتصال بالإنترنت وأعد المحاولة. إن تكرر، أرسل رمز الخطأ أعلاه.</p>'),{saveLabel:'حسنًا',save:async function(){closeModal();return true}})}
 async function dbSet(col,o){try{await S.db.collection(COL[col]).doc(o.id).set(clean(o));return true}catch(e){S.dbErr=e;console.error(e);toast('⚠ تعذر الحفظ — تحقق من الاتصال');return false}}
 async function dbDel(col,id){try{await S.db.collection(COL[col]).doc(id).delete();return true}catch(e){console.error(e);toast('⚠ تعذر الحذف');return false}}
 function trashFit(){var T=S.cfg&&S.cfg.trash;if(!T||!T.length)return;var len=function(){return JSON.stringify(T).length};while(T.length>1&&len()>250000)T.shift();if(len()>250000&&T[0]&&T[0].txs){T[0].n=T[0].txs.length;delete T[0].txs}}
-async function saveCfg(){try{trashFit();await S.db.doc(CFGDOC).set(clean(S.cfg));return true}catch(e){console.error(e);toast('⚠ تعذر حفظ الإعدادات ('+((e&&e.code)||'error')+')');return false}}
+/* الإعدادات مستند واحد: نكتب المفاتيح التي تغيّرت فقط، فلا يمسح حفظ مستخدم ما حفظه آخر في قائمة أخرى */
+var CFG_SH=null,CFG_SITE=['catalog','suppliers','contractors','customers','workers','units','supCodes','catCodes','secCodes','revCodes','pcats','ecats','pcats_v5','ecats_v7'];/* ما يحق للموقع إضافته — مطابق لـ firestore.rules */
+function cfgShadow(){CFG_SH={};var c=clean(S.cfg);Object.keys(c).forEach(function(k){CFG_SH[k]=JSON.stringify(c[k])})}
+async function saveCfg(){try{trashFit();var c=clean(S.cfg),ref=S.db.doc(CFGDOC);
+ if(CFG_SH&&typeof ref.update==='function'){var u={},n=0;Object.keys(c).forEach(function(k){if(CFG_SH[k]!==JSON.stringify(c[k])){u[k]=c[k];n++}});Object.keys(CFG_SH).forEach(function(k){if(!(k in c)){u[k]=firebase.firestore.FieldValue.delete();n++}});if(S.role!=='admin'&&S.role!=='accountant')Object.keys(u).forEach(function(k){if(CFG_SITE.indexOf(k)<0){delete u[k];n--}});if(!n)return true;
+  try{await ref.update(u)}catch(e){if(!e||e.code!=='not-found')throw e;await ref.set(c)}}
+ else await ref.set(c);CFG_SH={};Object.keys(c).forEach(function(k){CFG_SH[k]=JSON.stringify(c[k])});return true}catch(e){console.error(e);toast('⚠ تعذر حفظ الإعدادات ('+((e&&e.code)||'error')+')');return false}}
 function qNs(name){var r=S.db.collection(name);return r.where?r.where('ns','==',NS).get():r.get()}
 /* نقل لمرة واحدة: ينسخ بيانات v4 من المجموعات المشتركة القديمة إلى المجموعات المعزولة (لا يحذف شيئًا من القديم) */
 async function migrateLegacy(){var counts={},had=0;
@@ -68,7 +74,7 @@ async function migrateLegacy(){var counts={},had=0;
 async function legacyCounts(){var r={};for(var k of Object.keys(LEGACY)){try{r[k]=(await qNs(LEGACY[k])).docs.length}catch(e){r[k]='؟'}}return r}
 function withTO(pr,ms){return Promise.race([pr,new Promise(function(_,rj){setTimeout(function(){rj(new Error('timeout'))},ms||10000)})])}
 async function loadAll(){S.loadErr=null;
- try{var c=await withTO(S.db.doc(CFGDOC).get());if(c.exists){S.cfg=Object.assign(defaultCfg(),c.data());var pc=S.cfg.pcats||[];if(!S.cfg.pcats_v5){S.cfg.pcats=PCATS_DEFAULT.concat(pc.filter(function(x){return PCATS_DEFAULT.indexOf(x)<0&&PCATS_OLD.indexOf(x)<0}));S.cfg.pcats_v5=true;if(typeof saveCfg==='function')saveCfg()}if(!S.cfg.ecats_v7){S.cfg.ecats=(S.cfg.ecats||[]).concat(ECATS_DEFAULT.filter(function(x){return(S.cfg.ecats||[]).indexOf(x)<0}));S.cfg.ecats_v7=true;if(typeof saveCfg==='function')saveCfg()}}else S.cfg=defaultCfg()}catch(e){console.error('cfg',e);S.loadErr=e&&e.code?e.code:(e&&e.message)||'error'}
+ try{var c=await withTO(S.db.doc(CFGDOC).get());CFG_SH=null;if(c.exists){var cd0=c.data();S.cfg=Object.assign({},cd0);cfgShadow();S.cfg=Object.assign(defaultCfg(),cd0);var pc=S.cfg.pcats||[];if(!S.cfg.pcats_v5){S.cfg.pcats=PCATS_DEFAULT.concat(pc.filter(function(x){return PCATS_DEFAULT.indexOf(x)<0&&PCATS_OLD.indexOf(x)<0}));S.cfg.pcats_v5=true;if(typeof saveCfg==='function')saveCfg()}if(!S.cfg.ecats_v7){S.cfg.ecats=(S.cfg.ecats||[]).concat(ECATS_DEFAULT.filter(function(x){return(S.cfg.ecats||[]).indexOf(x)<0}));S.cfg.ecats_v7=true;if(typeof saveCfg==='function')saveCfg()}}else S.cfg=defaultCfg()}catch(e){console.error('cfg',e);S.loadErr=e&&e.code?e.code:(e&&e.message)||'error'}
  S.role=roleOf(S.user);
  if(!S.cfg.migrated_v4&&isFin()&&!S.loadErr){try{var m=await migrateLegacy();S.role=roleOf(S.user);var n=sum(Object.keys(m),function(k){return typeof m[k]==='number'?m[k]:0});if(n)toast('تم نقل '+n+' سجل إلى المجموعات المعزولة لنسخة Claude')}catch(e){console.error('migrate',e)}}
  if(S.loadErr){S.projects=[];S.txs=[];S.accounts=[];return}
@@ -79,7 +85,7 @@ async function loadAll(){S.loadErr=null;
  if(typeof applyScope==='function')applyScope();if(typeof bqMigrate==='function')setTimeout(bqMigrate,1500);
 }
 /* ---------- roles ---------- */
-function roleOf(email){var r=S.cfg.roles||{};var keys=Object.keys(r);if(!keys.length)return'admin';return r[(email||'').toLowerCase()]||'engineer'}
+function roleOf(email){var r=S.cfg.roles||{};var keys=Object.keys(r);if(!keys.length)return'admin';return r[(email||'').toLowerCase()]||'none'}
 function isFin(){return S.role==='admin'||S.role==='accountant'}
 function isAdmin(){return S.role==='admin'}
 var ROLE_NAMES={admin:'مدير النظام',accountant:'محاسب',engineer:'مهندس موقع',supervisor:'إشراف فني'};
@@ -103,7 +109,9 @@ function cname(id){var c=S.cfg.contractors.filter(function(x){return x.id===id})
 function boqItem(pid,bid){var p=proj(pid);if(!p)return null;return p.boq.filter(function(b){return b.id===bid})[0]||null}
 function boqLabel(b){return(b.code?b.code+' - ':'')+b.name}
 function lineVal(l){return num(l.qty)*num(l.price)}
-function costOf(t){switch(t.type){case'purchase':return t.to_stock?0:num(t.total)-num(t.vat);case'stock':return t.kind==='out'?num(t.amount):0;case'sub':return num(t.gross)-num(t.prior_paid);case'labor':return num(t.total);case'expense':return t.project_id&&!isVatSettle(t)&&!t.refund?num(t.amount):0;case'revenue':return t.project_id&&typeof whCostOf==='function'?whCostOf(t):0}return 0}
+/* ضريبة المشتريات تكلفة على المشروع (قرار صاحب التطبيق). S.cfg.vatRecov=1 يعيدها ضريبة تُسترد */
+function purVat(t){return S.cfg.vatRecov?num(t.vat):0}
+function costOf(t){switch(t.type){case'purchase':return t.to_stock?0:num(t.total)-purVat(t);case'stock':return t.kind==='out'?num(t.amount):0;case'sub':return num(t.gross)-num(t.prior_paid);case'labor':return num(t.total);case'expense':return t.project_id&&!isVatSettle(t)&&!t.refund?num(t.amount):0;case'revenue':return t.project_id&&typeof whCostOf==='function'?whCostOf(t):0}return 0}
 function cashMoves(t){var m=[];function o(a,v){if(num(v)&&a)m.push({acc:a,amt:-num(v)})}
  if(t.type==='adv'&&t.kind==='repay'){if(t.account_id&&num(t.amount))m.push({acc:t.account_id,amt:num(t.amount)});return m}
  switch(t.type){case'purchase':o(t.account_id,t.paid);break;case'sub':o(t.account_id,t.paid);break;case'labor':o(t.account_id,t.net);break;case'expense':o(t.account_id,num(t.amount)-num(t.liab)-num(t.advrec));break;case'adv':case'payment':o(t.account_id,t.amount);break;

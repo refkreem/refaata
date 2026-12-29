@@ -10,7 +10,8 @@ function ck(n, c, x) { if (c) { passes++; console.log('  ✔', n); } else { fail
   await pg.goto('file://' + path.resolve(__dirname, '../index.html')); await pg.waitForFunction(() => window.S && S.db);
   const ev = (f, a) => pg.evaluate(f, a); const set = (s, v) => pg.fill(s, String(v));
   const save = async () => { await pg.click('#msaveBtn'); await pg.waitForTimeout(250); };
-  await ev(() => { S.accounts.push({ id: 'cash', name: 'الخزينة', kind: 'cash', opening: 100000 }, { id: 'bank', name: 'البنك الأهلي', kind: 'bank', opening: 400000 }); S.projects.push({ id: 'p1', name: 'ICU', client: 'مستشفى', value: 1000000, advance: 0, expected_cost: 700000, boq: [] }); S.cfg.suppliers.push('مورد س'); S.cfg.supInfo = { 'مورد س': { open: 20000 } }; S.cfg.contractors.push({ id: 'c1', name: 'مقاول ص', trade: 'تكييف', open: 30000 }); render(); });
+  /* وضع «الضريبة تُسترد»؛ الوضع الافتراضي (تكلفة) في trail.test.js */
+  await ev(() => { S.cfg.vatRecov = 1; S.accounts.push({ id: 'cash', name: 'الخزينة', kind: 'cash', opening: 100000 }, { id: 'bank', name: 'البنك الأهلي', kind: 'bank', opening: 400000 }); S.projects.push({ id: 'p1', name: 'ICU', client: 'مستشفى', value: 1000000, advance: 0, expected_cost: 700000, boq: [] }); S.cfg.suppliers.push('مورد س'); S.cfg.supInfo = { 'مورد س': { open: 20000 } }; S.cfg.contractors.push({ id: 'c1', name: 'مقاول ص', trade: 'تكييف', open: 30000 }); render(); });
   const T = (o) => ev(o => saveTx(Object.assign({ date: '2026-10-01', status: 'approved' }, o)), o);
   console.log('قيد افتتاحي');
   let tb = await ev(() => REPS.tb.run({}));
