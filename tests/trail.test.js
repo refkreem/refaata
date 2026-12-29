@@ -13,6 +13,11 @@ T('الدور من القائمة',await ev(()=>S.role==='admin'));
 T('ضريبة المشتريات تكلفة على المشروع',await ev(()=>costOf(S.txs.find(t=>t.id==='u1'))===1140&&itemUse('p1','i1').total===1140));
 T('القيد متزن بلا حساب مدخلات',await ev(()=>{const l=jeLines(S.txs.find(t=>t.id==='u1'));return !l.some(x=>x.a==='1402')&&Math.abs(l.reduce((s,x)=>s+x.d-x.c,0))<.01}));
 T('الإعداد يعيدها ضريبة تُسترد',await ev(()=>{S.cfg.vatRecov=1;perfClear();const v=costOf(S.txs.find(t=>t.id==='u1'));S.cfg.vatRecov=0;perfClear();return v===1000}));
+/* تأمين يُسترد من نموذج المصروف */
+await ev(()=>openForm('expense',null));await w();await pg.selectOption('#t_proj','p1');await pg.fill('#t_amt','15000');await pg.check('#t_refund');await pg.selectOption('#f_acc','c1');const k0=await ev(()=>[projTotals('p1').cost,accStats(acc('c1')).bal]);await pg.click('#msaveBtn');await w(400);
+T('التأمين المسترد لا يُحمَّل تكلفة ويخرج من الخزينة',await ev(k=>{const t=S.txs.find(x=>x.refund);return t&&projTotals('p1').cost===k[0]&&accStats(acc('c1')).bal===k[1]-15000},k0));
+await ev(()=>openForm('expense',S.txs.find(x=>x.refund)));await w();await pg.fill('#t_desc','تأمين مناقصة');await pg.click('#msaveBtn');await w(400);T('تعديل التأمين يُبقيه تأمينًا',await ev(()=>S.txs.some(x=>x.refund&&x.desc==='تأمين مناقصة')));
+await ev(async()=>{const t=S.txs.find(x=>x.refund);await S.db.collection(COL.txs).doc(t.id).delete();S.txs=S.txs.filter(x=>x!==t);perfClear();for(const d of (await S.db.collection(COL.audit).get()).docs)await S.db.collection(COL.audit).doc(d.id).delete()});
 /* تعديل المحاسب */
 await as('acc@x.com','accountant');await ev(async()=>{const o=S.txs.find(t=>t.id==='e1');const n=Object.assign({},o,{amount:5000});await dbSet('txs',n);S.txs=S.txs.map(x=>x.id==='e1'?n:x)});
 let a=await au(),l=a[a.length-1];T('التعديل يحفظ القيمة القديمة والاسم',l.op==='edit'&&l.by==='acc@x.com'&&l.e[0].ch.length===1&&l.e[0].ch[0][1]===50000&&l.e[0].ch[0][2]===5000,l);
