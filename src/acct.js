@@ -45,7 +45,7 @@ function revOf(t,rm){return num(t.amount)-((rm||retRelMap())[t.id]||0)}
 /* حركة محمّلة من سجل: حسابها في الشجرة من تصنيفها وحده، سواء أُضيفت لكشف مقاول أو مورد أو لم تُضف. «مقاولين» = الحساب القياسي 5102 */
 function ledCatAcc(cat,proj){if(cat===VAT_SETTLE)return'2301';return/^(ال)?مقاول(ين|ون|ي|و)?( (ال)?باطن)?$/.test(boqNorm(cat))?'5102':(proj?'D:':'X:')+cat}
 function ledAccOf(t,def){return t.led_cat&&(t.imp_batch||'').indexOf('سجل مجمّع')===0&&!t.to_stock?ledCatAcc(t.led_cat,t.project_id):def}
-function jeLines(t,rm){var L=[];function P(a,x,p,w){x=r2(x);if(!x)return;L.push({a:a,d:x>0?x:0,c:x<0?-x:0,p:p===undefined?(t.project_id||null):p,w:w||''})}var cash=cbPre(t)?'3101':cashAcc(t.account_id),a=num(t.amount);
+function jeLines(t,rm){var L=[];function P(a,x,p,w){x=r2(x);if(!x)return;L.push({a:a,d:x>0?x:0,c:x<0?-x:0,p:p===undefined?(t.project_id||null):p,w:w||''})}var cash=cbPre(t)?'3101':!t.account_id&&t.no_acct&&/مخزن/.test(t.led_doc||'')?'1601':cashAcc(t.account_id),a=num(t.amount);
  switch(t.type){
  case'stock':{if(t.kind==='out'){var sa=num(t.amount);P('5101',sa);P('1601',-sa)}break}
  case'purchase':{var tot=num(t.total),v=purVat(t),pd=num(t.paid);P(t.to_stock?'1601':ledAccOf(t,'5101'),tot-v);P('1402',v);P(cash,-pd);P('2101',-(tot-pd),undefined,t.supplier);break}

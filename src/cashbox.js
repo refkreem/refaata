@@ -32,6 +32,8 @@ function cbFrom(t){var f=hlNorm(t.led_from);if(!f)return null;
 /* القرار: {k:'cu'|'co'|'bk'|'acc'|'none'|'rv', doc, a} */
 function cbDecide(t){var d=hlNorm(t.led_doc),x=hlNorm([t.desc,t.batch_note,t.ref].join(' ')),F=cbFrom(t);
  if(t.ipc_ded||/استقطاع/.test(d))return{k:'none'};
+ /* صرف خامة من المخزن لا يُخرج نقدًا، حتى لو كُتب «الخزينة» في عمود «من» لكل الصفوف */
+ if(/صرف من (ال)?مخ[زا]/.test(d))return{k:'none'};
  if(F&&F.k==='cu')return F;
  if(t.from_custody||/عهد[هت]\S* (م |ا |المهندس |مهندس |باشمهندس )?(محمد|عصام)/.test(x))return{k:'cu'};
  /* «من» الصريح (بنك/خزينة) يغلب مجرد ذكر اسم محمد عصام في البيان، مثل «استلام محمد عصام» */

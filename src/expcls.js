@@ -12,6 +12,7 @@ var EC_NAT={
  trans:{n:'نقل خامات ومخلفات',g:'معدات ونقل',a:'proj',d:'نقل وتحميل وتشوين ورفع مخلفات'},
  site:{n:'تشغيل الموقع',g:'مصروفات غير مباشرة',a:'ind',d:'ضيافة، مواصلات وانتظار، وقود السيارات، اتصالات، تصوير، نظافة'},
  gift:{n:'إكراميات ومدفوعات لجهات',g:'مصروفات غير مباشرة',a:'ind',d:'أمن، مكاتب، سكرتارية، تبرعات — مستقلة عن تشغيل الموقع'},
+ eng:{n:'استشارات وأعمال هندسية',g:'مصروفات غير مباشرة',a:'ind',d:'مكتب استشاري، إشراف هندسي، رسومات — ليست خامات ولا إكراميات'},
  admin:{n:'مصروفات إدارية وعمومية',g:'مصروفات عمومية',a:'co',d:'مكتب الشركة، رواتب إدارية، مخالفات'},
  asset:{n:'أصل أو عدة معمّرة',g:'أصول',a:'co',d:'لاب توب، مكتب، برويطة — تُستعمل في أكثر من مشروع'},
  adv:{n:'سلفة (ليست تكلفة)',g:'ليس مصروفًا',a:'none',d:'ذمة على العامل/الموظف تُخصم من أجره'},
@@ -21,7 +22,7 @@ var EC_NAT={
  pay:{n:'مرتبات محمّلة على المشروع',g:'رواتب',a:'ind',d:'نسبة من رواتب إدارة الموقع محمّلة داخليًا على المشروع'},
  bond:{n:'تأمين مسترد',g:'ليس مصروفًا',a:'none',d:'تأمين ابتدائي/نهائي يعود للشركة'}};
 var EC_ATT={item:'مباشر على البند',proj:'مباشر على المشروع (عام)',ind:'غير مباشر للموقع',co:'عمومي على الشركة',none:'لا يُحمَّل تكلفة'};
-var EC_NAT_ORDER=['mat','lab','si','daily','equip','trans','site','gift','tax','pay','admin','asset','adv','conpay','charge','bond'];
+var EC_NAT_ORDER=['mat','lab','si','daily','equip','trans','site','gift','tax','pay','eng','admin','asset','adv','conpay','charge','bond'];
 /* القواعد بالترتيب: أول قاعدة تنطبق تفوز. النص مطبّع (أ=ا، ة=ه، ى=ي). */
 var EC_RULES=[
  ['bond',/تامين (ابتدائي|نهائي)|خطاب ضمان/],
@@ -57,6 +58,11 @@ function ecGuess(text,kind){var t=ecNorm(text),nat='',why='';
  return{nat:nat,why:why,conf:'high'}}
 function ecTxText(t,l){var w=String(t.work||'').trim(),c=String(t.category||'').trim();return[(l&&(l.name||l.item))||'',w==='مصروفات موقع'?'':w,c&&c!=='مصروفات موقع'&&c!==w?c:'',t.desc||''].join(' ')}
 function ecKind(t){return t.type==='sub'?'sub':t.type==='purchase'?'pur':t.type==='labor'?'lab':'exp'}
+/* تصنيف مكتوب في الشيت أو مختار باليد يغلب كلمات الوصف: «د. فلان أعمال استشارية» استشارات لا إكرامية، و«كهرباء شهر 10» مصروف دوري لا خامة. ما يغيّر معنى الحركة (سلفة/خصم/تأمين مسترد) يبقى كما كشفه الوصف */
+function ecCatNat(cat,g){if(/^(adv|charge|conpay|bond)$/.test(g.nat))return'';var c=boqNorm(cat||'').trim();if(!c)return'';
+ if(/استشار|اعمال هندسي/.test(c))return'eng';if(/^اكرامي/.test(c))return'gift';if(/^(ال)?مرتب|^رواتب/.test(c))return'pay';if(/ضريب|ضرائب|ضرايب|^تامينات/.test(c))return'tax';
+ if(/^(خدمات )?نقل و ?تحميل|^نقل خامات/.test(c))return'trans';if(/انتقالات|مواصلات|بنزين|سولار|وقود|طباع|مخالف|ضياف|دوريه|ممارسه النشاط|^(مصاريف|مصروفات) (اداري|دوري)/.test(c))return'site';
+ if(/^صيانه/.test(c))return/^(equip|trans)$/.test(g.nat)?'':'site';if(/^اجور خدمات/.test(c)&&g.nat==='mat')return'equip';return''}
 /* التصنيف النهائي لحركة (أو لسطر منها): اليدوي يغلب، ثم الاقتراح */
 function ecOf(t,l){var o=l||t,k=ecKind(t),g;
  if(t.type==='labor')g={nat:'daily',why:'كشف أجور',conf:'high'};
@@ -65,7 +71,8 @@ function ecOf(t,l){var o=l||t,k=ecKind(t),g;
  else if(t.ret_in)g={nat:'mat',why:'مرتجع مشتريات',conf:'high',led:1};
  else if(t.type==='expense'&&!t.refund&&/^(labor|purchase|stock)$/.test(expLedKind(t)))g={nat:expLedKind(t)==='labor'?'daily':'mat',why:'نوع المستند في الشيت',conf:'high',led:1};
  else if(t.type==='expense'&&!t.refund&&/^(اجور عماله|شراء خامات)$/.test(boqNorm(t.category||'')))g={nat:/خامات/.test(t.category)?'mat':'daily',why:'تصنيف الحركة',conf:'high',led:1};
- else g=ecGuess(ecTxText(t,l),k);
+ else if(t.type==='expense'&&!t.refund&&/^(توريد(ات)?|مشتريات|خامات)( |$)/.test(boqNorm(t.category||''))&&!/تركيب/.test(boqNorm(t.category||'')))g={nat:'mat',why:'تصنيف الحركة',conf:'high',led:1};
+ else{g=ecGuess(ecTxText(t,l),k);if(t.type==='expense'&&!t.refund){var cn=ecCatNat(t.category,g);if(cn&&cn!==g.nat)g={nat:cn,why:'تصنيف الحركة «'+t.category+'»',conf:'high',led:1}}}
  var nat=o.cls_nature||t.cls_nature||g.nat,man=!!(o.cls_nature||t.cls_nature);
  var tr=typeof boqTrade==='function'?boqTrade(ecTxText(t,l)):'',bid=o.boq_id||t.boq_id||'';
  var att=o.cls_attach||t.cls_attach||'';

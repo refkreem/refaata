@@ -2,7 +2,7 @@
    يستخرج بنود العمل المسعّرة فقط (كمية أو فئة أو إجمالي)، ويتجاهل العناوين والملاحظات (مع إظهارها للمراجعة)،
    يختصر منطوق البند مع حفظ النص الكامل، ويتحقق من الكمية × الفئة = الإجمالي، ويحفظ الملف الأصلي. */
 var BQ_NOTE=/^(ملاحظ|ملحوظ|يشمل|يجب|على المقاول|علي المقاول|شروط|مواصفات عامة|note|general)/i;
-var BQ_TOT=/^(اجمال|الاجمال|الإجمال|إجمال|المجموع|مجموع|total|sub ?total)/i;
+var BQ_TOT=/^(اجمال|الاجمال|الإجمال|إجمال|المجموع|مجموع(?![ةه])|total|sub ?total)/i;
 function bqNum(v){if(typeof v==='number')return isNaN(v)?NaN:v;var s=String(v==null?'':v).replace(/[٠-٩]/g,function(d){return String.fromCharCode(d.charCodeAt(0)-1632)}).replace(/[,٬\s]/g,'').replace(/^(?:ج\.?م\.?|جنيهات?|جنيه|EGP|LE)|(?:ج\.?م\.?|جنيهاً|جنيها|جنيه|EGP|LE|\/-)$/gi,'').replace(/٫/g,'.');if(!/^-?\d+(\.\d+)?$/.test(s))return NaN;return parseFloat(s)}
 /* اختصار البند: أول عبارة مفيدة (≤ 9 كلمات) دون التوصيف الفني الطويل؛ النص الكامل يبقى محفوظًا */
 function bqShort(t,lim){t=String(t||'').replace(/\(([^()\n]{1,14})\)/g,' $1 ').replace(/\s+/g,' ').trim();if(!t)return'';
@@ -11,18 +11,24 @@ function bqShort(t,lim){t=String(t||'').replace(/\(([^()\n]{1,14})\)/g,' $1 ').r
 function bqHdr(rows){for(var i=0;i<Math.min(rows.length,40);i++){var m=boqColMap(rows[i]);if(m.qty>=0&&(m.name>=0||m.code>=0)){var tot=-1;rows[i].forEach(function(c,ix){if(tot<0&&c&&/اجمال|إجمال|total|amount|القيم|المبلغ/i.test(c)&&[m.code,m.group,m.name,m.unit,m.qty,m.price].indexOf(ix)<0)tot=ix});m.total=tot;return{i:i,m:m}}}return null}
 function bqParse(aoa,man){var cl=function(c){var t=String(c==null?'':c);try{t=t.normalize('NFKC')}catch(e){}t=t.replace(/ی/g,'ي').replace(/ک/g,'ك');return t.replace(/\s+/g,' ').trim()};var rows=aoa.map(function(r){return(r||[]).map(cl)});
  var H=man||bqHdr(rows),map,start=0;if(H){map=H.m;start=H.i+1;if(map.name<0){var used=[],w=0;Object.keys(map).forEach(function(k){if(map[k]>=0)used.push(map[k])});while(used.indexOf(w)>=0)w++;map.name=w}}else map={code:0,group:1,name:2,unit:3,qty:4,price:5,total:6};
- var items=[],ign=[],cur='',codes={},par='';
+ var items=[],ign=[],cur='',codes={},par='',parB='';
+ /* الرقم من قيمة الخلية نفسها لا من شكلها المعروض: كمية 61.44 تظهر «61» في الملف */
+ var RW=aoa._r,rn=function(k,ix){var v=RW&&ix>=0&&RW[k]?RW[k][ix]:null;return typeof v==='number'&&isFinite(v)?Math.round(v*1e6)/1e6:bqNum(ix>=0&&rows[k][ix]!=null?rows[k][ix]:'')};
  for(var k=start;k<rows.length;k++){var r=rows[k];if(!r.some(function(c){return c}))continue;var g=function(ix){return ix>=0&&r[ix]!=null?r[ix]:''};var nm=g(map.name);
   if(!nm){if(g(map.code)||g(map.qty)||g(map.price))nm='(بلا وصف)';else continue}
   if(BQ_TOT.test(nm)){ign.push({row:k+1,text:nm,why:'صف إجمالي'});continue}
-  var q=bqNum(g(map.qty)),pr=bqNum(g(map.price)),tt=map.total>=0?bqNum(g(map.total)):NaN,un=g(map.unit),code=g(map.code),code0=code;
+  var q=rn(k,map.qty),pr=rn(k,map.price),tt=map.total>=0?rn(k,map.total):NaN,un=g(map.unit),code=g(map.code),code0=code;
   var hasQ=!isNaN(q)&&q>0,hasP=!isNaN(pr)&&pr>0,hasT=!isNaN(tt)&&tt>0;
   if(nm==='(بلا وصف)'&&!hasQ&&!hasP){ign.push({row:k+1,text:'إجمالي القسم '+(hasT?fmt(tt):''),why:'صف إجمالي'});continue}
   if(!hasQ&&!hasP&&!hasT){if(BQ_NOTE.test(nm)){ign.push({row:k+1,text:nm,why:'ملاحظة'})}else{
    /* سطر وصف بلا سعر: إمّا متابعة لوصف بند أب («مما جميعه بالعدد طبقا للآتي:») أو بند أب جديد (طويل/له رقم) → يُحفظ ليسبق أسماء البنود الفرعية؛ وإلا فهو عنوان قسم */
-   if(/^(مما جميعه|طبقا|طبقاً|كالتالي|كالآتي|علي النحو|على النحو)/.test(nm)||/[:：]$/.test(nm)&&par){par=par?(par+' '+nm):nm}
-   else if(nm.length>80||(code0&&nm.length>25)){par=nm}
-   else{if(!(map.group>=0&&g(map.group)))cur=nm;par=''}
+   if(/^(مما جميعه|طبقا|طبقاً|كالتالي|كالآتي|علي النحو|على النحو)/.test(nm)||/[:：]$/.test(nm)&&par||par&&/^(و?البند|وال?فئ[ةه]|و?يشمل|[-–])/.test(nm)){par=par?(par+' '+nm):nm;parB=par}
+   /* «مقاس 120*80» تحت بند أب: مقاس من البند نفسه لا قسم جديد */
+   else if(parB&&/^(مقاس|قطر|بقطر|سمك)/.test(nm)&&nm.length<=80){par=parB+' — '+nm}
+   /* اشتراط مرقّم («4- يتم القياس…») ملاحظة لا اسم قسم */
+   else if(nm.length<=80&&/^\d+\s*[-–]/.test(nm)&&(/\.$/.test(nm)||nm.length>45||/^\d+\s*[-–]\s*(يتم|يجب|لا |تحمل|تقاس|يستعمل|على المقاول)/.test(nm))||/^(ال)?مواصفات/.test(nm)){}
+   else if(nm.length>80||(code0&&nm.length>25)){par=nm;parB=nm}
+   else{if(!(map.group>=0&&g(map.group)))cur=nm;par='';parB=''}
    ign.push({row:k+1,text:nm,why:'عنوان / وصف بلا كمية أو سعر'})}continue}
   var fl=[],sev=0;
   if(hasT&&hasQ&&!hasP){pr=r2(tt/q);hasP=true;fl.push('الفئة محسوبة من الإجمالي ÷ الكمية')}
@@ -31,8 +37,8 @@ function bqParse(aoa,man){var cl=function(c){var t=String(c==null?'':c);try{t=t.
   if(hasQ&&hasP&&hasT&&Math.abs(q*pr-tt)>Math.max(1,tt*0.005)){fl.push('الإجمالي المذكور '+fmt(tt)+' ≠ الكمية × الفئة '+fmt(r2(q*pr)));sev=1}
   if(!un)fl.push('بلا وحدة');if(code){if(codes[code])fl.push('رقم بند مكرر مع صف '+codes[code]);else codes[code]=k+1}
   var full=nm,nmx=bqShort(nm);
-  if(par&&(nm.length<40||/^(مما جميعه|مقاس|قطر|سمك|بقطر)/.test(nm))){var gen=/^مما جميعه/.test(nm);full=par+' — '+nm;nmx=bqShort(par)+(gen?'':' — '+nm);if(nmx.length>110)nmx=nmx.slice(0,110).replace(/\s\S*$/,'')}
-  else if(nm.length>=40)par='';
+  if(par&&(nm.length<40||/^(مما جميعه|مقاس|قطر|سمك|بقطر)/.test(nm))){var gen=/^مما جميعه/.test(nm);full=par+' — '+nm;var sz=par!==parB&&parB&&par.indexOf(parB+' — ')===0?par.slice(parB.length+3):'';nmx=bqShort(sz?parB:par)+(sz?' — '+sz:'')+(gen?'':' — '+nm);if(nmx.length>110)nmx=nmx.slice(0,110).replace(/\s\S*$/,'')}
+  else if(nm.length>=40){par='';parB=''}
   items.push({row:k+1,code:code,group:(map.group>=0&&g(map.group))||cur,full:full,name:nmx,unit:un,qty:hasQ?q:0,price:hasP?pr:0,stated:hasT?tt:null,flags:fl,sev:sev})}
  /* أسماء مكررة بعد الاختصار (مثل كابلات بمقاسات مختلفة): نزيد عدد الكلمات ليتميّز كل بند */
  var cn={};items.forEach(function(i){cn[i.name]=(cn[i.name]||0)+1});items.forEach(function(i){if(cn[i.name]>1&&i.name.indexOf(' — ')<0){var ex=bqShort(i.full,16);if(ex.length>i.name.length)i.name=ex}});
@@ -68,7 +74,7 @@ ACT.boqOrig=async function(id){try{var d=await S.db.collection(COL.files).doc(id
 S.bq={items:[],ign:[],sel:{},file:null,buf:null};
 function bqShow(r){S.bq.items=r.items;S.bq.ign=r.ignored;S.bq.sel={};var priced=r.items.some(function(x){return x.price>0});S.bq.unpriced=r.items.length>0&&!priced;r.items.forEach(function(it,i){S.bq.sel[i]=!it.sev||(!priced&&it.qty>0)});bqDraw()}
 function bqDraw(){var B=S.bq,it=B.items,sel=it.filter(function(x,i){return B.sel[i]}),tot=sum(sel,function(x){return x.qty*x.price}),rev=it.filter(function(x){return x.flags.length}).length;
- $('bi_prev').innerHTML=it.length?'<b>'+it.length+'</b> '+(B.unpriced?'بند بلا سعر':'بند مسعّر')+' — المحدد للاستيراد <b>'+sel.length+'</b> بإجمالي <b>'+fmt(tot)+'</b> · <span class="tag warn">'+rev+' تحتاج مراجعة</span> · '+B.ign.length+' صف متجاهل (عناوين / ملاحظات / إجماليات) <button class="btn sm" type="button" data-a="bqIgn">عرض المتجاهل</button>'+(B.unpriced?'<div class="hint w" style="margin-top:6px">المقايسة بلا أسعار: ستُحمَّل البنود بكمياتها، وتكتب الفئات لاحقًا من «تعديل» كل بند. إذا كان في الملف عمود أسعار فحدّده من «تحديد الأعمدة».</div>':''):'<b>لم أجد بنودًا في الملف.</b> غالبًا أسماء الأعمدة غير مألوفة ← حدّد بالأسفل أي عمود هو الوصف والكمية والفئة.';bqManBtn();
+ $('bi_prev').innerHTML=it.length?'<b>'+it.length+'</b> '+(B.unpriced?'بند بلا سعر':'بند مسعّر')+' — المحدد للاستيراد <b>'+sel.length+'</b> بإجمالي <b>'+fmt(tot)+'</b> · <span class="tag warn">'+rev+' تحتاج مراجعة</span> · '+B.ign.length+' صف متجاهل (عناوين / ملاحظات / إجماليات) <button class="btn sm" type="button" data-a="bqIgn">عرض المتجاهل</button>'+(B.unpriced?'<div class="hint w" style="margin-top:6px">المقايسة بلا أسعار: ستُحمَّل البنود بكمياتها، وتكتب الفئات لاحقًا من «تعديل» كل بند. إذا كان في الملف عمود أسعار فحدّده من «تحديد الأعمدة».</div>':''):'<b>لم أجد بنودًا في الملف.</b> غالبًا أسماء الأعمدة غير مألوفة ← حدّد بالأسفل أي عمود هو الوصف والكمية والفئة.';(function(){var u=it.filter(function(x,i){return!B.sel[i]&&x.stated>0}),us=sum(u,function(x){return x.stated}),sh=(B.book||[]).filter(function(x){return!x.hid&&x.ok>0&&!(B.sheets||{})[x.n]}),o=[];if(u.length)o.push(u.length+' بند غير محدد بقيمة '+fmt(us));if(sh.length)o.push('أوراق غير محددة: '+sh.map(function(x){return h(x.n.trim())+' '+fmt(x.val)}).join('، '));if(o.length)$('bi_prev').innerHTML+='<div class="hint w" style="margin-top:6px"><b>لن يُحمَّل:</b> '+o.join(' · ')+' ← الإجمالي سيقل عن الملف ← حدّده بالأسفل إن كان من المقايسة.</div>'})();bqManBtn();
  var o='';if(it.length){o='<table class="bsheet"><thead><tr><th></th><th>م</th><th>البند</th><th>الوحدة</th><th>الكمية</th><th>الفئة</th><th>الإجمالي</th><th>مراجعة</th></tr></thead><tbody>';var lg='';it.slice(0,500).forEach(function(x,i){if(x.group!==lg){lg=x.group;if(lg)o+='<tr class="grp"><td colspan="8">'+h(lg)+'</td></tr>'}
   o+='<tr'+(x.sev?' style="background:#fde9e1"':x.flags.length?' style="background:#eaf4fb"':'')+'><td><input type="checkbox" data-bqs="'+i+'"'+(B.sel[i]?' checked':'')+'></td><td class="n">'+h(x.code)+'</td><td class="nm" title="'+h(x.full)+'">'+h(x.name)+'</td><td>'+h(x.unit)+'</td><td class="n">'+(x.qty?fq(x.qty):'—')+'</td><td class="n">'+(x.price?fmt(x.price):'—')+'</td><td class="n">'+fmt(x.qty*x.price)+'</td><td style="font-size:11px">'+h(x.flags.join(' · '))+'</td></tr>'});
   o+='<tr class="gt"><td colspan="6">إجمالي المحدد</td><td class="n">'+fmt(tot)+'</td><td></td></tr></tbody></table>'+(it.length>500?'<div class="hint">يُعرض أول 500 بند، وسيُستورد كل المحدد.</div>':'')}
@@ -89,14 +95,17 @@ ACT.bqManGo=function(){var s=bqManSrc(),m={code:-1,group:-1,name:-1,unit:-1,qty:
  var i=-1,H=null;try{H=bqHdr(s.aoa.map(function(r){return(r||[]).map(function(c){return String(c==null?'':c).trim()})}))}catch(e){}if(H)i=H.i;S.bq.man=S.bq.man||{};S.bq.man[s.n]={i:i,m:m};S.bq.manOpen=0;if(S.bq.book){S.bq.sheets={};S.bq.sheets[s.n]=1;S.bq.book.forEach(function(x){if(x.n===s.n)x.res=bqParse(x.aoa,S.bq.man[s.n]);x.all=x.res.items.length;x.ok=x.res.items.filter(function(q){return!q.sev}).length});bqSheetBox();bqShow(bqCombine())}else bqShow(bqParse(s.aoa,S.bq.man['']))};
 /* ===== مصنّف متعدد الأوراق ===== */
 function bqSecOf(n){var s=boqNorm(String(n||'')),M=[[/حريق/,'أعمال مكافحة الحريق'],[/تكييف|تهويه|ميكانيك/,'أعمال تكييف'],[/كهرب/,'أعمال كهربائية'],[/صرف|مواسير|مياه|صحي|سباك/,'أعمال صحية — تأسيس']];for(var i=0;i<M.length;i++)if(M[i][0].test(s))return M[i][1];return''}
-function bqBook(wb){return wb.SheetNames.map(function(n){var aoa=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}),res,sig='';var man=(S.bq.man||{})[n];try{res=bqParse(aoa,man)}catch(x){res={items:[],ignored:[]}}
- var cl=aoa.map(function(r){return(r||[]).map(function(c){return String(c==null?'':c).replace(/\s+/g,' ').trim()})}),H=null;try{H=bqHdr(cl)}catch(x){}if(H)sig=cl[H.i].filter(Boolean).slice(0,6).map(function(c){return boqNorm(c)}).join('|');
+/* ورقة باسم تخصص واحد («تكييفات») قسم واحد ولو قُسّمت داخليًا؛ والورقة العامة تُصنَّف بندًا بندًا */
+function bqSecOne(x){return x.ng<=3||/^(ال)?(تكييف|حريق|مكافح|كهرب|صرف|مواسير|مياه)/.test(boqNorm(String(x.n||'').trim()))&&!/اعتيادي|عام/.test(boqNorm(x.n))}
+function bqBook(wb){return wb.SheetNames.map(function(n,wi){var aoa=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}),res,sig='',hid=!!(((wb.Workbook||{}).Sheets||[])[wi]||{}).Hidden;aoa._r=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});var man=(S.bq.man||{})[n];try{res=bqParse(aoa,man)}catch(x){res={items:[],ignored:[]}}
+ var cl=aoa.map(function(r){return(r||[]).map(function(c){return String(c==null?'':c).replace(/\s+/g,' ').trim()})}),H=null;try{H=bqHdr(cl)}catch(x){}/* أوراق بنفس مواضع الأعمدة قسم واحد وإن اختلف لفظ العنوان («الفئة» / «سعر الوحدة (جنيه)») */
+ if(H){var hm=H.m;sig=hm.name>=0&&hm.unit>=0&&hm.qty>=0&&hm.price>=0&&hm.total>=0?['#',hm.name,hm.unit,hm.qty,hm.price,hm.total].join('|'):cl[H.i].filter(Boolean).slice(0,6).map(function(c){return boqNorm(c)}).join('|')}
  var ok=res.items.filter(function(i){return!i.sev&&i.qty>0&&i.price>0}),gs={};res.items.forEach(function(i){gs[i.group]=1});
- return{n:n,aoa:aoa,res:res,sig:sig,ok:ok.length,all:res.items.length,val:ok.reduce(function(a,i){return a+i.qty*i.price},0),ng:Object.keys(gs).length}})}
+ return{n:n,hid:hid,aoa:aoa,res:res,sig:sig,ok:ok.length,all:res.items.length,val:ok.reduce(function(a,i){return a+i.qty*i.price},0),ng:Object.keys(gs).length}})}
 function bqCombine(){var B=S.bq.book||[],sel=S.bq.sheets||{},ch=B.filter(function(x){return sel[x.n]}),items=[],ign=[];
- ch.forEach(function(x){var sec=ch.length>1&&x.ng<=3?bqSecOf(x.n):'';x.res.items.forEach(function(it){var c=Object.assign({},it);c.sheet=x.n.trim();if(sec){c.secG=sec;c.g0=it.group;c.group=sec}items.push(c)});x.res.ignored.forEach(function(g){ign.push(Object.assign({},g,{text:(ch.length>1?'['+x.n.trim()+'] ':'')+g.text}))})});return{items:items,ignored:ign}}
+ ch.forEach(function(x){var sec=ch.length>1&&bqSecOne(x)?bqSecOf(x.n):'';x.res.items.forEach(function(it){var c=Object.assign({},it);c.sheet=x.n.trim();if(sec){c.secG=sec;c.g0=it.group;c.group=sec}items.push(c)});x.res.ignored.forEach(function(g){ign.push(Object.assign({},g,{text:(ch.length>1?'['+x.n.trim()+'] ':'')+g.text}))})});return{items:items,ignored:ign}}
 function bqSheetBox(){var sb=$('bi_sheetbox'),B=S.bq.book||[];if(B.length<2){sb.style.display='none';return}sb.style.display='';
- sb.innerHTML='<div class="f"><span>الأوراق (Sheets) — اخترتُ تلقائيًا ما يبدو مقايسة، غيّر الاختيار إن لزم</span>'+B.map(function(x){var sc=S.bq.sheets[x.n]&&bqCombine().items.length&&Object.keys(S.bq.sheets).length>1&&x.ng<=3?bqSecOf(x.n):'';return'<label style="display:block"><input type="checkbox" data-bqsh="'+h(x.n)+'"'+(S.bq.sheets[x.n]?' checked':'')+'> '+h(x.n.trim())+' — '+x.ok+' بند سليم'+(x.all>x.ok?' / '+x.all+' صف':'')+(sc?' ← قسم «'+h(sc)+'»':'')+'</label>'}).join('')+'</div>'}
+ sb.innerHTML='<div class="f"><span>الأوراق (Sheets) — اخترتُ تلقائيًا ما يبدو مقايسة، غيّر الاختيار إن لزم</span>'+B.map(function(x){var sc=S.bq.sheets[x.n]&&bqCombine().items.length&&Object.keys(S.bq.sheets).length>1&&bqSecOne(x)?bqSecOf(x.n):'';return'<label style="display:block"><input type="checkbox" data-bqsh="'+h(x.n)+'"'+(S.bq.sheets[x.n]?' checked':'')+'> '+h(x.n.trim())+' — '+x.ok+(x.hid?' (مخفية)':'')+' بند سليم بقيمة '+fmt(x.val)+(x.all>x.ok?' / '+x.all+' صف':'')+(sc?' ← قسم «'+h(sc)+'»':'')+'</label>'}).join('')+'</div>'}
 document.addEventListener('change',function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute('data-bqsh')!=null){var n=t.getAttribute('data-bqsh');if(t.checked)S.bq.sheets[n]=1;else delete S.bq.sheets[n];bqSheetBox();bqShow(bqCombine())}});
 ACT.bqIgn=function(){var B=S.bq;modal('الصفوف المتجاهلة ('+B.ign.length+')','<div class="hint">لم تُستورد لأنها بلا كمية ولا سعر ولا إجمالي (عناوين أو ملاحظات أو إجماليات). إن كان بينها بند مسعّر فصحّح الملف أو أضفه يدويًا.</div>'+tbl([{h:'صف',n:1},{h:'النص'},{h:'السبب'}],B.ign.map(function(x){return[x.row,h(x.text),x.why]}),{empty:'لا يوجد'}),{wide:true,saveLabel:'إغلاق',save:function(){}})};
 document.addEventListener('change',function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute('data-bqs')!=null){S.bq.sel[t.getAttribute('data-bqs')]=t.checked;bqDraw()}});
@@ -117,10 +126,11 @@ ACT.boqImport=function(){var p0=proj(S.vp);if(!p0){toast('افتح المشرو�
    if(!window.XLSX){$('bi_prev').textContent='جارٍ تحميل قارئ Excel…';if(!await bqLoadXlsx()){$('bi_prev').innerHTML='<div class="hint w"><b>قارئ Excel لم يُحمَّل.</b> الشبكة أو مانع الإعلانات يحجب cdnjs.cloudflare.com ← حدّث الصفحة، أو افتح الملف في Excel وانسخ الجدول كله والصقه في الخانة أعلاه.</div>';return}}
    try{wb=XLSX.read(e.target.result,{type:'array'})}catch(x){$('bi_prev').innerHTML='<div class="hint w"><b>تعذر فتح الملف</b> ('+h(/password|encrypt/i.test(x.message)?'محمي بكلمة مرور':x.message)+') ← افتحه في Excel واحفظه باسم جديد بصيغة xlsx بلا كلمة مرور، أو انسخ الجدول والصقه أعلاه.</div>';return}var sb=$('bi_sheetbox');
    /* مصنّف متعدد الأوراق: (١) ورقة واحدة هي المقايسة وسط أوراق تحليل → تُختار الأنسب؛ (٢) عدة أوراق بنفس شكل الجدول وكل ورقة تمثل قسمًا (حريق/تكييف/كهرباء/مواسير/أعمال اعتيادية) → تُستورد كلها معًا */
-   var book=bqBook(wb);S.bq.book=book;var fam={};book.forEach(function(x){if(x.sig){var f=fam[x.sig]=fam[x.sig]||{ok:0,l:[]};f.ok+=x.ok;f.l.push(x.n)}});
-   book.forEach(function(x){if(x.sig&&!fam[x.sig].ok)delete fam[x.sig]});
+   var book=bqBook(wb);S.bq.book=book;var fam={},vis=book.filter(function(x){return!x.hid&&x.ok>0});if(!vis.length)vis=book;/* الأوراق المخفية تحليل أسعار غالبًا: تظهر ولا تُحدَّد */
+   vis.forEach(function(x){if(x.sig){var f=fam[x.sig]=fam[x.sig]||{ok:0,l:[]};f.ok+=x.ok;f.l.push(x.n)}});
+   vis.forEach(function(x){if(x.sig&&fam[x.sig]&&!fam[x.sig].ok)delete fam[x.sig]});
    var bf=Object.keys(fam).sort(function(a,b){return fam[b].ok-fam[a].ok})[0],sel={};
-   if(bf)book.forEach(function(x){if(x.sig===bf&&x.ok>0)sel[x.n]=1});else{var bb=book.slice().sort(function(a,b){return b.ok-a.ok||b.all-a.all||b.val-a.val||b.aoa.length-a.aoa.length})[0];if(bb)sel[bb.n]=1}
+   if(bf)vis.forEach(function(x){if(x.sig===bf&&x.ok>0)sel[x.n]=1});else{var bb=vis.slice().sort(function(a,b){return b.ok-a.ok||b.all-a.all||b.val-a.val||b.aoa.length-a.aoa.length})[0];if(bb)sel[bb.n]=1}
    S.bq.sheets=sel;bqSheetBox();bqShow(bqCombine())};rd.readAsArrayBuffer(f)}}})};
 
 /* ترحيل لمرة واحدة: اختصار أسماء بنود المقايسة المحمّلة سابقًا مع حفظ الوصف الكامل في desc_full (رقم البند يبقى في code ويظهر قبل الاسم) */
