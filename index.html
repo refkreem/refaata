@@ -28,6 +28,7 @@ main{flex:1;min-width:0;padding:16px;max-width:1500px}
 .card{background:var(--surface);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-bottom:14px}
 .card h3{font-size:18.5px;color:var(--ac);margin-bottom:8px}
 .grid{display:grid;gap:12px}.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.bfs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0 12px}.bfs>div{background:var(--surface);border:1px solid var(--bd);border-radius:var(--r);padding:8px 11px;display:flex;flex-direction:column;gap:2px}.bfs>.bft{border:2px solid var(--ac)}.bfs span{font-size:13px;font-weight:700}.bfs b{font-size:18px}.bfs small{font-size:12px;opacity:.8}
 .kpi{background:var(--surface);border:1px solid var(--bd);border-radius:var(--r);padding:12px 14px;box-shadow:var(--sh)}
 .kpi .l{font-size:14px;font-weight:700;color:var(--mut)}.kpi .v{font:800 21px Cairo;margin-top:2px}.kpi .s{font-size:13.5px;font-weight:600;color:var(--fnt)}
 .good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}.mut{color:var(--mut)}.fnt{color:var(--fnt)}
@@ -431,7 +432,7 @@ var BOQ_TRADES=[
 ['أعمال معالجة وصيانة',/معالج|تلميع|تشميع|ترميم خرسان|حقن|اصلاح شروخ|تدعيم|فواصل تمدد/],
 ['أعمال نظم معلومات',/(كابل|كابلات|مخرج|مخارج|سلك|بريزه)\s+(ال)?(تلفون|تليفون|داتا|شبكه|كمبيوتر)|نظم معلومات|شبكات|داتا|\bdata\b|كاميرا|مراقبه|فايبر|باتش|\brack\b|راك|سنترال|تلفون|تليفون|\butp\b|cat ?[56]|نداء مريض|nurse call/],
 ['أعمال صوتيات',/صوتيات|ميكروفون|سماعه|سماعات|مكبر|مضخم|نظام صوتي|عزل صوت/],
-['أعمال غازات طبية',/غازات|غاز طبي|اكسجين|هواء طبي|فاكيوم|نيتروز|تفريغ طبي/],
+['أعمال غازات طبية',/(مخرج|مخارج|نقطه|ماسوره|مواسير)\s+(ال)?(غازات|غاز طبي|اكسجين|اوكسجين|هواء طبي|فاكيوم|نيتروز)|اوكسجين|غازات|غاز طبي|اكسجين|هواء طبي|فاكيوم|نيتروز|تفريغ طبي/],
 ['أعمال إنذار حريق',/انذار|حريق|كاشف دخان|اطفاء|رشاش|سبرنكلر|طفاي/],
 ['أعمال مصاعد',/مصعد|مصاعد|اسانسير|ليفت/],
 ['أعمال تكييف',/تكييف|فريون|مكيف|دكت|وحده داخليه|تبريد|تهويه|شفاط|مروحه|كوندنسر|فان كويل/],
@@ -3576,6 +3577,29 @@ document.addEventListener('change',async function(e){var t=e.target,B=S.bc;if(t.
 var NG_STOP=/^(توريد|وتركيب|تركيب|وعمل|عمل|اعمال|بالعدد|بالمتر|المسطح|الطولي|بالمقطوعيه|شامل|لزوم|جميع|انواعها|نوع|اي|او|من|الي|علي|مع|فك|نقل|خامات|مقاول|باطن|ابو|ابراهيم|محمد|احمد|علي)$/;
 ngSug=function(pid,text,band){var p=proj(pid);if(!p||!(p.boq||[]).length)return'';var ex=ngExact(p,band)||ngExact(p,text);if(ex)return ex;var T=cwTok(boqKey(text||'')).filter(function(w){return!NG_STOP.test(w)});if(!T.length)return'';var inf=boqInfo(text||''),pool=p.boq;if(inf.cat&&(inf.conf==='high'||inf.conf==='learn')){var sub=pool.filter(function(b){return b.group===inf.cat});if(sub.length)pool=sub}
  var best=null,bs=0,tie=false;pool.forEach(function(b){var U=cwTok(boqKey(b.name)).filter(function(w){return!NG_STOP.test(w)}),sc=T.filter(function(x){return U.some(function(y){return x.length>2&&y.length>2&&(y.indexOf(x)>=0||x.indexOf(y)>=0)})}).length;if(sc>bs){bs=sc;best=b;tie=false}else if(sc===bs&&sc>0)tie=true});return bs>=1&&!tie?best.id:''};
+/* ===== إجماليات المقايسة حسب نوع الأعمال: اعتيادية / صحية / كهربائية / تكييف / إنذار وحريق… عرض فقط، تُحسب من قسم كل بند ===== */
+var BF_FAMS=[['norm','الأعمال الاعتيادية'],['san','الأعمال الصحية'],['elec','الأعمال الكهربائية'],['ac','أعمال التكييف'],['fire','أعمال الإنذار والحريق'],['gas','الغازات الطبية'],['lift','المصاعد'],['none','غير مصنّف']];
+var BF_MAP={'أعمال صحية':'san','أعمال صحية — تأسيس':'san','أعمال صحية — تشطيب':'san','أعمال كهربائية':'elec','أعمال نظم معلومات':'elec','أعمال صوتيات':'elec','أعمال تكييف':'ac','أعمال إنذار حريق':'fire','أعمال غازات طبية':'gas','أعمال مصاعد':'lift'};
+function bfOfCat(c){return c?(BF_MAP[c]||(BOQ_TRADE_ORDER.indexOf(c)>=0?'norm':'')):''}
+/* بنود لا يعرف القاموس قسمها لكن نوعها العام واضح */
+var BF_X=[['fire',/سارينه|انذار|sprinkler|fire alarm/],['ac',/\bduct|\bhvac\b|\bahu\b|دكتات/],['elec',/(شريط|لمبات|سبوت) ?ليد|\bled\b|سويتش/],['norm',/ستائر|ستاره|ستاير|self ?level|مصدات|wall guard|تجاليد|ارفف|علامات|لوحات ارشاد|لافت/]];
+function bfX(t){t=boqNorm(t);var m=BF_X.filter(function(x){return x[1].test(t)})[0];return m?m[0]:''}
+/* القسم المحفوظ أولًا (ومنه الأقسام المكتوبة يدويًا)، ثم نص البند */
+function bfOf(group,name){var g=group&&group!==BC_NONE?group:'',f=bfOfCat(g);if(f)return f;var n=boqNorm(g);
+ if(n){if(/اعتيادي|معماري|انشائي|مدني/.test(n))return'norm';f=bfOfCat(boqTrade(g));if(f)return f}
+ return bfOfCat(boqTrade(name||''))||bfX(name)||(n?'norm':'none')}
+/* L: [{g:القسم, n:الوصف, v:القيمة}] */
+function bfSum(L){var M={},tot=0;L.forEach(function(x){var f=bfOf(x.g,x.n),o=M[f]=M[f]||{v:0,n:0,c:[]},c=x.g&&x.g!==BC_NONE?x.g:boqTrade(x.n||'');o.v+=x.v;o.n++;tot+=x.v;if(c&&o.c.indexOf(c)<0)o.c.push(c)});
+ return{tot:tot,n:L.length,rows:BF_FAMS.filter(function(f){return M[f[0]]}).map(function(f){return Object.assign({k:f[0],t:f[1]},M[f[0]])})}}
+function bfPct(v,t){return t?(Math.round(v/t*1000)/10)+'%':'—'}
+function bfStrip(R,id,l){if(!R.n)return'';return'<div id="'+id+'" class="bfs"><div class="bft"><span>'+(l||'إجمالي المقايسة')+'</span><b>'+fmt(R.tot)+'</b><small>'+R.n+' بند</small></div>'+R.rows.map(function(r){return'<div title="'+h('يشمل: '+(r.c.join('، ')||'بنود بلا قسم'))+'"><span>'+r.t+'</span><b>'+fmt(r.v)+'</b><small>'+bfPct(r.v,R.tot)+' · '+r.n+' بند</small>'+(r.k==='none'&&id==='bf_top'&&isFin()?'<button class="btn sm noprint" data-a="boqCls">صنّفها</button>':'')+'</div>'}).join('')+'</div>'}
+function bfProj(p){return bfSum((p.boq||[]).map(function(b){return{g:b.group,n:b.name,v:num(b.qty)*num(b.price)}}))}
+/* أعلى شاشات المقايسة الثلاث + ملخص قبل «إجمالي المقايسة» في الجدول (يظهر في الطباعة) */
+(function(){var _t=boqTab0;boqTab0=function(p){return bfStrip(bfProj(p),'bf_top')+_t.apply(this,arguments)};
+ var _s=boqSheet;boqSheet=function(p){var o=_s.apply(this,arguments),i=o.lastIndexOf('<tr class="gt">');if(i<0)return o;var R=bfProj(p);
+  return o.slice(0,i)+'<tr class="grp"><td colspan="5">ملخص المقايسة حسب نوع الأعمال</td></tr>'+R.rows.map(function(r){return'<tr class="sub bfr"><td colspan="4">إجمالي '+r.t+' <small>('+r.n+' بند · '+bfPct(r.v,R.tot)+')</small></td><td class="n">'+fmt(r.v)+'</td></tr>'}).join('')+o.slice(i)};
+ /* معاينة الاستيراد: نفس الإجماليات للبنود المحددة قبل الحفظ */
+ var _d=bqDraw;bqDraw=function(){_d.apply(this,arguments);var B=S.bq,e=$('bi_prev');if(!e||!B.items.length)return;var L=B.items.filter(function(x,i){return B.sel[i]}).map(function(r){var t=r.secG||boqInfo(r.full).cat||boqTrade(r.group||'')||r.group;return{g:t,n:r.name,v:r.qty*r.price}});e.insertAdjacentHTML('beforeend',bfStrip(bfSum(L),'bf_prev','إجمالي المحدد'))}})();
 /* ===== كشف المشروع الشامل: كل ما صُرف في المشروع (أي مقاول/مورد/عمالة/مصروف) في أي فترة — بدل مستحقات الأسبوع فقط ===== */
 MENU.push(['pfull','📚','كشف المشروع الشامل','fin','المشاريع']);
 S.pf=S.pf||{pid:'',who:'',from:'',to:'',st:''};
@@ -6073,7 +6097,7 @@ async function boot(){
  await start(makeLocalDb(),'تخزين محلي على هذا الجهاز (بدون اتصال بالسحابة)',te);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.db&&!$('modal').classList.contains('show')&&Date.now()-(S.lastLoad||0)>900000){S.lastLoad=Date.now();loadAll().then(render)}});
-var BUILD='20261228-2255';
+var BUILD='20261229-1501';
 (function(){var v=document.getElementById('ver');if(v)v.textContent='v '+BUILD})();
 async function checkUpdate(manual){try{if(window.__PREVIEW||!/^https?:/.test(location.protocol))return;var r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var m=(await r.text()).match(/var BUILD='([^']+)'/);if(!m||m[1]===BUILD){if(manual)toast('أنت على آخر إصدار ('+BUILD+')');return}var k='upd_'+m[1],did=null;try{did=sessionStorage.getItem(k)}catch(e){}
  if(did&&!manual){toast('يوجد إصدار أحدث ('+m[1]+') — أغلق الصفحة وافتحها من جديد');return}
