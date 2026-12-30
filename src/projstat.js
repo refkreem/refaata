@@ -25,7 +25,7 @@ function psModel(p){var F={},X={},M=csModel({project:p.id});function f(k){return
  var rows=BF_FAMS.filter(function(x){return F[x[0]]&&(F[x[0]].n||Math.abs(F[x[0]].c)>0.5)}).map(function(x){return{l:x[0]==='none'?'بنود غير مصنّفة':x[1],boq:r2(F[x[0]].boq),c:r2(F[x[0]].c),n:F[x[0]].n}});
  [[CS_SH,'خامات عامة مشتركة (أسمنت، رمل، جبس)'],[CS_OVH,'مصروفات غير مباشرة (ضرائب، مرتبات، إدارية)'],[CS_UN,'لم يُعرف نوعها']].forEach(function(x){if(Math.abs(X[x[0]]||0)>0.5)rows.push({l:x[1],boq:0,c:r2(X[x[0]]),x:1,un:x[0]===CS_UN})});
  var S1=function(k){return r2(sum(pay,function(x){return x[k]}))},o={p:p,boq:r2(sum(rows,function(r){return r.boq})),nb:(p.boq||[]).length,pay:pay,net:S1('net'),wh:S1('w'),ret:S1('ret'),rows:rows,cost:r2(M.tot),dist:r2(M.dist)};/* المحتجز عند العميل ليس نقدًا وصل: لا يدخل موقف التحصيل، ويظهر وحده */o.got=r2(o.net+o.wh-o.ret);o.res=r2(o.got-o.cost);
- o.ev=0;o.evN=0;o.evMiss=0;(p.boq||[]).forEach(function(b){var u=itemUse(p.id,b.id),q=Math.min(effQty(b),u.progQty||u.subQty);if(q>0){o.ev+=q*num(b.price);o.evN++}else if(u.total>0)o.evMiss++});o.ev=r2(o.ev);o.evp=r2(o.ev-o.cost);
+ o.ev=0;o.evN=0;o.evMiss=0;(p.boq||[]).forEach(function(b){var u=itemUse(p.id,b.id),q=Math.min(effQty(b),u.progQty||u.subCert);if(q>0){o.ev+=q*num(b.price);o.evN++}else if(u.total>0)o.evMiss++});o.ev=r2(o.ev);o.evp=r2(o.ev-o.cost);
  o.kinds=psKinds(p);o.br=psBridge(p,o.cost);return o}
 /* الربح بالتنفيذ بجانب التحصيل: قيمة ما نُفِّذ بسعر المقايسة ناقص تكلفته. لا يختلط بموقف السيولة */
 function psTwo(m){var n=m.evMiss?'<div class="hint w">'+m.evMiss+' بند عليه مصروف بلا كمية منفذة ← ربح التنفيذ يظهر أقل من الحقيقة ← سجّل الكميات من «الأعمال المنفذة».</div>':'';
