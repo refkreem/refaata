@@ -2,6 +2,8 @@
 
 تطبيق ERP عربي RTL لمقاول تشطيبات مستشفيات: ملف HTML واحد مبني من `src/`، ومنشور على GitHub Pages من فرع `main` (https://refkreem.github.io/refaata/). قاعدة البيانات Firebase (مشروع moqawel-claude، مجموعات `claude_v4_*`).
 
+> **للقراءة فقط منذ 31-12-2026** (`src/readonly.js`، المفتاح `RO_ON`): كل حفظ وحذف مرفوض، والتسجيل في مستودع `-Refclaud1`. اختباره `tests/readonly.test.js`؛ اختبارات الحفظ القديمة تفشل ما دام القفل مفعّلًا.
+
 ## البناء والاختبار
 - لا تعدّل `index.html` يدويًا. عدّل ملفات `src/` ثم شغّل `sh build.sh` (ترتيب الملفات داخل build.sh مهم؛ الملفات الجديدة تُضاف قبل `src/perf.js`).
 - الاختبارات: `node tests/<name>.test.js` (Playwright، تعمل على `file://` بلا شبكة). بعد أي تعديل شغّل اختبارات الجزء المعدّل + `custody` `acct` `weekly` `expenses` `health` `stock`.
